@@ -149,6 +149,11 @@ export class TraceAttempt {
 
   finish(pointer: number, point: Point, ink?: InkSample): boolean {
     if (!this.owns(pointer)) return false
+    // A release coordinate can drift as the finger lifts. Strict failure needs a move.
+    if (this.mode === 'strict') {
+      this.cancel(pointer)
+      return false
+    }
     const completed = this.move(pointer, point, ink)
     if (!completed) this.cancel(pointer)
     return completed

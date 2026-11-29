@@ -72,6 +72,10 @@ The garden map contains fixed plots for water, a sheltered bed, a scratching pos
 
 Each kit has exactly one source and one recipe. The scene uses the same prop footprint in both states. Restoring the hideout, mat or felt ball makes its activity spot available to Iskierka. The [Stage 09 roster](stages/09-basement-workshop.md#implemented-content) lists the IDs and kit pairs.
 
+## Practice catalog
+
+The bundled notebooks define 48 handwriting activities and six deterministic maths sets within ten. Matching and ordering each have a standalone activity. Stable handwriting IDs, levels, original coordinates and ordered strokes live in [handwriting.ts](../frontend/src/content/handwriting.ts). The completed-task notebook derives its entries from the saved quest IDs, including the hidden clothes and finished recipes. The [Stage 10 roster](stages/10-education-practice.md#handwriting-roster) lists all practice models.
+
 ## Downloadable math variants
 
 The [version 1 schema](../contracts/educational-pack.v1.schema.json) sets the JSON shape. A pack targets educational compatibility version 4 and the Polish locale. The seven supported challenge IDs retain their existing capabilities. Each variant references an existing math challenge by ID and supplies one unsigned 32-bit seed. The bundled definition still controls the skill, operations, maximum, illustration, instructions and rewards. Multiple variants may reference the same challenge. The game selects one at the start of an attempt and uses it throughout that attempt.

@@ -43,6 +43,10 @@ Content must provide enough accessible first-time missions to reach the next gat
 
 The 32 PS basement staircase leaves room for three unfinished house or garden quests. The bright corridor connects the material storage room and the cat workshop. Six preparation activities each yield a pictured kit. The matching fixed slot shows where to find a missing kit. With the kit ready, the player solves a short puzzle to build one object and earn one star. The 15 basement activities bring the total to 50 PS.
 
+## Kocie zeszyty
+
+Use **Poćwicz** before starting the adventure or from the pause menu. Each notebook has pictures, a small set of cards and a return button. Children choose a level and can revisit a familiar activity. Repeat an adventure exercise from its success dialog, from completed workshop objects or from the completed-task notebook. Rooms, cats and rewards follow the same adventure rules.
+
 ## Cats and habitats
 
 Use fictional free-roaming cats, not wild animal species. Cats have stable IDs, appearance, personality, favourite activities and trust. Bursztynek lives in the bedroom. Iskierka roams the workshop and uses the built mat, hideout and ball. The garden has four visiting cats with distinct habitat requirements.
