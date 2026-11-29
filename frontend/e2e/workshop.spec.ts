@@ -173,9 +173,11 @@ async function solve(page: Page, context: BrowserContext, quest: Quest) {
       if (challenge.mode === 'sequence') {
         for (const id of challenge.order) await button(pl.sort.items[id]).press('Enter')
       } else {
+        const items = dialog.getByRole('group', { name: pl.sort.choices, exact: true })
+        const groups = dialog.getByRole('group', { name: pl.sort.destinations, exact: true })
         for (const { id } of challenge.items) {
-          await button(pl.sort.items[id]).click()
-          await button(pl.sort.groups[challenge.assignments[id]!]).click()
+          await items.getByRole('button', { name: pl.sort.items[id], exact: true }).click()
+          await groups.getByRole('button', { name: pl.sort.groups[challenge.assignments[id]!], exact: true }).click()
         }
       }
   }

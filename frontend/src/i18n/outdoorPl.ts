@@ -101,7 +101,7 @@ export const outdoorPl = {
     'out-spotted-flowers': 'Różowe · kropki i pierścienie', 'out-striped-flowers': 'Niebieskie · paski',
     'out-leaves': 'Liście', 'out-stones': 'Kamienie',
     'out-rounded': 'Bez rogów', 'out-angular': 'Z rogami',
-    'out-lobed': 'Szerokie liście', 'out-needlelike': 'Cienkie igły',
+    'out-lobed': 'Szerokie liście', 'out-needlelike': 'Liście w kształcie igieł',
   },
   items: labelled(outdoorPictureIds, (id) => outdoorPictures[id].label),
   pictures: labelled(outdoorPictureIds, (id) => 'Obrazek: ' + outdoorPictures[id].label),
