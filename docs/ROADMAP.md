@@ -16,8 +16,8 @@ Stage 04 and Stage 05 are merged with green CI. Stage 05 owner gameplay review a
 | 08.1 | [Kids UX and playtest fixes](stages/08-1-kids-ux.md) | Landscape camera, direct touch movement, visible quests, scratch tracing, cat roaming, reset and installation. Owner gameplay and physical device acceptance pending. |
 | 09 | [Basement and cat workshop](stages/09-basement-workshop.md) | Merged in PR #10. 50 PS, basement at 32 PS, three new rooms, six recipes and Iskierka. Owner gameplay and physical device checks pending. |
 | 09.1 | [Clarity, calm music and basement hotfix](stages/09-1-clarity-audio-hotfix.md) | Merged in PR #11 with green CI. Paw markers, crisp canvas scaling, optional music and resize-safe routes. Tablet acceptance pending. |
-| 10 | [Kocie zeszyty: handwriting and reusable practice](stages/10-education-practice.md) | 30 patterns, 10 digits, 8 introductory letters, large board, forgiving/strict modes, repeatable exercises without stars, local skill summary and export. Implemented for review. Physical device and owner checks remain pending. |
-| 11 | Forest | Reach 64 PS with sufficient pre-forest content, stories and nature challenges |
+| 10 | [Kocie zeszyty: handwriting and reusable practice](stages/10-education-practice.md) | 30 patterns, 10 digits, 8 introductory letters, large board, forgiving/strict modes, repeatable exercises without stars, local skill summary and export. Merged in PR #12 with green PR CI. Physical device and owner checks remain pending. |
+| 11 | [Forest exploration](stages/11-forest.md) | 100 total PS across 18 maps, orchard at 40 PS, forest at 64 PS with 70 accessible beforehand, nature riddles and tracing |
 | 12 | Android release readiness | Device matrix, accessibility, privacy, licenses, signed AAB, Play policy and closed testing |
 | 13+ | Village, academy, further world | 128/256+ PS, cat pupils, optional building freedom, later sync if justified |
 
@@ -26,5 +26,7 @@ Stages 00–03 target a small family playtest, not a store-ready product. Stages
 For each stage, create a short specification before implementation: objective, scope, out of scope, design constraints, acceptance tests, commands and manual verification. A stage may be split if too large. Record changes in docs/stages/ and keep README status current. Do not advance without owner approval.
 
 ## Deferred
+
+Favourite-cat companions for expeditions, animal riddles and nonviolent special moves based on tracing are future design ideas, not Stage 11 scope. See the README's Future ideas section.
 
 Real-time multiplayer, public profiles, cloud accounts, user-generated content, AI tutors, free-form construction, full economy, large simulation, cross-device sync and iOS are not initial requirements. No monetization or advertising in the family release.
