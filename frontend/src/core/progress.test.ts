@@ -81,7 +81,7 @@ it('migrates a Stage 03/04 save with all bedroom rewards, trust and its landing 
   expect({ ...migrated, schemaVersion: 2, contentVersion: 2 }).toEqual(expect.objectContaining({
     ...stage04, trust: expect.arrayContaining(stage04.trust),
   }))
-  expect(migrated.contentVersion).toBe(5)
+  expect(migrated.contentVersion).toBe(6)
   expect(migrated.discovered).toEqual(['amber'])
   expect(migrated.checkpoint).toEqual({ location: 'landing', spawn: 'from-bedroom' })
   expect(pointsOf(migrated)).toBe(3)

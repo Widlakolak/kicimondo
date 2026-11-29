@@ -1,0 +1,100 @@
+{
+  "type": "map",
+  "version": "1.10",
+  "tiledversion": "1.11.0",
+  "orientation": "orthogonal",
+  "renderorder": "right-down",
+  "infinite": false,
+  "width": 28,
+  "height": 20,
+  "tilewidth": 16,
+  "tileheight": 16,
+  "nextlayerid": 5,
+  "nextobjectid": 36,
+  "tilesets": [],
+  "layers": [
+    {
+      "id": 1,
+      "name": "Furniture",
+      "type": "objectgroup",
+      "draworder": "topdown",
+      "opacity": 1,
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "objects": [
+        {"name": "clearing-owl-riddle", "x": 195, "y": 43, "width": 39, "height": 32, "properties": [{"name": "art", "type": "string", "value": "wood-owl"}, {"name": "solid", "type": "bool", "value": true}], "id": 1},
+        {"name": "clearing-picnic-story", "x": 91, "y": 77, "width": 48, "height": 32, "properties": [{"name": "art", "type": "string", "value": "picnic-board"}, {"name": "solid", "type": "bool", "value": true}], "id": 2},
+        {"name": "clearing-leaf-basket", "x": 276, "y": 83, "width": 45, "height": 27, "properties": [{"name": "art", "type": "string", "value": "leaf-basket"}, {"name": "solid", "type": "bool", "value": true}], "id": 3},
+        {"name": "clearing-flower-sum", "x": 53, "y": 150, "width": 50, "height": 28, "properties": [{"name": "art", "type": "string", "value": "flower-basket"}, {"name": "solid", "type": "bool", "value": true}], "id": 4},
+        {"name": "clearing-shadow-cards", "x": 339, "y": 147, "width": 51, "height": 34, "properties": [{"name": "art", "type": "string", "value": "shadow-display"}, {"name": "solid", "type": "bool", "value": true}], "id": 5},
+        {"name": "clearing-nature-sort", "x": 101, "y": 226, "width": 58, "height": 29, "properties": [{"name": "art", "type": "string", "value": "stone-leaf-trays"}, {"name": "solid", "type": "bool", "value": true}], "id": 6},
+        {"name": "clearing-loop-and-tail", "x": 217, "y": 220, "width": 55, "height": 32, "properties": [{"name": "art", "type": "string", "value": "ribbon-post"}, {"name": "solid", "type": "bool", "value": true}], "id": 7},
+        {"name": "clearing-arch-ribbon", "x": 313, "y": 227, "width": 56, "height": 29, "properties": [{"name": "art", "type": "string", "value": "ribbon-bench"}, {"name": "solid", "type": "bool", "value": true}], "id": 8},
+        {"name": "to-forest-trail", "x": 10, "y": 242, "width": 40, "height": 29, "properties": [{"name": "art", "type": "string", "value": "trail-post"}], "id": 9},
+        {"name": "to-stream", "x": 387, "y": 208, "width": 48, "height": 29, "properties": [{"name": "art", "type": "string", "value": "trail-post"}], "id": 10},
+        {"name": "to-grove", "x": 370, "y": 32, "width": 54, "height": 28, "properties": [{"name": "art", "type": "string", "value": "trail-post"}], "id": 11},
+        {"name": "grove-tree", "x": 312, "y": 29, "width": 44, "height": 39, "properties": [{"name": "art", "type": "string", "value": "oak-canopy"}, {"name": "solid", "type": "bool", "value": true}], "id": 12},
+        {"name": "western-pines", "x": 22, "y": 43, "width": 46, "height": 43, "properties": [{"name": "art", "type": "string", "value": "pine-canopy"}, {"name": "solid", "type": "bool", "value": true}], "id": 13},
+        {"name": "southern-tree", "x": 175, "y": 255, "width": 38, "height": 42, "properties": [{"name": "art", "type": "string", "value": "oak-canopy"}, {"name": "solid", "type": "bool", "value": true}], "id": 14},
+        {"name": "picnic-rug", "x": 150, "y": 130, "width": 130, "height": 67, "properties": [{"name": "art", "type": "string", "value": "out-rug"}], "id": 15},
+        {"name": "north-flowers", "x": 133, "y": 29, "width": 46, "height": 27, "properties": [{"name": "art", "type": "string", "value": "wildflowers"}, {"name": "solid", "type": "bool", "value": true}], "id": 16},
+        {"name": "south-flowers", "x": 282, "y": 268, "width": 46, "height": 26, "properties": [{"name": "art", "type": "string", "value": "wildflowers"}, {"name": "solid", "type": "bool", "value": true}], "id": 17}
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Collisions",
+      "type": "objectgroup",
+      "draworder": "topdown",
+      "opacity": 1,
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "objects": [
+        {"name": "north-wall", "x": 0, "y": 0, "width": 448, "height": 16, "id": 18},
+        {"name": "south-wall", "x": 0, "y": 304, "width": 448, "height": 16, "id": 19},
+        {"name": "west-wall", "x": 0, "y": 16, "width": 16, "height": 288, "id": 20},
+        {"name": "east-wall", "x": 432, "y": 16, "width": 16, "height": 288, "id": 21}
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Interactions",
+      "type": "objectgroup",
+      "draworder": "topdown",
+      "opacity": 1,
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "objects": [
+        {"name": "clearing-owl-riddle", "x": 214, "y": 87, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 22},
+        {"name": "clearing-picnic-story", "x": 115, "y": 121, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 23},
+        {"name": "clearing-leaf-basket", "x": 298, "y": 122, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 24},
+        {"name": "clearing-flower-sum", "x": 78, "y": 190, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 25},
+        {"name": "clearing-shadow-cards", "x": 364, "y": 193, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 26},
+        {"name": "clearing-nature-sort", "x": 130, "y": 267, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 27},
+        {"name": "clearing-loop-and-tail", "x": 244, "y": 264, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 28},
+        {"name": "clearing-arch-ribbon", "x": 341, "y": 268, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 29},
+        {"name": "to-forest-trail", "x": 54, "y": 256, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 30},
+        {"name": "to-stream", "x": 407, "y": 245, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 31},
+        {"name": "to-grove", "x": 399, "y": 71, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 32}
+      ]
+    },
+    {
+      "id": 4,
+      "name": "SpawnPoints",
+      "type": "objectgroup",
+      "draworder": "topdown",
+      "opacity": 1,
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "objects": [
+        {"name": "from-trail", "x": 74, "y": 251, "width": 0, "height": 0, "point": true, "id": 33},
+        {"name": "from-stream", "x": 394, "y": 262, "width": 0, "height": 0, "point": true, "id": 34},
+        {"name": "from-grove", "x": 401, "y": 91, "width": 0, "height": 0, "point": true, "id": 35}
+      ]
+    }
+  ]
+}

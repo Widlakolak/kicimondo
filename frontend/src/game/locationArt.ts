@@ -1,3 +1,6 @@
+import { isOutdoorArt } from '../content/outdoorArtIds'
+import { isOutdoor } from '../content/outdoorRoutes'
+import { paintOutdoor, paintOutdoorFurniture } from './outdoorArt'
 import type { FurnitureArt } from '../core/tiledMap'
 import type { LocationId } from '../content/pack'
 import type { Box } from '../core/room'
@@ -8,6 +11,10 @@ import { paintHouseRoom, paintHouseFurniture } from './houseArt'
 import { isWorkshopProp, paintBasementRoom, paintWorkshopFurniture } from './workshopArt'
 
 export function paintRoom(paint: Paint, theme: LocationId, width: number, height: number) {
+  if (isOutdoor(theme)) {
+    paintOutdoor(paint, theme, width, height)
+    return
+  }
   if (theme === 'basement' || theme === 'storage' || theme === 'workshop') {
     paintBasementRoom(paint, theme, width, height)
     return
@@ -90,6 +97,10 @@ export function paintRoom(paint: Paint, theme: LocationId, width: number, height
 }
 
 export function paintFurniture(paint: Paint, art: FurnitureArt, box: Box, ready: boolean) {
+  if (isOutdoorArt(art)) {
+    paintOutdoorFurniture(paint, art, box, ready)
+    return
+  }
   if (art === 'basement-stair' || art === 'workbench' || isWorkshopProp(art)) {
     paintWorkshopFurniture(paint, art, box, ready)
     return

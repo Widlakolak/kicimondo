@@ -1,0 +1,92 @@
+{
+  "type": "map",
+  "version": "1.10",
+  "tiledversion": "1.11.0",
+  "orientation": "orthogonal",
+  "renderorder": "right-down",
+  "infinite": false,
+  "width": 27,
+  "height": 19,
+  "tilewidth": 16,
+  "tileheight": 16,
+  "nextlayerid": 5,
+  "nextobjectid": 28,
+  "tilesets": [],
+  "layers": [
+    {
+      "id": 1,
+      "name": "Furniture",
+      "type": "objectgroup",
+      "draworder": "topdown",
+      "opacity": 1,
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "objects": [
+        {"name": "grove-acorn-count", "x": 84, "y": 46, "width": 51, "height": 28, "properties": [{"name": "art", "type": "string", "value": "acorn-basket"}, {"name": "solid", "type": "bool", "value": true}], "id": 1},
+        {"name": "grove-leaf-pairs", "x": 174, "y": 41, "width": 53, "height": 32, "properties": [{"name": "art", "type": "string", "value": "leaf-display"}, {"name": "solid", "type": "bool", "value": true}], "id": 2},
+        {"name": "grove-leaf-sort", "x": 280, "y": 49, "width": 51, "height": 29, "properties": [{"name": "art", "type": "string", "value": "pine-tray"}, {"name": "solid", "type": "bool", "value": true}], "id": 3},
+        {"name": "grove-acorn-sum", "x": 56, "y": 139, "width": 52, "height": 28, "properties": [{"name": "art", "type": "string", "value": "acorn-basket"}, {"name": "solid", "type": "bool", "value": true}], "id": 4},
+        {"name": "grove-woodland-book", "x": 329, "y": 151, "width": 57, "height": 35, "properties": [{"name": "art", "type": "string", "value": "picnic-board"}, {"name": "solid", "type": "bool", "value": true}], "id": 5},
+        {"name": "grove-hill-writing", "x": 146, "y": 222, "width": 62, "height": 29, "properties": [{"name": "art", "type": "string", "value": "ribbon-post"}, {"name": "solid", "type": "bool", "value": true}], "id": 6},
+        {"name": "grove-hook-writing", "x": 270, "y": 227, "width": 61, "height": 26, "properties": [{"name": "art", "type": "string", "value": "ribbon-bench"}, {"name": "solid", "type": "bool", "value": true}], "id": 7},
+        {"name": "back-to-clearing", "x": 9, "y": 218, "width": 44, "height": 27, "properties": [{"name": "art", "type": "string", "value": "trail-post"}], "id": 8},
+        {"name": "old-oak", "x": 165, "y": 111, "width": 85, "height": 65, "properties": [{"name": "art", "type": "string", "value": "grove-oak"}, {"name": "solid", "type": "bool", "value": true}], "id": 9},
+        {"name": "old-pine", "x": 342, "y": 36, "width": 61, "height": 56, "properties": [{"name": "art", "type": "string", "value": "pine-canopy"}, {"name": "solid", "type": "bool", "value": true}], "id": 10},
+        {"name": "north-oak", "x": 27, "y": 35, "width": 48, "height": 32, "properties": [{"name": "art", "type": "string", "value": "oak-canopy"}, {"name": "solid", "type": "bool", "value": true}], "id": 11},
+        {"name": "south-pine", "x": 352, "y": 233, "width": 52, "height": 44, "properties": [{"name": "art", "type": "string", "value": "pine-canopy"}, {"name": "solid", "type": "bool", "value": true}], "id": 12},
+        {"name": "bank-flowers", "x": 25, "y": 257, "width": 47, "height": 26, "properties": [{"name": "art", "type": "string", "value": "wildflowers"}, {"name": "solid", "type": "bool", "value": true}], "id": 13},
+        {"name": "woodland-rock", "x": 261, "y": 174, "width": 33, "height": 26, "properties": [{"name": "art", "type": "string", "value": "out-rock"}, {"name": "solid", "type": "bool", "value": true}], "id": 14}
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Collisions",
+      "type": "objectgroup",
+      "draworder": "topdown",
+      "opacity": 1,
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "objects": [
+        {"name": "north-wall", "x": 0, "y": 0, "width": 432, "height": 16, "id": 15},
+        {"name": "south-wall", "x": 0, "y": 288, "width": 432, "height": 16, "id": 16},
+        {"name": "west-wall", "x": 0, "y": 16, "width": 16, "height": 272, "id": 17},
+        {"name": "east-wall", "x": 416, "y": 16, "width": 16, "height": 272, "id": 18}
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Interactions",
+      "type": "objectgroup",
+      "draworder": "topdown",
+      "opacity": 1,
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "objects": [
+        {"name": "grove-acorn-count", "x": 109, "y": 86, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 19},
+        {"name": "grove-leaf-pairs", "x": 200, "y": 85, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 20},
+        {"name": "grove-leaf-sort", "x": 305, "y": 90, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 21},
+        {"name": "grove-acorn-sum", "x": 82, "y": 179, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 22},
+        {"name": "grove-woodland-book", "x": 357, "y": 198, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 23},
+        {"name": "grove-hill-writing", "x": 177, "y": 263, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 24},
+        {"name": "grove-hook-writing", "x": 300, "y": 265, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 25},
+        {"name": "back-to-clearing", "x": 59, "y": 234, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 26}
+      ]
+    },
+    {
+      "id": 4,
+      "name": "SpawnPoints",
+      "type": "objectgroup",
+      "draworder": "topdown",
+      "opacity": 1,
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "objects": [
+        {"name": "from-clearing", "x": 74, "y": 227, "width": 0, "height": 0, "point": true, "id": 27}
+      ]
+    }
+  ]
+}

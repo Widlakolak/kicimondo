@@ -195,3 +195,16 @@
 }
 
 .portrait dialog.trace-dialog > .trace-sheet { display: none; }
+
+.animal-dialogue {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin-block: .125rem;
+}
+
+.animal-dialogue svg {
+  flex: 0 0 2rem;
+  width: 2rem;
+  height: 2rem;
+}

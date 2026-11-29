@@ -1,3 +1,5 @@
+import { outdoorAnimals } from './outdoorChallenges.ts'
+import { outdoorLocations } from './outdoorRoutes.ts'
 import { validatePractice } from './practice.ts'
 import { validateHandwriting } from './handwriting.ts'
 import { clearCatRoute } from '../core/cat.ts'
@@ -85,9 +87,9 @@ export function validateContent(maps: Record<LocationId, LocationMap>) {
       'ambiguous matching pairs for ' + id)
       continue
     }
-    const { path, tolerance, coverage, targets } = challenge
-    require(tolerance > 0 && tolerance <= 0.15 && coverage >= 0.9 && coverage <= 1 &&
-      path.length >= 3 && path.every(({ x, y }, index) => x >= tolerance && x <= 1 - tolerance &&
+    const { path, tolerance, coverage, targets, width = 1 } = challenge
+    require(width >= 1 && width <= 3 && tolerance > 0 && tolerance <= 0.15 && coverage >= 0.9 && coverage <= 1 &&
+      path.length >= 3 && path.every(({ x, y }, index) => x >= tolerance && x <= width - tolerance &&
         y >= tolerance && y <= 1 - tolerance &&
         (!index || Math.hypot(x - path[index - 1].x, y - path[index - 1].y) > 0)),
     'invalid tracing parameters for ' + id)
@@ -134,6 +136,18 @@ export function validateContent(maps: Record<LocationId, LocationMap>) {
       require([cat.greet, target].every(({ x, y }) => x >= 5 && x <= map.width - 5 && y >= 3 && y <= map.height - 3) &&
         clearCatRoute(cat.greet, target, solids), 'blocked cat route for ' + cat.id)
     }
+  }
+  for (const [id, portrait] of Object.entries(outdoorAnimals)) {
+    const quest = quests.find((quest) => quest.id === id)
+    require(pictureIds.includes(portrait) && quest && Object.hasOwn(pl.animals, id) &&
+      maps[quest.location].furniture.some(({ id: object, art }) => object === quest.interaction && art.startsWith('wood-')),
+    'invalid animal riddle ' + id)
+  }
+  for (const location of Object.keys(outdoorLocations)) {
+    const outdoor = quests.filter((quest) => quest.location === location)
+    require(outdoor.every(({ introduced }) => introduced === 6) &&
+      outdoor.filter(({ challenge }) => challenges[challenge].type === 'TRACE_PATH').length >= 2,
+    'expected at least two new tracing activities in ' + location)
   }
   const affectedObjects = quests.flatMap(({ location, effects }) => effects.map(({ object }) => location + '/' + object))
   require(unique(affectedObjects), 'object affected by multiple quest effects')
@@ -206,18 +220,20 @@ export function validateContent(maps: Record<LocationId, LocationMap>) {
   // Each gate can count only quests and their prerequisites reachable from the starting room.
   const availablePoints = (reachable: ReadonlySet<LocationId>) => obtainableQuests(quests, reachable).size
   const gates = transitions.filter(({ minimumPoints }) => minimumPoints > 0)
-  const expectedGates = { landing: 1, hall: 8, garden: 16, basement: 32 } as const
+  const expectedGates = { landing: 1, hall: 8, garden: 16, basement: 32, orchard: 40, 'forest-trail': 64 } as const
+  const budgets: Partial<Record<LocationId, number>> = { basement: 35, orchard: 50, 'forest-trail': 70 }
   require(gates.length === Object.keys(expectedGates).length, 'unexpected progression gates')
   for (const edge of gates) {
     const beforeGate = reachableLocations(availablePoints, transitions.filter((candidate) => candidate !== edge))
     require(edge.minimumPoints === expectedGates[edge.target.location as keyof typeof expectedGates] &&
       beforeGate.has(edge.location) && availablePoints(beforeGate) >= edge.minimumPoints,
     'gate blocked by unavailable rewards: ' + edge.interaction)
-    if (edge.target.location === 'basement') require(availablePoints(beforeGate) === 35, 'expected 35 pre-basement rewards')
+    const budget = budgets[edge.target.location]
+    if (budget) require(availablePoints(beforeGate) === budget, 'unexpected pre-gate rewards for ' + edge.target.location)
   }
   const reachable = reachableLocations(availablePoints)
-  require(reachable.size === 12 && locationIds.length === 12 && quests.length === 50 &&
-    availablePoints(reachable) === 50 && cats.length === 6, 'expected 12 rooms, 50 obtainable rewards and six cats')
+  require(reachable.size === 18 && locationIds.length === 18 && quests.length === 100 &&
+    availablePoints(reachable) === 100 && cats.length === 6, 'expected 18 rooms, 100 obtainable rewards and six cats')
   for (let budget = 0; budget <= quests.length; budget++) {
     const reachable = reachableLocations(budget)
     for (const edge of transitions) {

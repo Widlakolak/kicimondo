@@ -3,6 +3,9 @@ import type { pl } from '../i18n/pl.ts'
 import { gardenChallenges, gardenPictures } from './gardenChallenges.ts'
 import { houseChallenges, houseMatchPictures, sortPictures } from './houseChallenges.ts'
 
+import { outdoorChallenges } from './outdoorChallenges.ts'
+import { outdoorPictureIds } from './outdoorPictures.ts'
+import { isOutdoor, outdoorLocations, outdoorRoutes } from './outdoorRoutes.ts'
 import { workshopChallenges, workshopPictures } from './workshopChallenges.ts'
 
 type ChallengeText = {
@@ -14,6 +17,7 @@ type ChallengeText = {
 export type TraceChallenge = ChallengeText & {
   type: 'TRACE_PATH'
   path: readonly Point[]
+  width?: number
   tolerance: number
   coverage: number
   targets: readonly number[]
@@ -30,7 +34,7 @@ export type MathChallenge = ChallengeText & {
   illustration?: PictureId
 }
 
-export const pictureIds = ['practice-flower', 'blanket', 'pillow', 'basket', ...houseMatchPictures, ...sortPictures, ...gardenPictures, ...workshopPictures] as const
+export const pictureIds = ['practice-flower', 'blanket', 'pillow', 'basket', ...houseMatchPictures, ...sortPictures, ...gardenPictures, ...workshopPictures, ...outdoorPictureIds] as const
 export type PictureId = (typeof pictureIds)[number]
 type MatchPictureId = keyof typeof pl.match.pictures
 export type MatchChallenge = ChallengeText & {
@@ -51,12 +55,13 @@ export type SortChallenge = ChallengeText & {
 )
 
 export type Challenge = TraceChallenge | MathChallenge | MatchChallenge | SortChallenge
-export const contentVersion = 5
+export const contentVersion = 6
 
 export const challenges = {
   ...houseChallenges,
   ...gardenChallenges,
   ...workshopChallenges,
+  ...outdoorChallenges,
   'clothes-to-basket': {
     type: 'TRACE_PATH',
     skillId: 'hand-eye-coordination',
@@ -108,6 +113,7 @@ export const locations = {
   basement: { entry: 'from-hall', art: 'basement', introduced: 5 },
   storage: { entry: 'from-corridor', art: 'storage', introduced: 5 },
   workshop: { entry: 'from-corridor', art: 'workshop', introduced: 5 },
+  ...outdoorLocations,
 } as const
 
 export type LocationId = keyof typeof locations
@@ -127,7 +133,7 @@ export type Quest = {
   interaction: string
   challenge: keyof typeof challenges
   reward: { id: string; points: number }
-  introduced: 1 | 2 | 3 | 4 | 5
+  introduced: 1 | 2 | 3 | 4 | 5 | 6
   effects: readonly (
     | { type: 'HIDE_OBJECT'; object: string }
     | { type: 'RESTORE_ATTRACTION'; object: string }
@@ -153,6 +159,13 @@ function workshopQuest(location: LocationId, interaction: string, challenge: key
   return { id, location, interaction, challenge, introduced: 5, reward: { id: id + '-first', points: 1 },
     effects: [{ type, object: interaction }] }
 }
+
+const outdoorQuests = (Object.keys(outdoorChallenges) as (keyof typeof outdoorChallenges)[]).map((id): Quest => {
+  const location = id.startsWith('forest-trail-') ? 'forest-trail' : id.split('-')[0]
+  if (!isOutdoor(location)) throw new Error('Unknown outdoor location for ' + id)
+  return { id, location, interaction: id, challenge: id, introduced: 6, reward: { id: id + '-first', points: 1 },
+    effects: [{ type: 'ORGANIZE_OBJECT', object: id }] }
+})
 
 export const quests: readonly Quest[] = [
   {
@@ -229,6 +242,7 @@ export const quests: readonly Quest[] = [
   workshopQuest('workshop', 'cat-ramp', 'build-cat-ramp'),
   workshopQuest('workshop', 'scratch-board', 'build-scratch-board'),
   workshopQuest('workshop', 'play-tunnel', 'build-play-tunnel'),
+  ...outdoorQuests,
 ]
 
 export type Transition = {
@@ -236,7 +250,7 @@ export type Transition = {
   interaction: string
   target: Checkpoint
   minimumPoints: number
-  kind?: 'stairs' | 'gate' | 'basement-stair'
+  kind?: 'stairs' | 'gate' | 'basement-stair' | 'orchard-gate' | 'forest-gate' | 'trail-post'
 }
 
 export const transitions: readonly Transition[] = [
@@ -264,6 +278,7 @@ export const transitions: readonly Transition[] = [
   { location: 'storage', interaction: 'corridor-door', minimumPoints: 0, target: { location: 'basement', spawn: 'from-storage' } },
   { location: 'basement', interaction: 'workshop-door', minimumPoints: 0, target: { location: 'workshop', spawn: 'from-corridor' } },
   { location: 'workshop', interaction: 'corridor-door', minimumPoints: 0, target: { location: 'basement', spawn: 'from-workshop' } },
+  ...outdoorRoutes,
 ]
 
 type DialogueHint = Exclude<keyof typeof pl.dialogue, 'hania'>

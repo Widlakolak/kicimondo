@@ -1,4 +1,5 @@
 import type { PictureId } from '../content/pack'
+import { outdoorPictures } from '../content/outdoorPictures'
 import { workshopIllustrations } from './workshopPictures'
 
 const pencil = (width: number): readonly (readonly [string, string])[] => [
@@ -11,7 +12,7 @@ const ball = (border: string, fill: string): readonly (readonly [string, string]
   [border, 'M8 3h8v2h4v3h2v8h-2v3h-4v2H8v-2H4v-3H2V8h2V5h4z'], [fill, 'M8 6h8v2h3v7h-3v3H8v-3H5V8h3z'],
 ]
 
-const pictures: Record<Exclude<PictureId, 'blanket' | 'pillow' | 'basket'>, readonly (readonly [string, string])[]> = {
+const pictures: Record<Exclude<PictureId, keyof typeof outdoorPictures | 'blanket' | 'pillow' | 'basket'>, readonly (readonly [string, string])[]> = {
   ...workshopIllustrations,
   'practice-flower': [['#51836c', 'M11 11h2v10h-2zM5 15h4v2h2v2H8v-2H5zM13 16h3v-2h3v2h-3v2h-3z'],
     ['#b76382', 'M9 4h6v2h3v6h-3v2H9v-2H6V6h3z'], ['#f8cf78', 'M10 7h4v4h-4z']],
@@ -44,6 +45,12 @@ const pictures: Record<Exclude<PictureId, 'blanket' | 'pillow' | 'basket'>, read
   sock: [['#467b81', 'M11 3h8v14h-2v4H5v-2H3v-5h8z'], ['#e0cd9f', 'M11 4h8v3h-8zM5 16h4v4H5z']],
 }
 
+type Paths = readonly (readonly [string, string])[]
+const illustrations = new Map<string, Paths>([
+  ...Object.entries(pictures),
+  ...Object.entries(outdoorPictures).map(([id, value]): [string, Paths] => [id, value.paths]),
+])
+
 export function Picture({ id }: { id: PictureId }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" shapeRendering="crispEdges">
@@ -59,7 +66,7 @@ export function Picture({ id }: { id: PictureId }) {
         <path fill="#946648" d="M5 13V7h2V4h10v3h2v6h3v4h-2v4H4v-4H2v-4zm2 0h10V8h-2V6H9v2H7z" />
         <path fill="#d4a56e" d="M3 13h18v3H3zM6 17h12v3H6z" />
         <path fill="#a77653" d="M8 16h2v4H8zM14 16h2v4h-2z" />
-      </> : pictures[id].map(([fill, path]) => <path key={path} fill={fill} d={path} />)}
+      </> : illustrations.get(id)?.map(([fill, path]) => <path key={path} fill={fill} d={path} />)}
     </svg>
   )
 }

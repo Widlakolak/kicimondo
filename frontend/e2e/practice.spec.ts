@@ -338,7 +338,7 @@ test('a first reward can be repeated from success and the hidden task stays in t
 test('practices every challenge kind and a crafted object without changing an existing save', async ({ page }) => {
   await page.goto('/')
   await page.getByLabel(pl.nickname).waitFor()
-  const saved = travel(earn(newSave({ avatar: 'girl', nickname: 'Puch' }), () => true), 'workshop')
+  const saved = travel(earn(newSave({ avatar: 'girl', nickname: 'Puch' }), ({ introduced }) => introduced <= 5), 'workshop')
   await writeSave(page, saved)
   await page.reload()
   await openLibrary(page)

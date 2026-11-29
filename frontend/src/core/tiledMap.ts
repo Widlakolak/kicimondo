@@ -1,3 +1,4 @@
+import { outdoorScenery, outdoorProps } from '../content/outdoorArtIds.ts'
 import { canStand, type Anchor, type Box, type Point } from './room.ts'
 
 type MapObject = Box & {
@@ -28,12 +29,12 @@ export type WorkshopProp = (typeof workshopProps)[number]
 
 export const organizedArt = [
   'desk', 'basket', 'counter', 'satchel', 'supplies', 'books', 'sink', 'bath-shelf', 'toy-box', 'fruit', 'table', 'household-shelf',
-  ...workshopProps,
+  ...workshopProps, ...outdoorProps,
 ] as const
 export const furnitureArt = [
   'bed', 'wardrobe', 'door', 'clothes', 'bowl', 'cat-bed', 'gate',
   'stairs', 'basement-stair', 'workbench', 'guide', 'plant', 'bench', 'tub', 'sofa', ...organizedArt,
-  'garden-bowl', 'garden-bed', 'garden-post', 'garden-tunnel', 'garden-toys', 'garden-platform', 'garden-shelter', 'garden-flowers',
+  'garden-bowl', 'garden-bed', 'garden-post', 'garden-tunnel', 'garden-toys', 'garden-platform', 'garden-shelter', 'garden-flowers', ...outdoorScenery,
 ] as const
 export type FurnitureArt = (typeof furnitureArt)[number]
 export type LocationMap = {

@@ -190,3 +190,28 @@ test('downloaded v4 variants survive offline migration from a full Stage 08.1 sa
   await expect(page.locator('.points strong').filter({ hasText: /^25$/ })).toBeVisible()
   await expect(stage(page)).toHaveAttribute('data-quests', 'leaf-path seed-tray')
 })
+
+
+test('keeps the same cached educational pack for a completed Stage 10 quest after loading content 6 offline', async ({ page, context }) => {
+  const api = await mockApi(page)
+  api.respond()
+  await page.goto(configuredApp)
+  await expect(page.getByText('Gra gotowa do działania bez internetu.')).toBeVisible()
+  await enterRoom(page)
+  await returnToMenu(page)
+  await page.getByText(updates).click()
+  await page.getByRole('button', { name: check }).click()
+  await expect(page.getByText(activate)).toBeVisible()
+
+  const previous = travel(earn(newSave({ avatar: 'girl', nickname: 'Listek' }), ({ introduced }) => introduced <= 5), 'bedroom')
+  await storeSave(page, { ...previous, contentVersion: 5 })
+  await context.setOffline(true)
+  await page.reload()
+  await page.getByRole('button', { name: 'Poćwicz', exact: true }).click()
+  await page.getByRole('button', { name: 'Ukończone zadania', exact: true }).click()
+  await page.getByRole('button', { name: 'Woda dla kota', exact: true }).click()
+  const first = mathQuestions({ ...water, seed: demo.variants[0].seed })[0]
+  await expect(page.getByRole('img', { name: 'Kropla', exact: true })).toHaveCount(first.answer)
+  expect(api.requests()).toBe(2)
+  expect(await saveRecord(page)).toEqual({ ...previous, contentVersion: 5 })
+})
