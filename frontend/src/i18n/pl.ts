@@ -1,3 +1,4 @@
+import { practiceChallengesPl, practicePl } from './practicePl.ts'
 import { gardenPl } from './gardenPl.ts'
 import { workshopPl } from './workshopPl.ts'
 import { housePl } from './housePl.ts'
@@ -19,7 +20,7 @@ export const pl = {
     reset: 'Zacznij od nowa',
     first: 'Rozpocząć nową grę?',
     next: 'Dalej',
-    loss: 'Znikną wszystkie gwiazdki, ukończone zadania, odkryte koty, ich zaufanie i zapisana lokalizacja. Postać, pseudonim i pobrane zadania zostaną.',
+    loss: 'Znikną wszystkie gwiazdki, ukończone zadania, odkryte koty, ich zaufanie, historia ćwiczeń i zapisana lokalizacja. Postać, pseudonim i pobrane zadania zostaną.',
     confirm: 'Usuń postęp i zacznij od nowa',
     resetError: 'Nie udało się zapisać nowej gry. Dotychczasowy zapis pozostaje na urządzeniu.',
     stale: 'Gra została rozpoczęta od nowa w innej karcie. Wczytano aktualny zapis.',
@@ -130,7 +131,9 @@ export const pl = {
   lockedDoor: {
     title: 'Zamknięte drzwi',
   },
+  practice: practicePl,
   challenges: {
+    ...practiceChallengesPl,
     ...housePl.challenges,
     ...gardenPl.challenges,
     ...workshopPl.challenges,
@@ -190,7 +193,8 @@ export const pl = {
     strict: 'Wyzwanie',
     retryPrompt: 'Spróbuj jeszcze raz',
     follow: 'Prowadź palec od startu do mety.',
-    write: 'Rysuj w kolejności numerów.',
+    write: 'Rysuj od zielonej kropki.',
+    stroke: (current: number, total: number) => `Kreska ${current} z ${total}`,
     demo: 'Podpowiedź pokazuje kierunek ruchu.',
     board: 'Ścieżka od startu do mety',
     startLabel: 'Start',

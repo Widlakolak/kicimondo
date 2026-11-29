@@ -6,11 +6,13 @@ import { applyCommand, pointsOf, type Save, type SaveCommand } from './core/prog
 import { createSaveRepository, StaleSaveError, type SaveReceipt } from './storage/saveRepository'
 import { minimizeAndroid, watchAndroid } from './platform/android'
 import { InstallOptions, useInstallOptions } from './platform/InstallOptions'
-import { lockLandscape } from './platform/landscape'
+import { lockLandscape, usePortrait } from './platform/landscape'
 import { OfflineStatus } from './platform/OfflineStatus'
 import { configuredContentEndpoint, downloadPack } from './content/remote/download'
 import type { VerifiedPack } from './content/remote/pack'
 import { createPackStore } from './storage/educationalPacks'
+import { PracticeArea } from './practice/PracticeArea'
+import { PracticeSummary } from './practice/PracticeSummary'
 import { useMusic } from './platform/useMusic'
 import calmLoop from './platform/calm-loop.mp3'
 
@@ -111,6 +113,12 @@ export function App() {
   const installOptions = useInstallOptions()
   const [controls, setControls] = useState(true)
   const [resetStep, setResetStep] = useState<0 | 1 | 2>(0)
+  const [practiceOpen, setPracticeOpen] = useState(false)
+  const [summaryOpen, setSummaryOpen] = useState(false)
+  const practiceDialog = useRef<HTMLDialogElement>(null)
+  const practiceBack = useRef<(() => void) | null>(null)
+  const portrait = usePortrait()
+  const practiceAccess = { store: repository, generation: record.generation }
   const [adultNotice, setAdultNotice] = useState('')
   const confirmation = useRef<HTMLDialogElement>(null)
   const roomBack = useRef<(() => void) | null>(null)
@@ -118,10 +126,19 @@ export function App() {
   const goBack = useEffectEvent(() => {
     if (busyRef.current || screen === 'loading') return
     if (resetStep) setResetStep(0)
+    else if (summaryOpen) setSummaryOpen(false)
+    else if (practiceOpen) practiceBack.current?.()
     else if (screen === 'room') roomBack.current?.()
     else if (screen === 'edit' && save) setScreen('welcome')
     else minimizeAndroid()
   })
+
+  useEffect(() => {
+    const dialog = practiceDialog.current
+    if (!practiceOpen || !dialog) return
+    dialog.showModal()
+    return () => { dialog.close() }
+  }, [practiceOpen])
 
   useEffect(() => watchAndroid(() => goBack(), setNativeActive), [])
 
@@ -266,7 +283,7 @@ export function App() {
             <Room save={save}
               commit={commit} busy={busy} notice={notice} educationalPack={selectedPack?.pack ?? null} guidance={guidance} setGuidance={setGuidance}
               controls={controls} setControls={setControls} nativeActive={nativeActive} backHandlerRef={roomBack}
-              musicEnabled={musicEnabled} chooseMusic={chooseMusic}
+              practiceAccess={practiceAccess} musicEnabled={musicEnabled} chooseMusic={chooseMusic}
               onEdit={() => setScreen('edit')} onMenu={() => setScreen('welcome')} />
           </Suspense>
         ) : (
@@ -307,8 +324,22 @@ export function App() {
                 }
               }} onCancel={profile ? () => setScreen('welcome') : undefined} />
             )}
-            {(screen !== 'edit' || !profile) && (profile || import.meta.env.MODE !== 'android') && <details className="adult-options">
+            {(!profile || screen === 'welcome') && <button type="button" className="secondary welcome-practice"
+              onClick={() => { lockLandscape(); setPracticeOpen(true) }}>{pl.practice.enter}</button>}
+            {practiceOpen && <dialog className="trace-dialog practice-dialog" ref={practiceDialog} aria-labelledby="interaction-title"
+              onKeyDown={(event) => {
+                if (event.key !== 'Escape') return
+                event.preventDefault()
+                if (!event.repeat) practiceBack.current?.()
+              }}
+              onCancel={(event) => { event.preventDefault(); practiceBack.current?.() }}>
+              <PracticeArea completed={save?.completed ?? []} pack={selectedPack?.pack ?? null} portrait={portrait}
+                nativeActive={nativeActive} access={practiceAccess} backRef={practiceBack} onExit={() => setPracticeOpen(false)} />
+            </dialog>}
+            {summaryOpen && <PracticeSummary access={practiceAccess} onExit={() => setSummaryOpen(false)} />}
+            {(screen !== 'edit' || !profile) && <details className="adult-options">
               <summary>{pl.adult.title}</summary>
+              <button type="button" className="secondary" onClick={() => setSummaryOpen(true)}>{pl.practice.summary}</button>
               {profile && <button type="button" className="secondary" disabled={busy || status === 'unavailable' || status === 'invalid'}
                 onClick={() => { setAdultNotice(''); setResetStep(1) }}>{pl.adult.reset}</button>}
               <InstallOptions {...installOptions} />

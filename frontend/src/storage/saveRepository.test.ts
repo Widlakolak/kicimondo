@@ -265,3 +265,80 @@ it('preserves the kit after a failed construction, then commits it exactly once 
   await writeRaw(indexed, 'damaged')
   expect(await repository.load()).toEqual({ ...reset, status: 'recovered' })
 })
+
+const practiceOutcome = { skill: 'patterns', level: 'medium', method: 'drawing', hint: false } as const
+
+it('serializes practice history separately from the adventure and rejects attempts started before clearing', async () => {
+  const { indexed, repository } = setup()
+  await repository.commit({ type: 'profile', profile })
+  await repository.commit(command)
+  const before = await repository.load()
+  const other = createSaveRepository(() => indexed)
+  const ticket = await other.readPractice(before.generation)
+  await Promise.all([
+    repository.recordPractice(before.generation, ticket.revision, practiceOutcome),
+    other.recordPractice(before.generation, ticket.revision, { ...practiceOutcome, method: 'sequence', hint: true }),
+  ])
+  const snapshot = await repository.readPractice(before.generation)
+  expect(snapshot.report.skills.patterns?.count).toBe(2)
+  expect(snapshot.report.skills.patterns?.recent).toContainEqual({ level: 'medium', method: 'sequence', hint: true })
+  await repository.clearPractice(before.generation, snapshot.revision)
+  await expect(other.recordPractice(before.generation, ticket.revision, practiceOutcome)).rejects.toBeInstanceOf(StaleSaveError)
+  expect((await other.readPractice(before.generation)).report.skills).toEqual({})
+  expect(await other.load()).toEqual(before)
+})
+
+it('clears practice history atomically with a new game and rejects stale generations', async () => {
+  const { indexed, repository } = setup()
+  await repository.commit({ type: 'profile', profile })
+  await repository.commit(command)
+  const ticket = await repository.readPractice(0)
+  await repository.recordPractice(0, ticket.revision, practiceOutcome)
+  const stale = createSaveRepository(() => indexed)
+  const reset = await repository.reset(0)
+  expect(reset.save).toEqual(newSave(profile))
+  await expect(stale.recordPractice(0, ticket.revision, practiceOutcome)).rejects.toBeInstanceOf(StaleSaveError)
+  expect((await repository.readPractice(reset.generation)).report.skills).toEqual({})
+})
+
+it('sanitizes practice exports and caps aggregates and retained results', async () => {
+  const { indexed, repository } = setup()
+  await repository.load()
+  await writeRaw(indexed, { revision: 1, report: { version: 1, profile, skills: {
+    patterns: { count: 10026, recent: Array.from({ length: 8 }, () => ({ ...practiceOutcome, profile, trace: [[0, 1]] })) },
+    nickname: { count: 33, recent: [] },
+  } } }, 'practice')
+  const { report } = await repository.recordPractice(0, 1, practiceOutcome)
+  expect(report).toEqual({ version: 1, skills: {
+    patterns: { count: 9999, recent: Array.from({ length: 5 }, () => ({ level: 'medium', method: 'drawing', hint: false })) },
+  } })
+  expect((await repository.load()).save).toBe(null)
+})
+
+it('does not touch the adventure when a practice-only write fails', async () => {
+  const { indexed, repository } = setup()
+  await repository.commit({ type: 'profile', profile })
+  await repository.commit(command)
+  const before = await repository.load()
+  const sample = await new Promise<IDBObjectStore>((resolve) => {
+    const request = indexed.open(databaseName)
+    request.onsuccess = () => {
+      const db = request.result
+      resolve(db.transaction('saves').objectStore('saves'))
+      db.close()
+    }
+  })
+  const prototype = Object.getPrototypeOf(sample) as IDBObjectStore
+  const original = prototype.put
+  const spy = vi.spyOn(prototype, 'put').mockImplementation(function (this: IDBObjectStore, value, key) {
+    if (key === 'practice') throw new Error('Practice storage failure')
+    return original.call(this, value, key)
+  })
+  try {
+    await expect(repository.recordPractice(0, 0, practiceOutcome)).rejects.toThrow('Practice storage failure')
+    expect(await repository.load()).toEqual(before)
+    expect((await repository.readPractice(0)).report.skills).toEqual({})
+  } finally {
+    spy.mockRestore()
+  }
+})

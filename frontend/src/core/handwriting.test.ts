@@ -73,3 +73,10 @@ describe('handwriting', () => {
       { x: 0, y: 0, width: 2.4, height: 1 })).toEqual({ x: 1.2, y: .5 })
   })
 })
+
+it('rejects a mirrored and rescaled duplicate under another ID', () => {
+  const duplicate = handwriting.map((item) => item.id === 'pattern-slide' ? {
+    ...item, guide: { ...item.guide, strokes: [[{ x: 1.18, y: .77 }, { x: 1.18, y: .27 }]] },
+  } : item)
+  expect(() => validateHandwriting(duplicate)).toThrow('Duplicate pattern geometry')
+})

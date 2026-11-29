@@ -1,19 +1,20 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import type { PracticeMethod } from '../core/practiceHistory'
 import type { Point } from '../core/room'
 import { advanceSequence, drawingPoint, TraceAttempt, type StrokeGuide, type TraceMode } from '../core/trace'
+import { GameButton } from '../platform/GameButton'
 import { pl } from '../i18n/pl'
 import './tracing.css'
 
 const polyline = (points: readonly Point[]) =>
   points.map(({ x, y }) => `${x * 100},${y * 100}`).join(' ')
 
-export type PracticeMethod = 'activity' | 'drawing' | 'sequence'
-
-export function TraceChallenge({ guide, instructions, hintText, targets, busy, suspended = false, onComplete, onExit }: {
+export function TraceChallenge({ guide, instructions, hintText, targets, busy, notebook = false, suspended = false, onComplete, onExit }: {
   guide: StrokeGuide
   instructions: string
   hintText: string
   targets: number
+  notebook?: boolean
   busy: boolean
   suspended?: boolean
   onComplete: (method: PracticeMethod, usedHint: boolean) => void
@@ -41,6 +42,11 @@ export function TraceChallenge({ guide, instructions, hintText, targets, busy, s
   const stroke = view.stroke
   const start = attempt.samples[0]
   const end = attempt.samples[attempt.samples.length - 1]
+  const arrowAt = Math.min(attempt.samples.length - 1, 15)
+  const arrow = attempt.samples[arrowAt]
+  const from = attempt.samples[arrowAt - 1]
+  const angle = Math.atan2(arrow.y - from.y, arrow.x - from.x) * 180 / Math.PI
+  const closedStroke = Math.hypot(start.x - end.x, start.y - end.y) < .075
   const checkpoint = attempt.samples[view.index]
   const box = guide.bounds
   const feedback = alternative
@@ -174,19 +180,28 @@ export function TraceChallenge({ guide, instructions, hintText, targets, busy, s
     <div className={alternative ? 'trace-sheet trace-sequence' : 'trace-sheet'}>
       <div className="trace-caption">
         <p id="interaction-body">{alternative ? labels.sequence : instructions}</p>
+        {!alternative && guide.strokes.length > 1 && <span className="trace-stroke-count">{labels.stroke(stroke + 1, guide.strokes.length)}</span>}
         <span className="trace-feedback" role="status">{feedback}</span>
       </div>
       {alternative ? (
-        <div className="sequence" role="group" aria-label={labels.targets}>
+        <div className={notebook ? 'sequence notebook-sequence' : 'sequence'} role="group" aria-label={labels.targets}>
           {Array.from({ length: targets }, (_, index) => (
-            <button key={index} type="button" className={index < sequence ? 'primary' : 'secondary'}
+            <GameButton key={index} className={index < sequence ? 'primary' : 'secondary'}
               aria-label={labels.target(index + 1)} disabled={busy || index < sequence}
-              onClick={() => {
+              onActivate={() => {
                 const next = advanceSequence(sequence, index)
                 setOrderError(next === sequence)
                 setSequence(next)
                 if (next === targets) award('sequence')
-              }}>{index + 1}</button>
+              }}>
+              {notebook && <svg aria-hidden="true" viewBox={`${box.x * 100} ${box.y * 100} ${box.width * 100} ${box.height * 100}`}>
+                <polyline points={polyline(guide.strokes.length > 1 ? guide.strokes[index] : attempt.samples.slice(
+                  Math.floor(index * (attempt.samples.length - 1) / targets),
+                  Math.floor((index + 1) * (attempt.samples.length - 1) / targets) + 1))}
+                  fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>}
+              {index + 1}
+            </GameButton>
           ))}
         </div>
       ) : (
@@ -227,13 +242,13 @@ export function TraceChallenge({ guide, instructions, hintText, targets, busy, s
               </g>
             ))}
             {view.index > 0 && <polyline className="trace-progress" points={polyline(attempt.samples.slice(0, view.index + 1))} />}
-            {guide.strokes.length > 1 && guide.strokes.map(([point], index) => index > stroke &&
-              <text key={index} x={point.x * 100} y={point.y * 100 + 1.5}>{index + 1}</text>)}
-            <circle className="trace-end" cx={end.x * 100} cy={end.y * 100} r="2.7" />
+            {!closedStroke && <circle className="trace-end" cx={end.x * 100} cy={end.y * 100} r="2.7" />}
+            <path className="trace-arrow" d="M-2.4,-1.9 2,0 -2.4,1.9z"
+              transform={`translate(${arrow.x * 100} ${arrow.y * 100}) rotate(${angle})`} />
             <circle className="trace-start" cx={start.x * 100} cy={start.y * 100} r="3.2" />
             {guide.strokes.length === 1 ? <>
               <text x={start.x * 100} y={start.y * 100 + 8}>{labels.startLabel}</text>
-              <text x={end.x * 100} y={end.y * 100 + 8}>{labels.endLabel}</text>
+              {!closedStroke && <text x={end.x * 100} y={end.y * 100 + 8}>{labels.endLabel}</text>}
             </> : <text className="trace-stroke-number" x={start.x * 100} y={start.y * 100 + 1.5}>{stroke + 1}</text>}
             {view.index > 0 && <circle className="trace-checkpoint" cx={checkpoint.x * 100} cy={checkpoint.y * 100} r="2" />}
             <circle className="trace-demo" ref={demoDot} r="2.5" />
@@ -243,22 +258,22 @@ export function TraceChallenge({ guide, instructions, hintText, targets, busy, s
       {hint && <p className="trace-hint">{alternative ? labels.sequenceHint : hintText}</p>}
       <div className="trace-tools">
         {!alternative && <>
-          <button type="button" className={mode === 'learn' ? 'primary' : 'secondary'} aria-pressed={mode === 'learn'} disabled={busy}
-            onClick={() => changeMode('learn')}>{labels.learn}</button>
-          <button type="button" className={mode === 'strict' ? 'primary' : 'secondary'} aria-pressed={mode === 'strict'} disabled={busy}
-            onClick={() => changeMode('strict')}>{labels.strict}</button>
+          <GameButton className={mode === 'learn' ? 'primary' : 'secondary'} aria-pressed={mode === 'learn'} disabled={busy}
+            onActivate={() => changeMode('learn')}>{labels.learn}</GameButton>
+          <GameButton className={mode === 'strict' ? 'primary' : 'secondary'} aria-pressed={mode === 'strict'} disabled={busy}
+            onActivate={() => changeMode('strict')}>{labels.strict}</GameButton>
         </>}
-        <button type="button" className="secondary" aria-pressed={hint} disabled={busy} onClick={() => {
+        <GameButton className="secondary" aria-pressed={hint} disabled={busy} onActivate={() => {
           setHint(!hint)
           usedHint.current = true
           if (!alternative) setDemo(demo + 1)
-        }}>{labels.hint}</button>
-        <button type="button" className="secondary" disabled={busy} onClick={() => reset()}>{labels.retry}</button>
-        <button type="button" className="secondary" disabled={busy} onClick={() => {
+        }}>{labels.hint}</GameButton>
+        <GameButton className="secondary" disabled={busy} onActivate={() => reset()}>{labels.retry}</GameButton>
+        <GameButton className="secondary" disabled={busy} onActivate={() => {
           reset()
           setAlternative(!alternative)
-        }}>{alternative ? labels.tracing : labels.alternative}</button>
-        {onExit && <button type="button" className="secondary" disabled={busy} onClick={onExit}>{pl.cancel}</button>}
+        }}>{alternative ? labels.tracing : labels.alternative}</GameButton>
+        {onExit && <GameButton className="secondary" disabled={busy} onActivate={onExit}>{pl.cancel}</GameButton>}
       </div>
     </div>
   )

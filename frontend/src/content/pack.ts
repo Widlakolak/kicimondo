@@ -30,7 +30,7 @@ export type MathChallenge = ChallengeText & {
   illustration?: PictureId
 }
 
-export const pictureIds = ['blanket', 'pillow', 'basket', ...houseMatchPictures, ...sortPictures, ...gardenPictures, ...workshopPictures] as const
+export const pictureIds = ['practice-flower', 'blanket', 'pillow', 'basket', ...houseMatchPictures, ...sortPictures, ...gardenPictures, ...workshopPictures] as const
 export type PictureId = (typeof pictureIds)[number]
 type MatchPictureId = keyof typeof pl.match.pictures
 export type MatchChallenge = ChallengeText & {

@@ -117,6 +117,26 @@ export const handwriting: readonly Handwriting[] = [
     'ILT'.includes(letter) ? 'easy' : 'ME'.includes(letter) ? 'hard' : 'medium', letter, strokes)),
 ]
 
+// Compare translation, scale and mirror-normalized paths at equal arc distances.
+function outlineKey(path: readonly Point[]): string {
+  const lengths = [0]
+  for (let i = 1; i < path.length; i++) {
+    lengths.push(lengths[i - 1] + Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y))
+  }
+  const total = lengths[lengths.length - 1]
+  const quantized = Array.from({ length: 25 }, (_, sample) => {
+    const target = sample === 24 ? total : total * sample / 24
+    const next = Math.max(1, lengths.findIndex((length) => length >= target))
+    const t = (target - lengths[next - 1]) / (lengths[next] - lengths[next - 1])
+    const start = path[next - 1], end = path[next]
+    return { x: start.x + (end.x - start.x) * t, y: start.y + (end.y - start.y) * t }
+  })
+  const encode = (points: readonly Point[], dx: number, dy: number) => points.map(({ x, y }) =>
+    [Math.round(100 * dx * (x - points[0].x) / total), Math.round(100 * dy * (y - points[0].y) / total)].join(',')).join(' ')
+  const reflected = [[1, 1], [1, -1], [-1, 1], [-1, -1]]
+  return reflected.flatMap(([x, y]) => [encode(quantized, x, y), encode([...quantized].reverse(), x, y)]).sort()[0]
+}
+
 export function validateHandwriting(entries: readonly Handwriting[] = handwriting) {
   if (entries.length !== 48 || new Set(entries.map(({ id }) => id)).size !== 48 ||
       new Set(entries.map(({ kind, label }) => kind + label)).size !== 48 ||
@@ -125,7 +145,8 @@ export function validateHandwriting(entries: readonly Handwriting[] = handwritin
       'aeilmotu'.split('').some((letter) => !entries.some(({ id }) => id === 'letter-' + letter))) {
     throw new Error('Invalid handwriting catalog')
   }
-  for (const { id, guide } of entries) {
+  const outlines = new Set<string>()
+  for (const { id, kind, guide } of entries) {
     if (!/^(pattern|digit|letter)-[a-z0-9-]+$/.test(id) || guide.strokes.length < 1 || guide.strokes.length > 4 ||
         guide.strokes.some((path) => {
           if (path.length < 2 || path.length > 128) return true
@@ -142,5 +163,10 @@ export function validateHandwriting(entries: readonly Handwriting[] = handwritin
           }
           return length < .18 || length > 6
         })) throw new Error('Invalid handwriting strokes for ' + id)
+    if (kind === 'patterns') {
+      const signature = outlineKey(guide.strokes[0])
+      if (outlines.has(signature)) throw new Error('Duplicate pattern geometry for ' + id)
+      outlines.add(signature)
+    }
   }
 }

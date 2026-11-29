@@ -1,0 +1,80 @@
+dialog.practice-dialog, .gameplay dialog.practice-dialog {
+  border: 2px solid #c69462;
+  background: #fffaf0;
+  color: #302b32;
+}
+.practice-area, .practice-landscape {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  gap: .15rem;
+}
+.practice-area h2 { outline: none; }
+.practice-portrait .practice-landscape { display: none; }
+.practice-portrait .rotate-dialog { flex-direction: column; }
+.practice-categories, .practice-items {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .4rem;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: .18rem;
+}
+.practice-categories { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.practice-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: .15rem;
+  min-width: 0;
+  min-height: 56px;
+  padding: .15rem .35rem;
+  border: 1px solid #d8c5a2;
+  border-radius: .55rem;
+  background: #f5ead4;
+  color: #362e38;
+  font: inherit;
+  font-weight: 750;
+  text-align: center;
+}
+.practice-card:nth-child(3n + 2) { background: #e3ecdb; }
+.practice-card:nth-child(3n) { background: #f0e0e8; }
+.practice-card:hover { border-color: #67566b; }
+.practice-card svg { width: min(8rem, 95%); height: clamp(1.45rem, 7vh, 4.5rem); }
+.practice-categories .practice-card svg { height: clamp(2rem, 10vh, 5rem); }
+.practice-nav, .practice-levels { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.practice-nav button, .practice-levels button { min-height: 48px; min-width: 48px; }
+.practice-footer { margin-top: auto; padding-top: .15rem; }
+.practice-levels span { font-size: .9rem; }
+.practice-success {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+  flex: 1;
+}
+.practice-success svg { width: 4rem; color: #34674d; }
+.practice-landscape > .challenge { overflow: auto; padding: .2rem; }
+.practice-area .activity-choices button { min-width: 48px; min-height: 48px; font-size: 1.5rem; }
+.practice-area .illustrated-counter { width: 2.25rem; height: 2.25rem; }
+.practice-area .challenge button { min-height: 48px; }
+.practice-area .trace-board { background: #f7eddb; }
+@media (orientation: landscape) and (max-height: 410px) {
+  .practice-levels button, .practice-nav button { padding: .3rem .6rem; }
+  .practice-card { font-size: .94rem; }
+}
+.practice-summary { width: min(46rem, calc(100% - 1rem)); }
+.practice-summary table { border-collapse: collapse; width: 100%; margin: .6rem 0; }
+.practice-summary th, .practice-summary td {
+  text-align: left;
+  border-bottom: 1px solid #dcccae;
+  padding: .38rem .42rem;
+}
+.practice-summary th { color: #524032; }
+.practice-summary textarea { margin: .5rem 0; width: 100%; min-height: 8rem; }
+.practice-clear { border: 1px solid #dcccae; border-radius: .55rem; padding: .5rem; }
+.welcome-practice { margin-top: .65rem; min-height: 48px; }
+.gameplay .dialog-footer > button + button { margin-left: .3rem; }

@@ -31,7 +31,7 @@ test('first controlled visit precaches the room and all three quests and cat pla
   await interact.click()
   await expect(page.getByRole('dialog', { name: 'Rozrzucone ubrania' })).toBeVisible()
   await buttonAlternative(page)
-  const close = page.getByRole('dialog', { name: 'Brawo!' }).getByRole('button', { name: 'Zamknij' })
+  const close = page.getByRole('dialog', { name: 'Brawo!' }).getByRole('button', { name: 'Wróć do gry' })
   // Send the first keydown before the browser can dispatch the queued dialog close event.
   await close.evaluate((button: HTMLButtonElement) => {
     button.click()

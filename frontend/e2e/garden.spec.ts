@@ -53,7 +53,7 @@ async function interact(page: Page) {
 }
 
 async function close(page: Page, title: string) {
-  await page.getByRole('dialog', { name: title }).getByRole('button', { name: 'Zamknij' }).tap()
+  await page.getByRole('dialog', { name: title }).getByRole('button', { name: title === reward ? 'Wróć do gry' : 'Zamknij' }).tap()
   await expectRoomReady(page)
 }
 

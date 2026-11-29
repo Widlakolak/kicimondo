@@ -30,7 +30,7 @@ async function room(page: Page, title: string) {
   await expect(stage(page)).toHaveAttribute('data-x', /\d+/)
 }
 
-async function close(page: Page, title: string, button = 'Zamknij') {
+async function close(page: Page, title: string, button = title === reward ? 'Wróć do gry' : 'Zamknij') {
   await page.getByRole('dialog', { name: title }).getByRole('button', { name: button }).tap()
   await expectRoomReady(page)
 }

@@ -261,7 +261,8 @@ try {
     await water.getByRole('button', { name: answer, exact: true }).click()
     if (index < 2) await water.getByRole('button', { name: 'Następna zagadka' }).click()
   }
-  await page.getByRole('button', { name: 'Zamknij', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Brawo!', exact: true })
+    .getByRole('button', { name: 'Wróć do gry', exact: true }).click()
   await expect(page.locator('.points strong').filter({ hasText: /^1$/ })).toBeVisible()
   await context.setOffline(false)
   await page.close()

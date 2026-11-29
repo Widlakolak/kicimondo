@@ -4,10 +4,11 @@ import { placeSortItem } from '../core/education'
 import { pl } from '../i18n/pl'
 import { Picture } from './Picture'
 
-export function SortOrder({ challenge, busy, onComplete }: {
+export function SortOrder({ challenge, busy, onComplete, onHint }: {
   challenge: SortChallenge
   busy: boolean
   onComplete: () => void
+  onHint: () => void
 }) {
   const text = pl.challenges[challenge.text]
   const labels = pl.sort
@@ -68,7 +69,7 @@ export function SortOrder({ challenge, busy, onComplete }: {
       {hint && <p className="challenge-feedback">{text.hint}</p>}
       <div className="challenge-actions">
         <button type="button" className="secondary" disabled={busy} aria-pressed={hint}
-          onClick={() => setHint(!hint)}>{pl.trace.hint}</button>
+          onClick={() => { setHint(!hint); onHint() }}>{pl.trace.hint}</button>
         <button type="button" className="secondary" disabled={busy}
           onClick={() => { setPlaced([]); setSelected(null); setFeedback(null); setHint(false) }}>{pl.trace.retry}</button>
       </div>

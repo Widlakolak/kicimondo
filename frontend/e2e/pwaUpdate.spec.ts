@@ -57,7 +57,7 @@ test('a fresh build waits for every open window and preserves the previous save'
     await expect(page.getByText('Jest nowa wersja gry.', { exact: false })).toHaveCount(0)
     await expect(page.getByRole('dialog', { name: 'Rozrzucone ubrania' })).toBeVisible()
     await buttonAlternative(page)
-    await page.getByRole('button', { name: 'Zamknij' }).click()
+    await page.getByRole('button', { name: 'Wróć do gry' }).click()
     const saved = await saveRecord(page)
 
     // This window has never loaded the old room bundle, and the new server no longer has it.
