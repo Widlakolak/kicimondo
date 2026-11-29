@@ -446,7 +446,7 @@ export function createRoom(
     if (!parent.clientWidth || !parent.clientHeight) return
     const next = measure()
     if (next.width === view.width && next.height === view.height) return
-    input.clear()
+    // A queued route is already in world coordinates. Keep it through camera resizes.
     view = next
     game.scale.resize(view.width, view.height)
     scene?.resize(view)

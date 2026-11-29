@@ -333,6 +333,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
     engine.current = created
 
     const clear = () => input.clear()
+    const cancelTap = () => { worldPress.current = null }
     const visibility = () => syncVisibility()
     const hide = () => {
       input.setBackgrounded(true)
@@ -352,7 +353,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
     window.addEventListener('keydown', keydown)
     window.addEventListener('keyup', keyup)
     window.addEventListener('blur', clear)
-    window.addEventListener('resize', clear)
+    window.addEventListener('resize', cancelTap)
     window.addEventListener('pagehide', hide)
     window.addEventListener('pageshow', visibility)
     document.addEventListener('visibilitychange', visibility)
@@ -360,7 +361,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
       window.removeEventListener('keydown', keydown)
       window.removeEventListener('keyup', keyup)
       window.removeEventListener('blur', clear)
-      window.removeEventListener('resize', clear)
+      window.removeEventListener('resize', cancelTap)
       window.removeEventListener('pagehide', hide)
       window.removeEventListener('pageshow', visibility)
       document.removeEventListener('visibilitychange', visibility)

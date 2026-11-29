@@ -1,9 +1,8 @@
 import { expect, test, type BrowserContext, type Page, type TestInfo } from '@playwright/test'
 import { challenges, type TraceChallenge } from '../src/content/pack'
-import type { Save } from '../src/core/progress'
 import type { Point } from '../src/core/room'
 import { earn, fromHouse, travel } from './gardenFixtures'
-import { buttonAlternative, enterRoom, expectRoomReady, holdKey, pixelAt, reach, saveRecord, stage, walkToClothes, worldClient } from './roomHelpers'
+import { buttonAlternative, enterRoom, expectRoomReady, holdKey, pixelAt, reach, saveRecord, stage, walkToClothes, worldClient, writeSave } from './roomHelpers'
 
 const landscape = { width: 640, height: 360 }
 const clothes = 'Rozrzucone ubrania'
@@ -63,20 +62,6 @@ async function adultMenu(page: Page) {
   await page.getByRole('button', { name: 'Pauza', exact: true }).click()
   await page.getByRole('button', { name: 'Wróć do menu' }).click()
   await page.getByText('Dla dorosłych', { exact: true }).click()
-}
-
-async function writeSave(page: Page, save: Save) {
-  await page.evaluate((save) => new Promise<void>((resolve, reject) => {
-    const opening = indexedDB.open('kicimondo')
-    opening.onerror = () => reject(opening.error)
-    opening.onsuccess = () => {
-      const db = opening.result
-      const write = db.transaction('saves', 'readwrite')
-      write.objectStore('saves').put(save, 'current')
-      write.oncomplete = () => { db.close(); resolve() }
-      write.onabort = () => { db.close(); reject(write.error) }
-    }
-  }), save)
 }
 
 async function expectDockControls(page: Page) {
