@@ -23,8 +23,13 @@ async function expectStill(page: Page, axis: 'x' | 'y') {
 }
 
 async function traceCoordinates(page: Page) {
-  const box = (await board(page).boundingBox())!
-  return path.map(({ x, y }) => ({ x: box.x + x * box.width, y: box.y + y * box.height }))
+  return board(page).evaluate((element, path) => {
+    const matrix = (element as unknown as SVGSVGElement).getScreenCTM()!
+    return path.map(({ x, y }) => {
+      const mapped = new DOMPoint(x * 100, y * 100).matrixTransform(matrix)
+      return { x: mapped.x, y: mapped.y }
+    })
+  }, path)
 }
 
 test('chooses and edits an avatar, validates the nickname, and keeps the saved profile on reload', async ({ page }) => {

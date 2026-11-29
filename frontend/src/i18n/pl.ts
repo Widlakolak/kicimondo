@@ -186,6 +186,12 @@ export const pl = {
     matched: (word: string) => `${word} — dopasowane`,
   },
   trace: {
+    learn: 'Nauka',
+    strict: 'Wyzwanie',
+    retryPrompt: 'Spróbuj jeszcze raz',
+    follow: 'Prowadź palec od startu do mety.',
+    write: 'Rysuj w kolejności numerów.',
+    demo: 'Podpowiedź pokazuje kierunek ruchu.',
     board: 'Ścieżka od startu do mety',
     startLabel: 'Start',
     endLabel: 'Meta',

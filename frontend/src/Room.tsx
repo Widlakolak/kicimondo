@@ -436,6 +436,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
   const conversation = open?.type === 'dialogue' && dialogueBody(open.dialogue)
   const fullscreenLabel = expanded ? (fullscreen ? pl.play.exitFullscreen : pl.play.collapse) :
     document.fullscreenEnabled ? pl.play.fullscreen : pl.play.expand
+  const tracing = open?.type === 'quest' && open.definition.type === 'TRACE_PATH'
   const controlsLabel = controls ? pl.play.hideControls : pl.play.showControls
 
   return (
@@ -509,7 +510,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
         <button type="button" className="secondary" onClick={onMenu}>{pl.pause.menu}</button>
       </div>}
       <dialog
-        className={open?.type === 'kicipedia' ? 'quest-dialog collection-dialog' : open?.type === 'quest' ? 'quest-dialog' : undefined}
+        className={open?.type === 'kicipedia' ? 'quest-dialog collection-dialog' : tracing ? 'quest-dialog trace-dialog' : open?.type === 'quest' ? 'quest-dialog' : undefined}
         ref={dialog}
         aria-labelledby="interaction-title"
         aria-describedby="interaction-body"
@@ -521,8 +522,9 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
         {portrait && open && <div className="rotate-dialog"><RotateDevice /></div>}
         {open?.type === 'quest' && <>
           <h2 id="interaction-title">{pl.challenges[challenges[open.quest.challenge].text].title}</h2>
-          {guidance === 'task' && <p className="tutorial-task"><PawIcon /> {pl.play.task}</p>}
-          <Challenge definition={open.definition} busy={busy} onComplete={() => {
+          {guidance === 'task' && !tracing && <p className="tutorial-task"><PawIcon /> {pl.play.task}</p>}
+          <Challenge definition={open.definition} busy={busy} suspended={portrait || !nativeActive}
+            onExit={tracing ? closeOverlay : undefined} onComplete={() => {
             void complete(open.quest)
           }} />
         </>}
@@ -579,7 +581,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
           {guidance === 'explore' && <p>{pl.play.explain}</p>}
           {notice && <p className="notice" role="status">{notice}</p>}
         </>}
-        <div className={open?.type === 'recipe' ? 'dialog-footer recipe-actions' : 'dialog-footer'}>
+        {!tracing && <div className={open?.type === 'recipe' ? 'dialog-footer recipe-actions' : 'dialog-footer'}>
           {open?.type === 'recipe' && recipeView?.status === 'available' && <GameButton className="primary" disabled={busy}
             onActivate={() => startQuest(open.quest)}>{pl.crafting.build}</GameButton>}
           {open?.type === 'recipe' && recipeView?.status === 'waiting' && <GameButton className="primary" disabled={busy}
@@ -588,7 +590,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
             {busy ? pl.saving : open?.type === 'quest' ? pl.cancel : open?.type === 'pause' ? pl.pause.resume :
               open?.type === 'kicipedia' && open.selected ? pl.kicipedia.back : pl.close}
           </GameButton>
-        </div>
+        </div>}
       </dialog>
     </section>
   )
