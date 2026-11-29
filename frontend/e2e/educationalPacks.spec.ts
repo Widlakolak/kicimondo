@@ -152,7 +152,7 @@ test('downloaded v4 variants survive offline migration from a full Stage 08.1 sa
     await dialog.getByRole('button', { name: String(question.answer), exact: true }).click()
     if (index < questions.length - 1) await dialog.getByRole('button', { name: 'Następna zagadka' }).click()
   }
-  await page.getByRole('dialog', { name: 'Brawo!' }).getByRole('button', { name: 'Zamknij' }).click()
+  await page.getByRole('dialog', { name: 'Brawo!' }).getByRole('button', { name: 'Wróć do gry' }).click()
   await expectRoomReady(page)
   const completed = await saveRecord(page)
   expect(completed.completed).toEqual(['bedroom-fill-water-bowl'])

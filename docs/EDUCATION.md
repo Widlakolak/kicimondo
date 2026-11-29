@@ -18,7 +18,7 @@ Stage 09 uses illustrated pattern categories, geometric shape cues, familiar hyg
 
 ## Tracing
 
-The clothes and tunnel activities show a broad guide with a start and finish, a finger-following brush and a revealed section. SVG coordinates come from the current viewBox transform. Interpolation between pointer samples measures progress through an ordered path using each task's tolerance and coverage threshold. An excursion can be retraced with the same finger still down. Lifting or cancellation preserves the accepted section and shows where to resume. A stationary tap or shortcut that skips valid coverage earns no star. Reaching the endpoint after enough coverage completes the task during the stroke. The numbered alternative remains available with keyboard and touch controls. Tracing provides untimed coordination practice.
+The clothes and tunnel use their original paths on a larger board. Kocie zeszyty offers 30 original pre-writing patterns, all digits and eight introductory print capitals. Each stroke has its own start, direction, guide and finish. An optional slow demonstration follows the current stroke. The player may lift a finger between strokes or resume within one. **Nauka** keeps accepted ink during an excursion and shows the checkpoint. **Wyzwanie** uses a narrower corridor and clears all strokes only after a genuine off-guide move. SVG coordinates come from the current viewBox transform. Interpolation between pointer samples measures progress through an ordered path using each task's tolerance and coverage threshold. An excursion can be retraced with the same finger still down. Lifting or cancellation preserves the accepted section and shows where to resume. A stationary tap or shortcut that skips valid coverage earns no star. Reaching the endpoint after enough coverage completes the task during the stroke. The numbered alternative remains available with keyboard and touch controls. Tracing provides untimed coordination practice.
 
 ## Maths and matching
 
@@ -27,7 +27,7 @@ Generate seeded valid questions from bounded operands and a maximum result. No n
 Use short landscape overlays with large choices and sans-serif instructions. Maths uses prominent numerals and visual counters. Matching preserves the intended Polish words and provides picture choices and an optional clue. Sorting pairs large illustrations with short labels. Incorrect choices offer another attempt. The first committed completion gives one independence star and updates the world.
 ## Difficulty and reporting
 
-Start with manually selected difficulty and fixed pools. Later track each skill independently with recent attempts, hints, content level and practice recency. Use a bounded deterministic rule; do not infer ability from speed or one wrong answer. Allow parent override and offer revision. Explain successes and next suggested skills in the parent view; no diagnostic labels, public ranking or misleading precision.
+Children pick a level from fixed pools. The notebooks and adult summary offer optional suggestions based on the last three successful sessions and hint use. The summary keeps at most five results per skill and records completion through buttons as a separate method. The model measures coverage of a displayed guide. Teacher review, free-form handwriting assessment and curriculum alignment are outside this release.
 
 ## Review checklist
 

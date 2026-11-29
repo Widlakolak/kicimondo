@@ -1,3 +1,5 @@
+import { validatePractice } from './practice.ts'
+import { validateHandwriting } from './handwriting.ts'
 import { clearCatRoute } from '../core/cat.ts'
 import { mathQuestions } from '../core/education.ts'
 import { canStand, nearbyInteraction, type Point } from '../core/room.ts'
@@ -51,6 +53,8 @@ function walkableFrom(map: LocationMap, entry: Point) {
 }
 
 export function validateContent(maps: Record<LocationId, LocationMap>) {
+  validateHandwriting()
+  validatePractice()
   const require = (condition: unknown, message: string) => {
     if (!condition) throw new Error('Invalid content: ' + message)
   }

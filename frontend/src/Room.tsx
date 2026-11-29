@@ -1,6 +1,7 @@
-import { useEffect, useEffectEvent, useRef, useState, type ComponentPropsWithoutRef, type RefObject } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react'
 import type { Guidance } from './App'
 import type { SaveReceipt } from './storage/saveRepository'
+import { PracticeArea, type PracticeAccess } from './practice/PracticeArea'
 import { Kicipedia } from './Kicipedia'
 import type { CatId } from './content/catCatalog'
 import { kitStatus, recipeFor } from './content/crafting'
@@ -13,6 +14,8 @@ import { createRoom, type CatCue, type WorldState } from './game/createRoom'
 import { RoomInput } from './game/RoomInput'
 import { pawPixels } from './game/taskMarkers'
 import { pl } from './i18n/pl'
+import { GameButton } from './platform/GameButton'
+import { RotateDevice } from './platform/RotateDevice'
 import { lockLandscape, usePortrait } from './platform/landscape'
 import './gameplay.css'
 import { nextQuestExit } from './content/routes'
@@ -53,51 +56,6 @@ function DirectionButton({ direction, input }: { direction: Direction; input: Ro
   )
 }
 
-function GameButton({ onActivate, ...props }: ComponentPropsWithoutRef<'button'> & {
-  onActivate: (button: HTMLButtonElement, trusted: boolean) => void
-}) {
-  const press = useRef<{ id: number; x: number; y: number } | null>(null)
-  const handledTouch = useRef(false)
-
-  return <button {...props} type="button"
-    onPointerDown={(event) => {
-      if (!event.isPrimary) return
-      handledTouch.current = false
-      press.current = event.pointerType === 'touch' && event.button === 0
-        ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null
-    }}
-    onPointerCancel={(event) => {
-      if (press.current?.id === event.pointerId) press.current = null
-    }}
-    onPointerUp={(event) => {
-      const tap = press.current
-      if (tap?.id !== event.pointerId) return
-      press.current = null
-      const button = event.currentTarget
-      if (button.disabled || Math.hypot(tap.x - event.clientX, tap.y - event.clientY) > 10 ||
-          !button.contains(document.elementFromPoint(event.clientX, event.clientY))) return
-      // Chromium can omit the synthesized click after a captured drawing gesture.
-      handledTouch.current = true
-      onActivate(button, event.nativeEvent.isTrusted)
-    }}
-    onClick={(event) => {
-      const alreadyActivated = handledTouch.current && event.detail > 0
-      handledTouch.current = false
-      if (!alreadyActivated) onActivate(event.currentTarget, event.nativeEvent.isTrusted)
-    }}
-  />
-}
-
-function RotateDevice() {
-  return <>
-    <svg viewBox="0 0 96 82" width="96" height="82" aria-hidden="true">
-      <rect x="34" y="16" width="32" height="52" rx="6" fill="none" stroke="currentColor" strokeWidth="5" transform="rotate(20 50 42)" />
-      <path d="M15 48a32 32 0 0 1 18-34M16 35l-1 14 13-4" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-    </svg>
-    <strong>{pl.play.rotate}</strong>
-  </>
-}
-
 const hudIcons = {
   book: 'M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1c3-2 6-2 9-1V5c-3-1-6-1-9 1v14',
   pause: 'M8 5v14m8-14v14',
@@ -122,6 +80,7 @@ type Overlay =
   | { type: 'recipe'; quest: Quest; recipe: NonNullable<ReturnType<typeof recipeFor>> }
   | { type: 'dialogue'; dialogue: Dialogue }
   | { type: 'pause' }
+  | { type: 'practice'; fromPause: boolean; quest?: string }
   | { type: 'kicipedia'; selected: CatId | null; fromPause: boolean }
   | { type: 'success'; quest: Quest; durable: boolean; unlocked: string[] }
 
@@ -161,7 +120,7 @@ function worldState(save: Save, materialGoal: string | null): WorldState {
   }
 }
 
-export default function Room({ save, commit, busy, notice, educationalPack, guidance, setGuidance, controls, setControls, nativeActive, backHandlerRef, musicEnabled, chooseMusic, onEdit, onMenu }: {
+export default function Room({ save, commit, busy, notice, educationalPack, guidance, setGuidance, controls, setControls, nativeActive, backHandlerRef, musicEnabled, chooseMusic, practiceAccess, onEdit, onMenu }: {
   save: Save
   commit: (command: SaveCommand) => Promise<SaveReceipt | null>
   busy: boolean
@@ -172,6 +131,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
   controls: boolean
   setControls: (visible: boolean) => void
   nativeActive: boolean
+  practiceAccess: PracticeAccess
   musicEnabled: boolean
   chooseMusic: (enabled: boolean, trusted: boolean) => void
   backHandlerRef: RefObject<(() => void) | null>
@@ -198,6 +158,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
   const [input] = useState(() => new RoomInput())
   const [target, setTarget] = useState<{ id: InteractionId | null; cue: CatCue | null }>({ id: null, cue: null })
   const [materialGoal, setMaterialGoal] = useState<string | null>(null)
+  const practiceBack = useRef<(() => void) | null>(null)
   const [open, setOpen] = useState<Overlay | null>(null)
 
   const syncVisibility = useEffectEvent(() => {
@@ -230,6 +191,10 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
         return
       }
     }
+    if (open?.type === 'practice' && open.fromPause) {
+      setOpen({ type: 'pause' })
+      return
+    }
     overlay.close()
     setOpen(null)
     if (open?.type === 'quest' && guidance === 'task') setGuidance('paw')
@@ -240,9 +205,14 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
     input.setPaused(false)
   }
 
+  function backOverlay() {
+    if (open?.type === 'practice' && practiceBack.current) practiceBack.current()
+    else closeOverlay()
+  }
+
   const goBack = useEffectEvent(() => {
     if (busy) return
-    if (dialog.current?.open) closeOverlay()
+    if (dialog.current?.open) backOverlay()
     else openPause(document.activeElement)
   })
 
@@ -436,6 +406,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
   const conversation = open?.type === 'dialogue' && dialogueBody(open.dialogue)
   const fullscreenLabel = expanded ? (fullscreen ? pl.play.exitFullscreen : pl.play.collapse) :
     document.fullscreenEnabled ? pl.play.fullscreen : pl.play.expand
+  const tracing = open?.type === 'quest' && open.definition.type === 'TRACE_PATH'
   const controlsLabel = controls ? pl.play.hideControls : pl.play.showControls
 
   return (
@@ -509,20 +480,32 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
         <button type="button" className="secondary" onClick={onMenu}>{pl.pause.menu}</button>
       </div>}
       <dialog
-        className={open?.type === 'kicipedia' ? 'quest-dialog collection-dialog' : open?.type === 'quest' ? 'quest-dialog' : undefined}
+        className={open?.type === 'practice' ? 'trace-dialog practice-dialog' : open?.type === 'kicipedia' ? 'quest-dialog collection-dialog' : tracing ? 'quest-dialog trace-dialog' : open?.type === 'quest' ? 'quest-dialog' : undefined}
         ref={dialog}
         aria-labelledby="interaction-title"
         aria-describedby="interaction-body"
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape' || open?.type !== 'practice') return
+          // Chromium can make repeated native dialog cancel events non-cancelable.
+          event.preventDefault()
+          if (!event.repeat) backOverlay()
+        }}
         onCancel={(event) => {
           event.preventDefault()
-          closeOverlay()
+          backOverlay()
         }}
       >
-        {portrait && open && <div className="rotate-dialog"><RotateDevice /></div>}
+        {portrait && open && open.type !== 'practice' && <div className="rotate-dialog"><RotateDevice /></div>}
+        {open?.type === 'practice' && <PracticeArea completed={save.completed} initialQuest={open.quest}
+          pack={educationalPack} portrait={portrait} nativeActive={nativeActive} access={practiceAccess}
+          backRef={practiceBack} onExit={closeOverlay} />}
         {open?.type === 'quest' && <>
-          <h2 id="interaction-title">{pl.challenges[challenges[open.quest.challenge].text].title}</h2>
-          {guidance === 'task' && <p className="tutorial-task"><PawIcon /> {pl.play.task}</p>}
-          <Challenge definition={open.definition} busy={busy} onComplete={() => {
+          <div className={tracing ? 'trace-heading' : undefined}>
+            <h2 id="interaction-title">{pl.challenges[challenges[open.quest.challenge].text].title}</h2>
+            {guidance === 'task' && <p className="tutorial-task"><PawIcon /> {pl.play.task}</p>}
+          </div>
+          <Challenge definition={open.definition} busy={busy} suspended={portrait || !nativeActive}
+            onExit={tracing ? closeOverlay : undefined} onComplete={() => {
             void complete(open.quest)
           }} />
         </>}
@@ -548,6 +531,8 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
           <button type="button" className="secondary pause-menu" disabled={busy} onClick={onEdit}>{pl.edit}</button>
           <button type="button" className="secondary pause-menu" disabled={busy}
             onClick={() => openKicipedia()}>{pl.kicipedia.title}</button>
+          <button type="button" className="secondary pause-menu" disabled={busy}
+            onClick={() => setOpen({ type: 'practice', fromPause: true })}>{pl.practice.enter}</button>
           <div className="pause-audio">
             <GameButton className="secondary" aria-label={pl.music.title} aria-pressed={musicEnabled}
               onActivate={(_, trusted) => chooseMusic(!musicEnabled, trusted)}>
@@ -579,16 +564,21 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
           {guidance === 'explore' && <p>{pl.play.explain}</p>}
           {notice && <p className="notice" role="status">{notice}</p>}
         </>}
-        <div className={open?.type === 'recipe' ? 'dialog-footer recipe-actions' : 'dialog-footer'}>
+        {!tracing && open?.type !== 'practice' && <div className={open?.type === 'recipe' ? 'dialog-footer recipe-actions' : 'dialog-footer'}>
           {open?.type === 'recipe' && recipeView?.status === 'available' && <GameButton className="primary" disabled={busy}
             onActivate={() => startQuest(open.quest)}>{pl.crafting.build}</GameButton>}
           {open?.type === 'recipe' && recipeView?.status === 'waiting' && <GameButton className="primary" disabled={busy}
             onActivate={() => { setMaterialGoal(open.recipe.source); closeOverlay() }}>{pl.crafting.find}</GameButton>}
+          {((open?.type === 'success' && open.durable) || (open?.type === 'recipe' && recipeView?.status === 'built')) &&
+            <GameButton className="secondary" disabled={busy}
+              onActivate={() => setOpen({ type: 'practice', fromPause: false, quest: open.quest.id })}>
+              {open.type === 'success' ? pl.practice.againWorld : pl.practice.enter}
+            </GameButton>}
           <GameButton className="primary" disabled={busy} onActivate={closeOverlay}>
             {busy ? pl.saving : open?.type === 'quest' ? pl.cancel : open?.type === 'pause' ? pl.pause.resume :
-              open?.type === 'kicipedia' && open.selected ? pl.kicipedia.back : pl.close}
+              open?.type === 'kicipedia' && open.selected ? pl.kicipedia.back : open?.type === 'success' ? pl.continue : pl.close}
           </GameButton>
-        </div>
+        </div>}
       </dialog>
     </section>
   )

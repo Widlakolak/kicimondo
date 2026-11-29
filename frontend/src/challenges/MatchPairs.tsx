@@ -5,10 +5,11 @@ import { pl } from '../i18n/pl'
 
 import { Picture } from './Picture'
 
-export function MatchPairs({ challenge, busy, onComplete }: {
+export function MatchPairs({ challenge, busy, onComplete, onHint }: {
   challenge: MatchChallenge
   busy: boolean
   onComplete: () => void
+  onHint: () => void
 }) {
   const [selected, setSelected] = useState<string | null>(null)
   const [matched, setMatched] = useState<readonly string[]>([])
@@ -57,7 +58,7 @@ export function MatchPairs({ challenge, busy, onComplete }: {
       </p>}
       <div className="challenge-actions">
         <button className="secondary" type="button" aria-pressed={hint} disabled={busy}
-          onClick={() => setHint(!hint)}>{pl.trace.hint}</button>
+          onClick={() => { setHint(!hint); onHint() }}>{pl.trace.hint}</button>
       </div>
     </div>
   )

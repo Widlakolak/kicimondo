@@ -103,7 +103,7 @@ test('draws a paw and a localized accent only while the task is unfinished', asy
   await tapWorld(page, paw)
   await expect(page.getByRole('dialog', { name: 'Rozrzucone ubrania' })).toBeVisible()
   await buttonAlternative(page)
-  await page.getByRole('button', { name: pl.close, exact: true }).click()
+  await page.getByRole('button', { name: pl.continue, exact: true }).click()
   await expectRoomReady(page)
   await expect(stage(page)).not.toHaveAttribute('data-quests', /scattered-clothes/)
   await expect.poll(toe).not.toEqual(cream)

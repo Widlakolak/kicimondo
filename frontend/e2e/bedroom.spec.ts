@@ -23,8 +23,13 @@ async function expectStill(page: Page, axis: 'x' | 'y') {
 }
 
 async function traceCoordinates(page: Page) {
-  const box = (await board(page).boundingBox())!
-  return path.map(({ x, y }) => ({ x: box.x + x * box.width, y: box.y + y * box.height }))
+  return board(page).evaluate((element, path) => {
+    const matrix = (element as unknown as SVGSVGElement).getScreenCTM()!
+    return path.map(({ x, y }) => {
+      const mapped = new DOMPoint(x * 100, y * 100).matrixTransform(matrix)
+      return { x: mapped.x, y: mapped.y }
+    })
+  }, path)
 }
 
 test('chooses and edits an avatar, validates the nickname, and keeps the saved profile on reload', async ({ page }) => {
@@ -151,7 +156,7 @@ test.describe('touch layout and movement', () => {
     await page.getByRole('button', { name: 'Od początku' }).tap()
     await trace(path.length, 'touchEnd')
     await expect(page.getByRole('dialog', { name: rewardTitle })).toBeVisible()
-    await page.getByRole('button', { name: 'Zamknij' }).tap()
+    await page.getByRole('button', { name: 'Wróć do gry' }).tap()
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(page.locator('.points strong').filter({ hasText: /^1$/ })).toBeVisible()
 
@@ -233,7 +238,7 @@ test('mouse tracing rejects shortcuts, resumes after lifting and removes the clo
   await page.mouse.up()
 
   await expect(page.getByRole('dialog', { name: rewardTitle })).toContainText('+1')
-  await page.getByRole('button', { name: 'Zamknij' }).click()
+  await page.getByRole('button', { name: 'Wróć do gry' }).click()
   await expect(page.getByRole('button', { name: 'Sprawdź' })).toBeDisabled()
   await expect.poll(() => pixelAt(page, 181, 150)).not.toEqual(clothesBefore)
   await expect.poll(() => pixelAt(page, 160, 20)).not.toEqual(doorBefore)
@@ -245,7 +250,7 @@ test('keyboard alternative awards once, opens the path upstairs, and keeps progr
   await enterRoom(page)
   await walkToClothes(page)
   await buttonAlternative(page)
-  await page.getByRole('button', { name: 'Zamknij' }).click()
+  await page.getByRole('button', { name: 'Wróć do gry' }).click()
   await expect(page.locator('.points strong').filter({ hasText: /^1$/ })).toBeVisible()
   await page.keyboard.press('e')
   await expect(page.getByRole('dialog')).toHaveCount(0)

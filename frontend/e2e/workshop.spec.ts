@@ -22,7 +22,7 @@ async function capture(page: Page, info: TestInfo, name: string) {
 }
 
 async function close(page: Page) {
-  await page.getByRole('dialog').getByRole('button', { name: pl.close, exact: true }).tap()
+  await page.getByRole('dialog').getByRole('button', { name: /^(Zamknij|Wróć do gry)$/ }).tap()
   await expectRoomReady(page)
 }
 

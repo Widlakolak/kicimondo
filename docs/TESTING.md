@@ -33,3 +33,5 @@ Use the stage-specific checklist. Label owner acceptance separately from code co
 Set `KICIMONDO_VISUAL_REVIEW=1` when running Playwright to save screenshots in `frontend/test-results`. Frontend CI uploads `stage-08-1-visual-review` and `stage-09-visual-review`. A failing run retains the report and traces in `playwright-failure`.
 
 `e2e/clarity.spec.ts` delays the canvas resize notification after a real touch to exercise the felt-basket race. It also checks physical pixel alignment, task marker pixels before and after completion, reduced motion, and offline audio. The Android bridge test exercises audio suspension alongside the existing Back and canvas checks. Frontend CI collects screenshots under `stage-09-1-visual-review`.
+
+`e2e/practice.spec.ts` uses Chromium touch input to trace the new digits, letters and a pattern at each level. It checks interruption, replay against the entire saved adventure, a fullscreen landscape matrix and local export. Frontend CI collects screenshots under `stage-10-visual-review`.

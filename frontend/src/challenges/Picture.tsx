@@ -13,6 +13,8 @@ const ball = (border: string, fill: string): readonly (readonly [string, string]
 
 const pictures: Record<Exclude<PictureId, 'blanket' | 'pillow' | 'basket'>, readonly (readonly [string, string])[]> = {
   ...workshopIllustrations,
+  'practice-flower': [['#51836c', 'M11 11h2v10h-2zM5 15h4v2h2v2H8v-2H5zM13 16h3v-2h3v2h-3v2h-3z'],
+    ['#b76382', 'M9 4h6v2h3v6h-3v2H9v-2H6V6h3z'], ['#f8cf78', 'M10 7h4v4h-4z']],
   lamp: [['#7b5e72', 'M11 7h2v12h5v2H6v-2h5z'], ['#d49665', 'M8 4h8l4 9H4z'], ['#f6dc9b', 'M7 10h10v2H7z']],
   book: [['#84759e', 'M3 5h8l1 2 1-2h8v15h-8l-1 1-1-1H3z'], ['#f6e8c5', 'M5 7h5l2 2 2-2h5v10h-5l-2 2-2-2H5z']],
   paper: [['#887377', 'M5 3h10l4 4v14H5z'], ['#fff1d5', 'M6 4h8v4h4v12H6z'], ['#9d8688', 'M8 11h8v1H8zm0 4h8v1H8z']],

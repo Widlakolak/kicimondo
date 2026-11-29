@@ -6,7 +6,7 @@ import { buttonAlternative, enterRoom, expectRoomReady, holdKey, pixelAt, reach,
 
 const landscape = { width: 640, height: 360 }
 const clothes = 'Rozrzucone ubrania'
-const close = (page: Page) => page.getByRole('button', { name: 'Zamknij', exact: true }).click()
+const close = (page: Page) => page.getByRole('button', { name: 'Wróć do gry', exact: true }).click()
 const resume = (page: Page) => page.getByRole('button', { name: 'Wróć do gry' }).click()
 const reward = (page: Page) => page.getByRole('dialog', { name: 'Brawo!' })
 const points = (page: Page) => page.locator('.points strong')

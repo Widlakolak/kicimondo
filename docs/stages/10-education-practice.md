@@ -36,3 +36,64 @@ Read AGENTS.md, README, stage 08.1, 09, 09.1, GAME_DESIGN, EDUCATION, CONTENT, A
 - Test first-time reward and repeat of each challenge type including hidden clothes and crafted object, repeat/cancel/reload and reset with no world/reward/kit/trust/checkpoint changes. Keep the 50-star offline tour green (including felt-basket resize regression). Test early free practice and inaccessible quest replay rejection. Check legacy and current saves, same-origin PWA update, cached remote v4 pack and old/new practice data, concurrent tabs, failure and reset. Verify adult aggregate/export no identifiers and no network.
 - Run lint, typecheck, unit, contracts check, build, Playwright, backend, production smoke and Android APK checks. Keep minimum API24, Chromium80 baseline, native origin/application ID and offline music. Use versionName 0.10.0, versionCode 11 or next monotonic code. Do not claim real hardware performance without real hardware.
 - Update README, ROADMAP, EDUCATION, CONTENT, GAME_DESIGN, ARCHITECTURE, TESTING, PRIVACY, DEPLOYMENT and asset provenance where relevant. Polish UI and report; English code/docs. Report exact pattern roster, chosen layout/tolerance, reproduced cause or limits, stats/export privacy, all test results, visual artifacts, APK and manual owner checklist. No merge, deploy, publish images or start Stage 11. No new locations, cloud accounts, remote stats, analytics, ads, handwriting AI, paid services or unrelated changes. Stop for owner review.
+
+## Implemented workbook
+
+**Poćwicz** opens the notebooks from the welcome screen without a profile or from the in-room pause menu. Six standalone skill categories use picture cards and up to six activities per page. The completed-task shelf uses quest IDs in the save. First-time success offers **Zagraj jeszcze raz** and **Wróć do gry**. Built workshop slots also offer **Poćwicz**. An in-room practice session uses the same modal while the existing scene stays paused.
+
+A practice session selects a definition when opened and assigns it a fresh token. The practice renderer receives no world-command callback. Completion accepts the current token once and writes optional summary data. Retries create fresh state and resolve the educational variant again. The ledger, checkpoint, prop and material effects, and cat state remain under the existing adventure transaction. The seven remote definitions and version 4 manifest remain compatible.
+
+The adult menu offers **Podsumowanie ćwiczeń**, five recent results per skill, capped session counts, suggestions, identifier-free JSON export and a confirmation to clear history. The latest level is used by default. Three recent completions at the same level without hints can suggest the next available level. Two at the same level with hints can suggest the previous level. Numbered sequence completions do not trigger a harder suggestion. An attempt takes a snapshot of the report revision and game generation. Both must still match when the optional write runs. Report storage errors leave practice usable.
+
+### Handwriting roster
+
+| Level | Pattern names |
+| --- | --- |
+| Łatwe | Prosta kreska, Kreska w dół, Zjazd, Mostek, Łagodna fala, Pochylnia, Za rogiem, Dwa pagórki, Półeczka, Dołek i podjazd |
+| Średnie | Zygzak, Trzy arkady, Haczyk, Schodki, Pętelka, Okrągły stopień, Górski szlak, Esowata ścieżka, Dwa dołki i haczyk, Zakole |
+| Trudne | Podwójna pętelka, Karuzela z wyjazdem, Wysoko i nisko, Splot haczyków, Ósemka z ogonkiem, Dach i pętla, Schodki pod łukiem, Wstążka, Pętla i ząbki, Ślimak i fala |
+
+Digits 0–9 use plain upright manuscript forms. The open 4 has two strokes. The 8 traces a continuous figure eight. The 0 starts at the top and turns left. Capitals A, E, I, L, M, O, T and U use upright block forms. A draws the sides before its crossbar. E draws the upright before its three bars. T draws the top first. The others use one continuous stroke. The model leaves room for normal pen lifts and uses unscaled glyph proportions. It needs teacher review before any curriculum claim.
+
+The six bundled maths sets cover counting pencils and flowers, adding drops and apples, and subtracting boards and towels. Each set draws three deterministic questions with three distinct choices and answers within ten. The matching and ordering notebooks have independent activities ready from the start.
+
+### Tracing model and local reproduction
+
+The workspace scales an SVG by its viewBox with natural proportions. Horizontal patterns use a 2.4:1 model. Pointer coordinates are transformed through the current SVG matrix. Stroke points are sampled along observed movement, including coalesced samples when available. Progress checks a short consecutive section and its forward direction. An excursion pauses progression until the accepted checkpoint is reached. Completed strokes, accepted ink, numbered starts and an arrow remain visible. The hint animates the current stroke. The numbered alternative is recorded as a separate completion method.
+
+The learning radii are 6.2%, 4.9% and 3.7% of the model height for the three handwriting levels. **Wyzwanie** multiplies each radius by 0.66. The guide uses the resulting diameter with round joins and ends. Sampling uses intervals no larger than 0.8% of the model height. Existing quests retain their paths, tolerance and required coverage. Their larger board uses the original path proportions.
+
+On `4938781`, a Chromium touch trace went beyond the SVG and then dispatched a touch cancellation. The accepted index stayed at 69, but the brush showed the segment outside the SVG. Resuming with another touch advanced to 88. This reproduced conflicting ink and guidance in the desktop browser. The reported restart on the physical tablet remains unverified. Learning now draws only accepted segments and shows the resume point. In strict mode, a real excursion clears all strokes and requires a new press. Ordinary lifting, capture cancellation, resize and backgrounding preserve progress.
+
+### Owner review
+
+1. Open **Poćwicz** before choosing a name. Try a simple line, a loop, an 8 and the numbered strokes of E.
+2. In **Nauka**, move past the guide and then return without lifting. Lift and resume again. In **Wyzwanie**, go outside the guide and check that the instruction invites a fresh attempt.
+3. Complete the clothes challenge and replay it from the success screen and the notebook. Visit a built workshop slot and practise its puzzle. Compare stars, kits, room and cat trust before and after.
+4. Open the adult summary, check the JSON fields and try clearing history. In the adventure, check that the current checkpoint is still present.
+5. Use the APK in airplane mode. Check both landscape directions, system bars, hardware Back, interruption during a stroke, optional music and reward persistence. Verify any in-place update using an APK with the same signing certificate. Uninstalling can delete local progress.
+
+### Verification
+
+| Command or scenario | Local result |
+| --- | --- |
+| Baseline at `4938781` | 98 unit and 34 browser tests passed before implementation. |
+| `npm ci --engine-strict`, lint, typecheck, `npm run contracts:check`, `npm run build` | Passed on Node.js 24.13.1 with npm 11.11.0. |
+| `npm test` | 158 passed. All 48 handwriting models complete in both modes through ordered input. |
+| `npm run test:browser -- --workers=3 --reporter=list,html` | 41 passed in Chromium 156, including all 50 offline stars, the felt-basket resize case, real simulated touch for every digit and capital, and the five landscape viewports from 640 × 360 to 1920 × 1200. |
+| Chromium 80.0.3987.0 on Linux | Offline reload, a touch-drawn pattern and return to the notebook passed. |
+| `./gradlew --no-daemon --max-workers=2 test bootJar --rerun-tasks` in `backend/` | 9 passed, including 5 PostgreSQL integration tests. |
+| Linux amd64 image builds and `node scripts/qnapSmoke.mjs` in `frontend/` | Passed, including the downloadable v4 pack, offline update, previous assets, backup and restore, and rollback. The local Docker daemon verified configured memory limits and lacks cgroup enforcement. |
+| `npm run build:android`, `./gradlew assembleDebug`, `bash scripts/verify-apk.sh` | Passed. APK 0.10.0 uses version code 11, minimum API 24 and the existing application ID. The package includes the offline music. |
+
+Reviewed ten screenshots covering the notebooks, three pattern levels, a digit, a four-stroke letter, strict retry, replay success, the adult summary and fullscreen. The frontend workflow collects them under `stage-10-visual-review`. Physical device play, volume and system bars, same-key upgrades, and owner or teacher acceptance remain pending.
+
+### PR #12 compact tracing layout
+
+The hosted layout test measured a 182.89 CSS px board at 640 × 360. The public job was accessible. The diagnostics archive and raw step log required additional access, and the Chrome Headless Shell 159 download returned HTTP 403. The local reproduction used Chromium 156 and measured the exact hosted board height with either DejaVu Sans Mono or DejaVu Serif. Five buttons fit on the first line and **Anuluj** wrapped to a second line. The toolbar grew from 51.19 to 103.19 CSS px and the board lost 52 CSS px. [Original hosted check](https://github.com/Widlakolak/kicimondo/actions/runs/46310375163/job/141495174894)
+
+At 640 × 360 in fullscreen with DejaVu Sans Mono, the SVG went from 604 × 182.89 to 624 × 236.66 CSS px. The rendered 2.4:1 viewBox, measured with `getScreenCTM()`, went from 434.14 × 180.89 to 563.18 × 234.66 CSS px. The straight pattern's corridor grew from 398.68 to 517.18 CSS px wide. The layout uses a single 48 px toolbar row. It shows the mode and exit labels and three icon buttons with Polish accessible names. The caption reserves two lines for the current instruction, hint or feedback and keeps text out of the drawing area. Smaller dialog insets recover horizontal drawing space while respecting system safe areas.
+
+The three focused browser scenarios passed, covering all five landscape viewports in both normal and fullscreen mode with system and monospace text. The test measures the actual fitted viewBox, equal axis scales, one row of visible 48 × 48 px controls, dialog overflow and return to the same paused Phaser scene. The compact world hint, strict retry and multi-stroke hint have screenshot coverage.
+
+The owner's follow-up archive from run 46315774735 confirmed that Headless Chrome 159.0.8154.6 passed the 640 × 360 measurements. Its next resize, to 844 × 390 while the OS window was fullscreen, failed with a Chromium window-bounds protocol error. Chromium 158.0.8127.0 reproduced that error locally. The test now resizes the normal window before each fullscreen entry and waits for both DOM fullscreen exit and the browser's normal window state. It still resizes live in normal mode and checks every size, both fonts, the fitted viewBox, the controls and the same Phaser canvas. The updated focused test passed in Chromium 158. [Follow-up hosted trace](https://github.com/Widlakolak/kicimondo/actions/runs/46315774735/artifacts/15332400114)

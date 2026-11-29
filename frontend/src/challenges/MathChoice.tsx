@@ -4,10 +4,11 @@ import { mathQuestions } from '../core/education'
 import { pl } from '../i18n/pl'
 import { Picture } from './Picture'
 
-export function MathChoice({ challenge, busy, onComplete }: {
+export function MathChoice({ challenge, busy, onComplete, onHint }: {
   challenge: MathChallenge
   busy: boolean
   onComplete: () => void
+  onHint: () => void
 }) {
   const [questions] = useState(() => mathQuestions(challenge))
   const [index, setIndex] = useState(0)
@@ -61,7 +62,7 @@ export function MathChoice({ challenge, busy, onComplete }: {
       {hint && <p className="challenge-feedback">{text.hint}</p>}
       <div className="challenge-actions">
         <button className="secondary" type="button" aria-pressed={hint} disabled={busy}
-          onClick={() => setHint(!hint)}>{pl.trace.hint}</button>
+          onClick={() => { setHint(!hint); onHint() }}>{pl.trace.hint}</button>
         {feedback === 'correct' && !last && <button className="primary" type="button" onClick={advance}>{math.next}</button>}
       </div>
     </div>

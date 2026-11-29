@@ -1,5 +1,6 @@
 import { maps } from '../content/world'
 import { applyCommand, decodeSave, isIncompatibleSave, newSave, pointsOf, type Save, type SaveCommand } from '../core/progress'
+import { addPractice, practiceSnapshot, type PracticeOutcome, type PracticeSnapshot } from '../core/practiceHistory'
 import { readProfile } from './profileStore'
 
 export const databaseName = 'kicimondo'
@@ -7,6 +8,7 @@ const storeName = 'saves'
 export const currentKey = 'current'
 export const backupKey = 'previous'
 const generationKey = 'generation'
+const practiceKey = 'practice'
 const databaseVersion = 2
 
 export class StaleSaveError extends Error {
@@ -50,7 +52,8 @@ export function createSaveRepository(
   }
 
   // Read and update inside a single transaction so other tabs cannot overwrite a reward with stale state.
-  async function update<T>(operation: (store: IDBObjectStore, value: unknown, backup: unknown, generation: number) => T): Promise<T> {
+  async function update<T>(operation: (store: IDBObjectStore, value: unknown, backup: unknown, generation: number, practice: unknown) => T,
+    withPractice = false): Promise<T> {
     const db = await open()
     try {
       return await new Promise<T>((resolve, reject) => {
@@ -58,6 +61,7 @@ export function createSaveRepository(
         const store = transaction.objectStore(storeName)
         const current = store.get(currentKey)
         const backup = store.get(backupKey)
+        const practice = withPractice ? store.get(practiceKey) : undefined
         let result: T
         let failure: unknown
         const stamp = store.get(generationKey)
@@ -67,7 +71,7 @@ export function createSaveRepository(
             if (typeof generation !== 'number' || !Number.isSafeInteger(generation) || generation < 0) {
               throw new Error('Unreadable save generation')
             }
-            result = operation(store, current.result, backup.result, generation)
+            result = operation(store, current.result, backup.result, generation, practice?.result)
           } catch (error) {
             failure = error
             transaction.abort()
@@ -121,6 +125,34 @@ export function createSaveRepository(
       })
     },
 
+    readPractice(expectedGeneration: number): Promise<PracticeSnapshot> {
+      return update((_store, _raw, _backup, generation, rawPractice) => {
+        if (expectedGeneration !== generation) throw new StaleSaveError()
+        return practiceSnapshot(rawPractice)
+      }, true)
+    },
+
+    recordPractice(expectedGeneration: number, revision: number, outcome: PracticeOutcome): Promise<PracticeSnapshot> {
+      return update((store, _raw, _backup, generation, rawPractice) => {
+        const snapshot = practiceSnapshot(rawPractice)
+        if (expectedGeneration !== generation || revision !== snapshot.revision) throw new StaleSaveError()
+        const next = addPractice(snapshot, outcome)
+        store.put(next, practiceKey)
+        return next
+      }, true)
+    },
+
+    clearPractice(expectedGeneration: number, revision: number): Promise<PracticeSnapshot> {
+      return update((store, _raw, _backup, generation, rawPractice) => {
+        const snapshot = practiceSnapshot(rawPractice)
+        if (expectedGeneration !== generation || revision !== snapshot.revision) throw new StaleSaveError()
+        if (revision >= Number.MAX_SAFE_INTEGER) throw new Error('Practice revision overflow')
+        const next = { ...practiceSnapshot(undefined), revision: revision + 1 }
+        store.put(next, practiceKey)
+        return next
+      }, true)
+    },
+
     async reset(expectedGeneration: number): Promise<LoadResult> {
       return update((store, raw, backup, generation) => {
         if (expectedGeneration !== generation) throw new StaleSaveError()
@@ -131,9 +163,12 @@ export function createSaveRepository(
         const save = newSave(previous.profile)
         store.put(save, currentKey)
         store.put(save, backupKey)
+        store.delete(practiceKey)
         store.put(generation + 1, generationKey)
         return { save, generation: generation + 1, status: 'ready' }
       })
     },
   }
 }
+
+export type PracticeStore = Pick<ReturnType<typeof createSaveRepository>, 'readPractice' | 'recordPractice' | 'clearPractice'>

@@ -105,7 +105,7 @@ export async function expectRoomReady(page: Page) {
 }
 
 async function closeQuestSuccess(page: Page) {
-  await page.getByRole('dialog', { name: 'Brawo!' }).getByRole('button', { name: 'Zamknij' }).click()
+  await page.getByRole('dialog', { name: 'Brawo!' }).getByRole('button', { name: 'Wróć do gry' }).click()
   await expectRoomReady(page)
 }
 
