@@ -9,6 +9,18 @@ import './tracing.css'
 const polyline = (points: readonly Point[]) =>
   points.map(({ x, y }) => `${x * 100},${y * 100}`).join(' ')
 
+const toolPaths = {
+  hint: 'M9.1 8.4a3 3 0 0 1 5.8 1c0 2-3 2.2-3 4.1m.1 3.5h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+  retry: 'M4 5v5h5m-5 0a8 8 0 1 1 1.4 7.2',
+  sequence: 'M4 9l3-3v11m-3 0h6m3-8a3.5 3.5 0 1 1 6.1 2.4L13 17h8',
+  pencil: 'm4 16-1 5 5-1L20 8l-4-4L4 16Zm9-9 4 4M4 16l4 4',
+}
+
+function TraceIcon({ tool }: { tool: keyof typeof toolPaths }) {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={toolPaths[tool]} /></svg>
+}
+
 export function TraceChallenge({ guide, instructions, hintText, targets, busy, notebook = false, suspended = false, onComplete, onExit }: {
   guide: StrokeGuide
   instructions: string
@@ -50,8 +62,11 @@ export function TraceChallenge({ guide, instructions, hintText, targets, busy, n
   const checkpoint = attempt.samples[view.index]
   const box = guide.bounds
   const feedback = alternative
-    ? (orderError ? labels.orderError : sequence < targets && labels.nextTarget(sequence + 1))
+    ? (orderError ? labels.orderError : sequence > 0 && sequence < targets && labels.nextTarget(sequence + 1))
     : view.feedback && labels[view.feedback]
+  const caption = hint ? (alternative ? labels.sequenceHint : hintText) :
+    feedback || (alternative ? labels.sequence : instructions)
+  const inputLabel = alternative ? labels.tracing : labels.alternative
 
   function award(method: PracticeMethod) {
     if (awarded.current) return
@@ -179,9 +194,8 @@ export function TraceChallenge({ guide, instructions, hintText, targets, busy, n
   return (
     <div className={alternative ? 'trace-sheet trace-sequence' : 'trace-sheet'}>
       <div className="trace-caption">
-        <p id="interaction-body">{alternative ? labels.sequence : instructions}</p>
+        <p id="interaction-body" role="status" className={feedback || hint ? 'trace-feedback' : undefined}>{caption}</p>
         {!alternative && guide.strokes.length > 1 && <span className="trace-stroke-count">{labels.stroke(stroke + 1, guide.strokes.length)}</span>}
-        <span className="trace-feedback" role="status">{feedback}</span>
       </div>
       {alternative ? (
         <div className={notebook ? 'sequence notebook-sequence' : 'sequence'} role="group" aria-label={labels.targets}>
@@ -189,6 +203,7 @@ export function TraceChallenge({ guide, instructions, hintText, targets, busy, n
             <GameButton key={index} className={index < sequence ? 'primary' : 'secondary'}
               aria-label={labels.target(index + 1)} disabled={busy || index < sequence}
               onActivate={() => {
+                setHint(false)
                 const next = advanceSequence(sequence, index)
                 setOrderError(next === sequence)
                 setSequence(next)
@@ -210,11 +225,12 @@ export function TraceChallenge({ guide, instructions, hintText, targets, busy, n
             role="img" aria-label={labels.board} data-progress={view.index} data-stroke={stroke + 1}
             onPointerDown={(event) => {
               if (busy || suspended || event.button !== 0 || !event.isPrimary) return
+              setHint(false)
+              setDemo(0)
               const sample = point(event, event.currentTarget)
               if (attempt.begin(event.pointerId, sample)) {
                 event.currentTarget.setPointerCapture(event.pointerId)
                 captured.current = event.pointerId
-                setDemo(0)
                 draw(sample, true)
               }
               setView(attempt.view())
@@ -255,7 +271,6 @@ export function TraceChallenge({ guide, instructions, hintText, targets, busy, n
           </svg>
         </div>
       )}
-      {hint && <p className="trace-hint">{alternative ? labels.sequenceHint : hintText}</p>}
       <div className="trace-tools">
         {!alternative && <>
           <GameButton className={mode === 'learn' ? 'primary' : 'secondary'} aria-pressed={mode === 'learn'} disabled={busy}
@@ -263,17 +278,19 @@ export function TraceChallenge({ guide, instructions, hintText, targets, busy, n
           <GameButton className={mode === 'strict' ? 'primary' : 'secondary'} aria-pressed={mode === 'strict'} disabled={busy}
             onActivate={() => changeMode('strict')}>{labels.strict}</GameButton>
         </>}
-        <GameButton className="secondary" aria-pressed={hint} disabled={busy} onActivate={() => {
+        <GameButton className="secondary trace-icon" aria-label={labels.hint} title={labels.hint}
+          aria-pressed={hint} disabled={busy} onActivate={() => {
           setHint(!hint)
           usedHint.current = true
-          if (!alternative) setDemo(demo + 1)
-        }}>{labels.hint}</GameButton>
-        <GameButton className="secondary" disabled={busy} onActivate={() => reset()}>{labels.retry}</GameButton>
-        <GameButton className="secondary" disabled={busy} onActivate={() => {
+          if (!alternative) setDemo(hint ? 0 : demo + 1)
+        }}><TraceIcon tool="hint" /></GameButton>
+        <GameButton className="secondary trace-icon" aria-label={labels.retry} title={labels.retry} disabled={busy}
+          onActivate={() => reset()}><TraceIcon tool="retry" /></GameButton>
+        <GameButton className="secondary trace-icon" aria-label={inputLabel} title={inputLabel} disabled={busy} onActivate={() => {
           reset()
           setAlternative(!alternative)
-        }}>{alternative ? labels.tracing : labels.alternative}</GameButton>
-        {onExit && <GameButton className="secondary" disabled={busy} onActivate={onExit}>{pl.cancel}</GameButton>}
+        }}><TraceIcon tool={alternative ? 'pencil' : 'sequence'} /></GameButton>
+        {onExit && <GameButton className="secondary trace-exit" disabled={busy} onActivate={onExit}>{pl.cancel}</GameButton>}
       </div>
     </div>
   )

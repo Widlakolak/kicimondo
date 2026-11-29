@@ -13,6 +13,8 @@ const title = pl.practice.title
 const board = (page: Page) => page.getByRole('img', { name: pl.trace.board })
 const button = (container: Page | Locator, name: string) => container.getByRole('button', { name, exact: true })
 const reward = (page: Page) => page.getByRole('dialog', { name: pl.questComplete, exact: true })
+const landscapes = [[640, 360], [844, 390], [960, 600], [1920, 1200], [1920, 1080]] as const
+const wideTraceFont = '.trace-dialog :is(button, h2, .trace-caption) { font-family: "DejaVu Sans Mono", monospace !important; }'
 
 test.use({ hasTouch: true, viewport: { width: 640, height: 360 } })
 
@@ -67,6 +69,38 @@ async function chooseWriting(page: Page, item: typeof handwriting[number]) {
   if (!await button(page, label).isVisible()) await button(page, pl.practice.nextPage).tap()
   await button(page, label).tap()
   await expect(board(page)).toBeVisible()
+}
+
+async function expectTracingLayout(page: Page, width: number, height: number, horizontal: boolean) {
+  const svg = board(page)
+  await expect(svg).toBeInViewport({ ratio: 1 })
+  const dimensions = (await svg.boundingBox())!
+  expect(dimensions.width).toBeGreaterThanOrEqual(width * .70)
+  expect(dimensions.height).toBeGreaterThanOrEqual(height * .65)
+
+  // getScreenCTM includes the viewBox's aspect-ratio fit inside the SVG element.
+  const drawing = await svg.evaluate((element) => {
+    const svg = element as unknown as SVGSVGElement
+    const matrix = svg.getScreenCTM()!
+    return { width: svg.viewBox.baseVal.width * matrix.a, height: svg.viewBox.baseVal.height * matrix.d,
+      scaleX: matrix.a, scaleY: matrix.d }
+  })
+  if (horizontal) expect(drawing.width).toBeGreaterThanOrEqual(width * .70)
+  expect(drawing.height).toBeGreaterThanOrEqual(height * .65)
+  expect(drawing.scaleX).toBeCloseTo(drawing.scaleY, 5)
+
+  const controls = await page.locator('.trace-tools button').all()
+  const rows = await Promise.all(controls.map(async (control) => {
+    await expect(control).toBeInViewport({ ratio: 1 })
+    const box = (await control.boundingBox())!
+    expect(box.height).toBeGreaterThanOrEqual(48)
+    expect(box.width).toBeGreaterThanOrEqual(48)
+    return box.y
+  }))
+  expect(new Set(rows).size).toBe(1)
+  expect(await page.locator('dialog[open]').evaluate((node) =>
+    node.scrollHeight <= node.clientHeight + 1 && node.scrollWidth <= node.clientWidth + 1)).toBe(true)
+  return dimensions
 }
 
 test('offers free practice before a profile and draws at every difficulty after offline reload', async ({ page, context }, info) => {
@@ -160,8 +194,9 @@ test('recovers learning ink outside the SVG and clears every stroke only on a st
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(page.getByText(pl.play.rotate, { exact: true })).toBeVisible()
   await device.event('touchCancel')
-  await page.setViewportSize({ width: 844, height: 390 })
+  await page.setViewportSize({ width: 640, height: 360 })
   await expect(board(page)).toHaveAttribute('data-stroke', '2')
+  await page.addStyleTag({ content: wideTraceFont })
   const resized = await guidePoints(page)
   const resizedBox = (await board(page).boundingBox())!
   await device.event('touchStart', resized[0])
@@ -173,6 +208,7 @@ test('recovers learning ink outside the SVG and clears every stroke only on a st
   await device.event('touchMove', restarted[0])
   await expect(board(page)).toHaveAttribute('data-progress', '0')
   await device.event('touchEnd')
+  await expectTracingLayout(page, 640, 360, false)
   await capture(page, info, 'strict-reset')
   await completeDrawing(page, device, 2)
   await device.close()
@@ -185,34 +221,65 @@ test('fits a large board and accessible tools through the landscape matrix in th
   await button(page, pl.play.fullscreen).click()
   await expect(button(page, pl.play.exitFullscreen)).toBeVisible()
   await button(page, pl.play.hideControls).tap()
+  for (const mode of ['fullscreen', 'normal']) {
+    await button(page, pl.pause.title).click()
+    await openLibrary(page)
+    await button(page, pl.practice.categories.patterns).tap()
+    await chooseWriting(page, handwriting[0])
+    for (const font of ['system', 'wide']) {
+      const style = font === 'wide' ? await page.addStyleTag({ content: wideTraceFont }) : null
+      for (const [width, height] of landscapes) {
+        await page.setViewportSize({ width, height })
+        await expectTracingLayout(page, width, height, true)
+        if (width === 640 && font === 'wide') await capture(page, info, mode + '-wide-640')
+      }
+      if (style) await style.evaluate((node) => node.parentNode?.removeChild(node))
+    }
+    if (mode === 'fullscreen') await capture(page, info, 'full-screen-board')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('heading', { name: pl.practice.categories.patterns })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('heading', { name: title })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog', { name: pl.pause.title, exact: true })).toBeVisible()
+    expect(await canvas!.evaluate((node) => node === document.querySelector('.stage canvas'))).toBe(true)
+    await button(page, pl.pause.resume).tap()
+    if (mode === 'fullscreen') {
+      await expect(button(page, pl.play.showControls)).toBeVisible()
+      await button(page, pl.play.exitFullscreen).tap()
+      await expect(button(page, pl.play.fullscreen)).toBeVisible()
+    }
+  }
+})
+
+test('keeps the compact drawing surface steady through Polish hints and feedback', async ({ page }, info) => {
+  await page.goto('/')
+  await enterRoom(page)
+  await page.addStyleTag({ content: wideTraceFont })
+  await walkToClothes(page)
+  const before = await expectTracingLayout(page, 640, 360, false)
+  await button(page, pl.trace.hint).tap()
+  await expect(page.getByText(pl.challenges.clothesTrace.hint, { exact: true })).toBeVisible()
+  expect(await expectTracingLayout(page, 640, 360, false)).toEqual(before)
+  await capture(page, info, 'world-trace-hint-640')
+  const points = await guidePoints(page)
+  await page.mouse.move(points[0].x, points[0].y)
+  await page.mouse.down()
+  await page.mouse.move(before.x + before.width / 2, before.y - 2)
+  await expect(page.getByText(pl.trace.offPath, { exact: true })).toBeVisible()
+  expect(await expectTracingLayout(page, 640, 360, false)).toEqual(before)
+  await page.mouse.up()
+  await button(page, pl.cancel).tap()
+
   await button(page, pl.pause.title).click()
   await openLibrary(page)
-  await button(page, pl.practice.categories.patterns).tap()
-  await chooseWriting(page, handwriting[0])
-  for (const [width, height] of [[640, 360], [844, 390], [960, 600], [1920, 1200], [1920, 1080]]) {
-    await page.setViewportSize({ width, height })
-    const svg = board(page)
-    await expect(svg).toBeInViewport({ ratio: 1 })
-    const dimensions = (await svg.boundingBox())!
-    expect(dimensions.width).toBeGreaterThanOrEqual(width * .70)
-    expect(dimensions.height).toBeGreaterThanOrEqual(height * .65)
-    for (const control of await page.locator('.trace-tools button').all()) {
-      await expect(control).toBeInViewport({ ratio: 1 })
-      expect((await control.boundingBox())?.height).toBeGreaterThanOrEqual(48)
-      expect((await control.boundingBox())?.width).toBeGreaterThanOrEqual(48)
-    }
-    expect(await page.locator('dialog[open]').evaluate((node) => node.scrollHeight <= node.clientHeight + 1)).toBe(true)
-  }
-  await capture(page, info, 'full-screen-board')
-  await page.keyboard.press('Escape')
-  await expect(page.getByRole('heading', { name: pl.practice.categories.patterns })).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(page.getByRole('heading', { name: title })).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(page.getByRole('heading', { name: pl.pause.title })).toBeVisible()
-  await button(page, pl.pause.resume).tap()
-  expect(await canvas!.evaluate((node) => node === document.querySelector('.stage canvas'))).toBe(true)
-  await expect(button(page, pl.play.showControls)).toBeVisible()
+  await button(page, pl.practice.categories.letters).tap()
+  await chooseWriting(page, handwriting.find((item) => item.id === 'letter-e')!)
+  await expect(page.getByText(pl.trace.stroke(1, 4))).toBeVisible()
+  await button(page, pl.trace.hint).tap()
+  await expect(page.getByText(pl.trace.demo, { exact: true })).toBeVisible()
+  await expectTracingLayout(page, 640, 360, false)
+  await capture(page, info, 'multistroke-hint-640')
 })
 
 test('a first reward can be repeated from success and the hidden task stays in the library', async ({ page }, info) => {

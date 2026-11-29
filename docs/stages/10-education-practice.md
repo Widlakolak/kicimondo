@@ -87,3 +87,11 @@ On `4938781`, a Chromium touch trace went beyond the SVG and then dispatched a t
 | `npm run build:android`, `./gradlew assembleDebug`, `bash scripts/verify-apk.sh` | Passed. APK 0.10.0 uses version code 11, minimum API 24 and the existing application ID. The package includes the offline music. |
 
 Reviewed ten screenshots covering the notebooks, three pattern levels, a digit, a four-stroke letter, strict retry, replay success, the adult summary and fullscreen. The frontend workflow collects them under `stage-10-visual-review`. Physical device play, volume and system bars, same-key upgrades, and owner or teacher acceptance remain pending.
+
+### PR #12 compact tracing layout
+
+The hosted layout test measured a 182.89 CSS px board at 640 × 360. The public job was accessible. The diagnostics archive and raw step log required additional access, and the Chrome Headless Shell 159 download returned HTTP 403. The local reproduction used Chromium 156 and measured the exact hosted board height with either DejaVu Sans Mono or DejaVu Serif. Five buttons fit on the first line and **Anuluj** wrapped to a second line. The toolbar grew from 51.19 to 103.19 CSS px and the board lost 52 CSS px. [Original hosted check](https://github.com/Widlakolak/kicimondo/actions/runs/46310375163/job/141495174894)
+
+At 640 × 360 in fullscreen with DejaVu Sans Mono, the SVG went from 604 × 182.89 to 624 × 236.66 CSS px. The rendered 2.4:1 viewBox, measured with `getScreenCTM()`, went from 434.14 × 180.89 to 563.18 × 234.66 CSS px. The straight pattern's corridor grew from 398.68 to 517.18 CSS px wide. The layout uses a single 48 px toolbar row. It shows the mode and exit labels and three icon buttons with Polish accessible names. The caption reserves two lines for the current instruction, hint or feedback and keeps text out of the drawing area. Smaller dialog insets recover horizontal drawing space while respecting system safe areas.
+
+The three focused browser scenarios passed, covering all five landscape viewports in both normal and fullscreen mode with system and monospace text. The test measures the actual fitted viewBox, equal axis scales, one row of visible 48 × 48 px controls, dialog overflow and return to the same paused Phaser scene. The compact world hint, strict retry and multi-stroke hint have screenshot coverage.

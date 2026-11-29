@@ -61,7 +61,6 @@ dialog.practice-dialog, .gameplay dialog.practice-dialog {
 .practice-area .activity-choices button { min-width: 48px; min-height: 48px; font-size: 1.5rem; }
 .practice-area .illustrated-counter { width: 2.25rem; height: 2.25rem; }
 .practice-area .challenge button { min-height: 48px; }
-.practice-area .trace-board { background: #f7eddb; }
 @media (orientation: landscape) and (max-height: 410px) {
   .practice-levels button, .practice-nav button { padding: .3rem .6rem; }
   .practice-card { font-size: .94rem; }
