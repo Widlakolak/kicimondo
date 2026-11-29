@@ -24,6 +24,63 @@ Stage 10 was merged in PR #12 (b8e3d23ac4240802c1edf8c4881576e6b3198b6d); all th
 
 These are design directions, not an instruction to copy worksheets or real locations. Define a concrete roster of 50 new objectives, unique stable IDs, illustrated prompts and distinct visible effects before implementation. At least 12 new rewarded tracing quests should be spread across the six new locations, with varied pre-writing shapes and a large board. Use existing TRACE_PATH, MATH_CHOICE, MATCH_PAIRS and SORT_ORDER; extend data and shared rendering as necessary, not a second challenge engine. Keep rewarded arithmetic within 10, use unambiguous original pictures/short Polish instructions, avoid unnecessary reading, keep intentional reading exercises accessible. Never require strict tracing to earn a star. Keep all completed tasks available for practice without progression rewards. Add a few short optional friendly animal dialogues integrated into the quests, with original fictional forest characters and clear expressions. Animals can ask riddles and respond with thanks; no combat or coercion. No dangerous real-world instructions (foraging unknown plants/mushrooms, approaching wild animals, crossing unsafe water). Nature facts should be accurate and reviewed; clearly distinguish fictional behaviour from real wildlife. No curriculum claims without review.
 
+### Quest roster
+
+Task and challenge IDs are shared. Each one-star reward ID adds the suffix `-first`.
+
+| Quest ID | Activity | Visible result |
+| --- | --- | --- |
+| orchard-apple-basket | Count apples | Full apple basket |
+| orchard-pear-crate | Add groups of pears | Filled pear crate |
+| orchard-fruit-sort | Sort drawn fruit by whether it grows on trees or close to the ground | Sorted fruit bins |
+| orchard-tree-cards | Match fruit to the orchard tree pictured with it | Labeled tree display |
+| orchard-fruit-cycle | Order an apple bud, flower and fruit | Apple life-cycle display |
+| orchard-fruit-sign | Read three fruit words and find the pictures | Finished fruit sign |
+| orchard-rain-barrel | Count raindrops | Full rain barrel |
+| orchard-crate-labels | Match three crate symbols | Labeled crates |
+| orchard-watering-curve | Trace gentle bends along a watering path | Blue watering ribbon |
+| orchard-post-ribbon | Trace alternating diagonal turns | Festive post ribbon |
+| meadow-flower-basket | Count flowers | Flower-filled basket |
+| meadow-wing-pairs | Match three butterfly wings to their mirrored halves | Completed butterfly display |
+| meadow-flower-colours | Sort flower tokens by petal color with pattern cues | Ordered flower tray |
+| meadow-opening-bud | Order a closed, opening and open flower | Finished flower book |
+| meadow-stem-order | Arrange stems by height | Ordered stems |
+| meadow-pattern-board | Match repeating patterns to their copies | Finished pattern panel |
+| meadow-butterfly-count | Subtract departing butterflies | Finished butterfly counter |
+| meadow-rabbit-riddle | Match animals to their ears with Kropka | Rabbit shows a picture card |
+| meadow-wind-waves | Trace two broad wind waves | Wind ribbon |
+| meadow-flower-loop | Trace a continuous garland of loops | Flower garland |
+| forest-trail-squirrel-riddle | Match woodland animals to tails with Rudka | Squirrel shows a picture card |
+| forest-trail-hedgehog-riddle | Match animals to body coverings with Gucio | Hedgehog shows a picture card |
+| forest-trail-tracks | Match carved track signs to pictured prints | Finished track sign |
+| forest-trail-pinecones | Count pine cones | Full pine-cone basket |
+| forest-trail-sign-order | Arrange illustrated signs by number of dots | Ordered sign board |
+| forest-trail-pine-counter | Add groups of pine sprigs | Filled pine tray |
+| forest-trail-shady-bends | Trace an S-shaped trail | Shady trail ribbon |
+| forest-trail-stone-loop | Trace a loop around a landmark | Finished stone marker |
+| clearing-owl-riddle | Match picture symbols to silhouettes with Świetlik | Owl shows a picture card |
+| clearing-picnic-story | Order pictures from the animals' fictional picnic | Story book open at the picnic |
+| clearing-leaf-basket | Count fallen leaves | Basket filled with leaves |
+| clearing-flower-sum | Add groups of flowers | Finished flower arrangement |
+| clearing-shadow-cards | Match nature objects to shadow shapes | Organized shadow display |
+| clearing-nature-sort | Sort drawings into leaves and stones | Two organized trays |
+| clearing-loop-and-tail | Trace a loop followed by an exit tail | Completed ribbon on a post |
+| clearing-arch-ribbon | Trace a straight-to-rounded line | Two-tone arch ribbon |
+| stream-stone-count | Count stones in a picture | Filled stone tray |
+| stream-reed-count | Subtract crossed-out reed drawings | Organized reed chart |
+| stream-ripple-order | Arrange drawn ripples by size | Ripple panel |
+| stream-water-shapes | Match water-themed picture symbols | Finished water sign |
+| stream-pebble-sort | Sort pebble drawings by shape | Two labeled pebble trays |
+| stream-wave-line | Trace a gentle repeating wave | Blue wave ribbon |
+| stream-bridge-arches | Trace successive arches in a bridge drawing | Completed bridge sketch |
+| grove-acorn-count | Count acorns | Acorn-filled basket |
+| grove-leaf-pairs | Match trees to their illustrated leaves or needles | Finished leaf guide |
+| grove-leaf-sort | Group drawings of lobed and needle-shaped leaves | Ordered leaf tray |
+| grove-acorn-sum | Add groups of acorns | Filled acorn tray |
+| grove-woodland-book | Order pictures about making a woodland book | A finished book for the fictional animals |
+| grove-hill-writing | Trace an M-like pattern with alternating slopes | Finished hill banner |
+| grove-hook-writing | Trace a hook flowing into a loop | Finished woodland trail marker |
+
 ## Outdoor game design
 
 - Make terrain recognisable: grass, paths, trees, water and landmarks; distinct silhouettes, coherent original cozy art, high contrast for player, paws and props. Use canonical editable Tiled maps and the existing 16 px logical tiles; choose dimensions independently of viewport, bounded by existing map limits (4,096 tiles per map). Design connected compact areas rather than vast empty spaces. Avoid repeating the same prop in dozens of tasks. Maintain safe clear collision footprints, unobstructed transitions, spawn keys and reachable anchors. Use stable non-overlapping world coordinates and visible changes after quests.
