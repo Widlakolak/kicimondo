@@ -14,6 +14,7 @@ entries=$(unzip -Z1 "$apk")
 grep -Fxq 'assets/public/index.html' <<< "$entries"
 grep -Fxq 'assets/public/compatibility.html' <<< "$entries"
 grep -Eq '^assets/public/assets/Room-.+\.js$' <<< "$entries"
+grep -Eq '^assets/public/assets/calm-loop-.+\.mp3$' <<< "$entries"
 if grep -Eq '^assets/public/(sw\.js|manifest\.webmanifest)$' <<< "$entries"; then
   echo 'The Android build contains PWA files.' >&2
   exit 1

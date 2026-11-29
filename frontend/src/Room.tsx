@@ -54,7 +54,7 @@ function DirectionButton({ direction, input }: { direction: Direction; input: Ro
 }
 
 function GameButton({ onActivate, ...props }: ComponentPropsWithoutRef<'button'> & {
-  onActivate: (button: HTMLButtonElement) => void
+  onActivate: (button: HTMLButtonElement, trusted: boolean) => void
 }) {
   const press = useRef<{ id: number; x: number; y: number } | null>(null)
   const handledTouch = useRef(false)
@@ -78,12 +78,12 @@ function GameButton({ onActivate, ...props }: ComponentPropsWithoutRef<'button'>
           !button.contains(document.elementFromPoint(event.clientX, event.clientY))) return
       // Chromium can omit the synthesized click after a captured drawing gesture.
       handledTouch.current = true
-      onActivate(button)
+      onActivate(button, event.nativeEvent.isTrusted)
     }}
     onClick={(event) => {
       const alreadyActivated = handledTouch.current && event.detail > 0
       handledTouch.current = false
-      if (!alreadyActivated) onActivate(event.currentTarget)
+      if (!alreadyActivated) onActivate(event.currentTarget, event.nativeEvent.isTrusted)
     }}
   />
 }
@@ -172,6 +172,8 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
   controls: boolean
   setControls: (visible: boolean) => void
   nativeActive: boolean
+  musicEnabled: boolean
+  chooseMusic: (enabled: boolean, trusted: boolean) => void
   backHandlerRef: RefObject<(() => void) | null>
   onEdit: () => void
   onMenu: () => void
@@ -546,6 +548,12 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
           <button type="button" className="secondary pause-menu" disabled={busy} onClick={onEdit}>{pl.edit}</button>
           <button type="button" className="secondary pause-menu" disabled={busy}
             onClick={() => openKicipedia()}>{pl.kicipedia.title}</button>
+          <div className="pause-audio">
+            <GameButton className="secondary" aria-label={pl.music.title} aria-pressed={musicEnabled}
+              onActivate={(_, trusted) => chooseMusic(!musicEnabled, trusted)}>
+              {pl.music.title} · {musicEnabled ? pl.music.on : pl.music.off}
+            </GameButton>
+          </div>
         </>}
         {open?.type === 'kicipedia' && <>
           <h2 id="interaction-title" ref={modalHeading} tabIndex={-1}>{pl.kicipedia.title}</h2>

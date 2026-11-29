@@ -69,6 +69,7 @@ export const pl = {
   directions: { left: 'W lewo', right: 'W prawo', up: 'W górę', down: 'W dół' },
   interact: 'Sprawdź',
   close: 'Zamknij',
+  music: { title: 'Muzyka', on: 'włączona', off: 'wyłączona' },
   pause: { title: 'Pauza', body: 'Gra jest wstrzymana. Wróć, kiedy chcesz.', resume: 'Wznów grę', menu: 'Wróć do menu' },
   explore: 'Podejdź do przedmiotu, żeby go sprawdzić.',
   save: {

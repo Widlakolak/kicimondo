@@ -11,6 +11,8 @@ import { OfflineStatus } from './platform/OfflineStatus'
 import { configuredContentEndpoint, downloadPack } from './content/remote/download'
 import type { VerifiedPack } from './content/remote/pack'
 import { createPackStore } from './storage/educationalPacks'
+import { useMusic } from './platform/useMusic'
+import calmLoop from './platform/calm-loop.mp3'
 
 const Room = lazy(() => import('./Room'))
 
@@ -31,7 +33,7 @@ function AvatarPortrait({ avatar }: { avatar: Avatar }) {
 function ProfileForm({ initial, busy, onSave, onCancel }: {
   initial: Profile | null
   busy: boolean
-  onSave: (profile: Profile) => void
+  onSave: (profile: Profile, trusted: boolean) => void
   onCancel?: () => void
 }) {
   const [avatar, setAvatar] = useState<Avatar>(initial?.avatar ?? 'boy')
@@ -47,7 +49,7 @@ function ProfileForm({ initial, busy, onSave, onCancel }: {
       setError(result.error)
       field.current?.focus()
     } else {
-      onSave({ avatar, nickname: result.nickname })
+      onSave({ avatar, nickname: result.nickname }, event.nativeEvent.isTrusted)
     }
   }
 
@@ -104,6 +106,7 @@ export function App() {
   const [busy, setBusy] = useState(false)
   const busyRef = useRef(false)
   const [nativeActive, setNativeActive] = useState(true)
+  const { audio, enabled: musicEnabled, choose: chooseMusic, allowFromGesture } = useMusic(screen === 'room', nativeActive)
   const [guidance, setGuidance] = useState<Guidance>(null)
   const installOptions = useInstallOptions()
   const [controls, setControls] = useState(true)
@@ -253,6 +256,7 @@ export function App() {
 
   return (
     <main className={screen === 'room' ? 'shell gameplay' : 'shell'}>
+      <audio ref={audio} src={calmLoop} preload="none" loop />
       <div className="brand"><span className="brand-mark" aria-hidden="true">✿</span>{pl.title}</div>
       {adultNotice && screen !== 'room' && <p className="notice" role="status">{adultNotice}</p>}
       {notice && <p className="notice" role="status">{notice}</p>}
@@ -262,6 +266,7 @@ export function App() {
             <Room save={save}
               commit={commit} busy={busy} notice={notice} educationalPack={selectedPack?.pack ?? null} guidance={guidance} setGuidance={setGuidance}
               controls={controls} setControls={setControls} nativeActive={nativeActive} backHandlerRef={roomBack}
+              musicEnabled={musicEnabled} chooseMusic={chooseMusic}
               onEdit={() => setScreen('edit')} onMenu={() => setScreen('welcome')} />
           </Suspense>
         ) : (
@@ -272,7 +277,11 @@ export function App() {
                 <div className={`avatar-portrait ${profile.avatar}`}><AvatarPortrait avatar={profile.avatar} /></div>
                 <p className="saved-name">{profile.nickname}</p>
                 <div className="profile-actions">
-                  <button className="primary" disabled={busy} onClick={() => { lockLandscape(); setScreen('room') }}>{pl.continue} <span aria-hidden="true">→</span></button>
+                  <button className="primary" disabled={busy} onClick={(event) => {
+                    allowFromGesture(event.nativeEvent.isTrusted)
+                    lockLandscape()
+                    setScreen('room')
+                  }}>{pl.continue} <span aria-hidden="true">→</span></button>
                   <button className="secondary" disabled={busy} onClick={() => setScreen('edit')}>{pl.edit}</button>
                 </div>
                 {(api || selectedPack) && <details className="educational-updates">
@@ -288,7 +297,8 @@ export function App() {
                 </details>}
               </div>
             ) : (
-              <ProfileForm initial={profile} busy={busy} onSave={async (profile) => {
+              <ProfileForm initial={profile} busy={busy} onSave={async (profile, trusted) => {
+                allowFromGesture(trusted, false)
                 lockLandscape()
                 const first = !current.current.save
                 if ((await commit({ type: 'profile', profile }))?.save) {
@@ -310,7 +320,13 @@ export function App() {
               <div className="profile-actions">
                 <button type="button" className="secondary" disabled={busy} onClick={() => setResetStep(0)}>{pl.cancel}</button>
                 <button type="button" className="primary" disabled={busy}
-                  onClick={() => resetStep === 1 ? setResetStep(2) : void resetGame()}>
+                  onClick={(event) => {
+                    if (resetStep === 1) setResetStep(2)
+                    else {
+                      allowFromGesture(event.nativeEvent.isTrusted, false)
+                      void resetGame()
+                    }
+                  }}>
                   {resetStep === 1 ? pl.adult.next : pl.adult.confirm}
                 </button>
               </div>

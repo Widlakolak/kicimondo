@@ -156,6 +156,7 @@
 .gameplay dialog p, .gameplay .challenge > [id="interaction-body"] { font-size: clamp(1.125rem, 2.5vw, 1.32rem); line-height: 1.2; }
 .gameplay dialog p { margin: .3rem 0; }
 .gameplay dialog button { min-height: 48px; min-width: 48px; }
+.pause-audio { margin: .4rem 0 .55rem; }
 .dialog-footer { display: inline-block; position: sticky; bottom: 0; background: var(--paper); }
 .recipe-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .gameplay .activity-choices button { font-size: 1.55rem; }
@@ -169,8 +170,8 @@
 .gameplay .trace-guide { stroke-width: .85; }
 .gameplay .trace-checkpoint { fill: #315d45; }
 .onboarding { display: flex; align-items: center; gap: .35rem; color: #ffe3a3; font-size: .9rem; }
-.onboarding span { font-size: 1.3rem; }
 .paw-icon { width: 1.15em; height: 1.05em; vertical-align: -.1em; flex: none; }
+.onboarding span { font-size: 1.3rem; }
 .onboarding button { flex: none; margin-left: auto; min-height: 48px; min-width: 48px; padding: .15rem; pointer-events: auto; }
 .onboarding button:focus-visible { outline-offset: -4px; }
 .expanded .onboarding {
