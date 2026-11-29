@@ -118,12 +118,14 @@ test.describe('direct touch in the game world', () => {
   })
 
   test('walks, resolves exact object taps across camera scroll, scratches the clothes and unlocks the landing', async ({ page, context }, info) => {
+    // Keep a task beyond the camera edge so the off-screen hint is observable.
+    await page.setViewportSize({ width: 600, height: 360 })
     await page.goto('/')
     await enterRoom(page)
     await expect(page.getByText('Dotknij podłogi', { exact: true })).toBeVisible()
     await expect(stage(page)).toHaveAttribute('data-guide', 'quest')
     await tapWorld(page, { x: 128, y: 114 })
-    await expect(page.getByText('Znajdź gwiazdkę', { exact: true })).toBeVisible()
+    await expect(page.getByText('Znajdź łapkę', { exact: true })).toBeVisible()
     await reach(page, 'x', 127, 1)
     const offset = Number(await stage(page).getAttribute('data-camera-x'))
     const before = await pixelAt(page, 181, 150)
@@ -244,7 +246,7 @@ test.describe('direct touch in the game world', () => {
     await page.setViewportSize(landscape)
     await page.getByRole('button', { name: 'Powiększ grę' }).tap()
     await expect(page.getByRole('button', { name: 'Zmniejsz grę' })).toBeInViewport()
-    await expect.poll(async () => (await world(page).boundingBox())?.width).toBe(landscape.width)
+    await expect.poll(async () => (await page.locator('.world').boundingBox())?.width).toBe(landscape.width)
     await page.getByRole('button', { name: 'Ukryj strzałki' }).tap()
     await expect(page.getByRole('button', { name: 'W górę' })).toHaveCount(0)
     await page.getByRole('button', { name: 'Pauza', exact: true }).tap()

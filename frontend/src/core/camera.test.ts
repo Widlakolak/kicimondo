@@ -1,11 +1,25 @@
 import { expect, it } from 'vitest'
-import { cameraScroll, cameraViewport, canvasToWorld } from './camera'
+import { cameraScroll, canvasToWorld, pixelCanvas } from './camera'
 
-it('keeps a 216-pixel vertical view at the fullscreen reference size and crops on narrower surfaces', () => {
-  expect(cameraViewport({ width: 1920, height: 1080 })).toEqual({ width: 384, height: 216 })
-  expect(cameraViewport({ width: 640, height: 360 })).toEqual({ width: 384, height: 216 })
-  expect(cameraViewport({ width: 420, height: 360 })).toEqual({ width: 252, height: 216 })
-  expect(cameraViewport({ width: 300, height: 140 })).toEqual({ width: 222, height: 104 })
+it('keeps a 384 × 216 logical view at the fullscreen reference size', () => {
+  expect(pixelCanvas({ x: 0, y: 0, width: 1920, height: 1080 }, 1))
+    .toEqual({ width: 384, height: 216, scale: 5, left: 0, top: 0 })
+})
+
+it('fits one bounded canvas with integer physical pixels at fractional device scales', () => {
+  for (const [width, height, ratio] of [[412, 344, 1], [550, 370, 2], [620, 582, 1.25], [1920, 1200, 1]]) {
+    const surface = { x: 8.75, y: 7.5, width, height }
+    const view = pixelCanvas(surface, ratio)
+    expect(view.scale * ratio).toBeCloseTo(Math.round(view.scale * ratio), 8)
+    expect((surface.x + view.left) * ratio).toBeCloseTo(Math.round((surface.x + view.left) * ratio), 8)
+    expect((surface.y + view.top) * ratio).toBeCloseTo(Math.round((surface.y + view.top) * ratio), 8)
+    expect(width - view.width * view.scale).toBeGreaterThanOrEqual(0)
+    expect(width - view.width * view.scale).toBeLessThanOrEqual(view.scale + 1 / ratio)
+    expect(height - view.height * view.scale).toBeGreaterThanOrEqual(0)
+    expect(height - view.height * view.scale).toBeLessThanOrEqual(view.scale + 1 / ratio)
+    expect(view.width).toBeLessThanOrEqual(512)
+    expect(view.height).toBeLessThanOrEqual(256)
+  }
 })
 
 it('follows outside the dead zone, clamps inside the map and centres smaller axes', () => {

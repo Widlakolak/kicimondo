@@ -91,7 +91,7 @@ const repository = createSaveRepository()
 const packs = createPackStore()
 type Screen = 'loading' | 'welcome' | 'edit' | 'room'
 type Notice = keyof typeof pl.save | null
-export type Guidance = 'floor' | 'star' | 'task' | 'explore' | null
+export type Guidance = 'floor' | 'paw' | 'task' | 'explore' | null
 
 export function App() {
   const [record, setRecord] = useState<{ save: Save | null; status: Notice; generation: number }>({ save: null, status: null, generation: 0 })

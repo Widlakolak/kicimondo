@@ -13,9 +13,10 @@ import { moveInRoom, nearbyInteraction, type Direction, type InteractionId } fro
 import { paintAvatar, type Paint } from './avatarArt'
 import { paintFurniture, paintRoom } from './locationArt'
 import type { RoomInput } from './RoomInput'
-import { cameraScroll, cameraViewport, canvasToWorld, type Viewport } from '../core/camera'
+import { cameraScroll, canvasToWorld, pixelCanvas, type Viewport } from '../core/camera'
 import type { Box, Point } from '../core/room'
 import { clearSegment, routeTo } from '../core/navigation'
+import { paintTaskFrame, paintTaskMarker, taskMarkerPosition, taskMarkerRadius } from './taskMarkers'
 export type WorldState = {
   hidden: readonly string[]
   openDoors: readonly string[]
@@ -52,8 +53,14 @@ export function createRoom(
   const spawn = map.spawns.get(checkpoint.spawn) ?? map.spawns.get(locations[checkpoint.location].entry)
   if (!spawn) throw new Error('No spawn for location')
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-  const measure = () => cameraViewport({ width: parent.clientWidth, height: parent.clientHeight })
+  const measure = () => pixelCanvas(parent.getBoundingClientRect(), window.devicePixelRatio)
   let view = measure()
+  function fitCanvas(canvas: HTMLCanvasElement) {
+    canvas.style.width = `${view.width * view.scale}px`
+    canvas.style.height = `${view.height * view.scale}px`
+    canvas.style.left = `${view.left}px`
+    canvas.style.top = `${view.top}px`
+  }
   let scene: LocationScene | null = null
   const ready = (locationScene: LocationScene) => { scene = locationScene }
   const targets = map.anchors.map((anchor) => {
@@ -84,6 +91,9 @@ export function createRoom(
     private scroll: Point | undefined
     private cameraTarget: Point | undefined
     private quests!: Phaser.GameObjects.Graphics
+    private taskAccent!: Phaser.GameObjects.Graphics
+    private taskAccentTime = 0
+    private taskAccentFrame = -1
     private guidance!: Phaser.GameObjects.Graphics
     private destination!: Phaser.GameObjects.Graphics
     private route: Point[] = []
@@ -121,8 +131,12 @@ export function createRoom(
     create() {
       ready(this)
       this.cameras.main.roundPixels = true
+      // A centred camera origin introduces a half-pixel translation at odd canvas sizes.
+      this.cameras.main.setOrigin(0, 0)
+      fitCanvas(this.game.canvas)
       this.backdrop = this.add.graphics()
       this.quests = this.add.graphics().setDepth(1000)
+      this.taskAccent = this.add.graphics().setDepth(1000).setAlpha(0)
       this.guidance = this.add.graphics().setDepth(1002).setScrollFactor(0)
       this.destination = this.add.graphics().setDepth(1001)
       this.drawWorld()
@@ -167,9 +181,13 @@ export function createRoom(
       this.clearRoute()
       const inside = (box: Box, pad = 0) => point.x >= box.x - pad && point.x <= box.x + box.width + pad &&
         point.y >= box.y - pad && point.y <= box.y + box.height + pad
-      const furniture = targets.find(({ id, box }) => this.anchors.some((anchor) => anchor.id === id) &&
-        (inside(box) || ((world.quests.includes(id) || world.waiting.includes(id)) &&
-          Math.hypot(point.x - box.x - box.width / 2, point.y - Math.max(10, box.y - 9)) <= 8)))
+      const furniture = targets.find(({ id, box }) => {
+        if (!this.anchors.some((anchor) => anchor.id === id)) return false
+        if (inside(box)) return true
+        if (!world.quests.includes(id) && !world.waiting.includes(id)) return false
+        const marker = taskMarkerPosition(box)
+        return Math.hypot(point.x - marker.x, point.y - marker.y) <= taskMarkerRadius
+      })
       const anchor = furniture ? this.anchors.find(({ id }) => id === furniture.id) : undefined
       if (anchor && Math.hypot(this.position.x - anchor.x, this.position.y - anchor.y) <= anchor.radius) {
         this.interact(anchor.id)
@@ -202,6 +220,8 @@ export function createRoom(
 
     private drawMarkers() {
       const graphic = this.quests.clear()
+      const paint = painter(graphic)
+      const accent = painter(this.taskAccent.clear())
       parent.dataset.quests = world.quests.join(' ')
       parent.dataset.waiting = world.waiting.join(' ')
       if (world.goal) parent.dataset.goal = world.goal
@@ -212,10 +232,10 @@ export function createRoom(
         const quest = world.quests.includes(id)
         const waiting = world.waiting.includes(id)
         if (!quest && !waiting && !world.doors.includes(id)) continue
-        const x = Math.round(box.x + box.width / 2), y = Math.max(10, box.y - 9)
+        const { x, y } = taskMarkerPosition(box)
         if (quest) {
-          graphic.lineStyle(1, 0xffe182, 0.85).strokeRoundedRect(box.x - 1, box.y - 1, box.width + 2, box.height + 2, 2)
-          this.star(graphic, x, y)
+          paintTaskFrame(paint, accent, box)
+          paintTaskMarker(paint, x, y)
           if (world.goal === id) {
             graphic.lineStyle(1, 0xffedb8).strokeCircle(x, y, 9)
           }
@@ -238,13 +258,15 @@ export function createRoom(
       }
     }
 
-    private star(graphic: Phaser.GameObjects.Graphics, x: number, y: number) {
-      graphic.fillStyle(0x65444a).fillCircle(x, y, 7)
-      graphic.fillStyle(0xffd766).fillPoints([
-        {x, y: y - 5}, {x: x + 2, y: y - 1}, {x: x + 6, y: y - 1},
-        {x: x + 3, y: y + 2}, {x: x + 4, y: y + 6}, {x, y: y + 4},
-        {x: x - 4, y: y + 6}, {x: x - 3, y: y + 2}, {x: x - 6, y: y - 1}, {x: x - 2, y: y - 1},
-      ], true)
+    private animateTaskAccent(delta: number) {
+      const active = world.quests.length > 0 && !reducedMotion.matches
+      if (this.taskAccent.visible !== active) this.taskAccent.setVisible(active)
+      if (!active) return
+      this.taskAccentTime = (this.taskAccentTime + Math.min(delta, 40)) % 3600
+      const frame = Math.floor(this.taskAccentTime / 120)
+      if (frame === this.taskAccentFrame) return
+      this.taskAccentFrame = frame
+      this.taskAccent.setAlpha(0.16 + 0.19 * (1 - Math.cos(frame * Math.PI / 15)))
     }
 
     private drawGuidance() {
@@ -256,8 +278,7 @@ export function createRoom(
       let distance = Infinity
       for (const { id, box } of targets) {
         if (!goals.includes(id)) continue
-        const x = box.x + box.width / 2
-        const y = Math.max(10, box.y - 9)
+        const { x, y } = taskMarkerPosition(box)
         if (x >= scrollX + 7 && x <= scrollX + view.width - 7 &&
             y >= scrollY + 7 && y <= scrollY + view.height - 7) continue
         const next = Math.hypot(x - this.position.x, y - this.position.y)
@@ -276,7 +297,7 @@ export function createRoom(
         return
       }
       parent.dataset.guide = isQuest ? 'quest' : 'exit'
-      if (isQuest) this.star(this.guidance, x, y)
+      if (isQuest) paintTaskMarker(painter(this.guidance), x, y)
       else this.guidance.fillStyle(0x65444a).fillCircle(x, y, 7)
       this.guidance.fillStyle(0xffe8ad)
         .fillTriangle(x + 9 * dx, y + 9 * dy, x + 4 * dx - 3 * dy, y + 4 * dy + 3 * dx,
@@ -291,6 +312,7 @@ export function createRoom(
       }
       if (this.inputRevision !== input.revision) this.clearRoute()
       if (input.isPaused() || document.hidden) return
+      this.animateTaskAccent(delta)
       if (this.feedbackMs > 0) {
         this.feedbackMs -= Math.min(delta, 40)
         if (this.feedbackMs <= 0) this.clearRoute()
@@ -442,15 +464,19 @@ export function createRoom(
     scale: { mode: Phaser.Scale.NONE },
     scene: LocationScene,
   })
-  const observer = new ResizeObserver(() => {
-    if (!parent.clientWidth || !parent.clientHeight) return
+  const resize = () => {
+    if (!game.canvas || !parent.clientWidth || !parent.clientHeight) return
     const next = measure()
-    if (next.width === view.width && next.height === view.height) return
+    const differentView = next.width !== view.width || next.height !== view.height
     // A queued route is already in world coordinates. Keep it through camera resizes.
     view = next
-    game.scale.resize(view.width, view.height)
-    scene?.resize(view)
-  })
+    if (differentView) {
+      game.scale.resize(view.width, view.height)
+      scene?.resize(view)
+    }
+    fitCanvas(game.canvas)
+  }
+  const observer = new ResizeObserver(resize)
   observer.observe(parent)
   return {
     tap(client: Point) {
@@ -458,7 +484,7 @@ export function createRoom(
       const rect = game.canvas.getBoundingClientRect()
       if (!rect.width || !rect.height) return
       const camera = scene.cameras.main
-      scene.tap(canvasToWorld(client, rect, { x: camera.scrollX, y: camera.scrollY, ...view }))
+      scene.tap(canvasToWorld(client, rect, { x: camera.scrollX, y: camera.scrollY, width: view.width, height: view.height }))
     },
     setWorld(next: WorldState) {
       for (const id of next.discovered) observed.add(id)

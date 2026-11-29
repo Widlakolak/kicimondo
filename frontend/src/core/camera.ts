@@ -2,14 +2,20 @@ import type { Box, Point } from './room'
 
 export type Viewport = Pick<Box, 'width' | 'height'>
 
-// A 16:9 surface has a 384 × 216 field of view. Narrower surfaces keep
-// the same vertical detail, with a sprite scale floor on short phones.
-export function cameraViewport(surface: Viewport): Viewport {
-  const scale = Math.max(1.35, surface.height / 216, surface.width / 480)
-  return {
-    width: Math.max(1, Math.round(surface.width / scale)),
-    height: Math.max(1, Math.round(surface.height / scale)),
-  }
+// Fit a low-resolution canvas at a whole number of physical pixels per world pixel.
+export function pixelCanvas(surface: Box, deviceRatio: number) {
+  const pixelWidth = Math.floor(surface.width * deviceRatio)
+  const pixelHeight = Math.floor(surface.height * deviceRatio)
+  const ideal = Math.max(1.35 * deviceRatio, pixelHeight / 216, pixelWidth / 480)
+  const pixelsPerWorldPixel = Math.max(Math.ceil(1.35 * deviceRatio), Math.round(ideal),
+    Math.ceil(pixelWidth / 512), Math.ceil(pixelHeight / 256))
+  const scale = pixelsPerWorldPixel / deviceRatio
+  const width = Math.max(1, Math.floor(pixelWidth / pixelsPerWorldPixel))
+  const height = Math.max(1, Math.floor(pixelHeight / pixelsPerWorldPixel))
+  const align = (start: number, available: number, shown: number) =>
+    Math.round((start + (available - shown) / 2) * deviceRatio) / deviceRatio - start
+  return { width, height, scale,
+    left: align(surface.x, surface.width, width * scale), top: align(surface.y, surface.height, height * scale) }
 }
 
 function scrollAxis(position: number, extent: number, visible: number, current?: number) {

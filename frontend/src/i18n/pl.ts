@@ -51,7 +51,7 @@ export const pl = {
     rotate: 'Obróć ekran', fullscreen: 'Pełny ekran', expand: 'Powiększ grę', collapse: 'Zmniejsz grę',
     exitFullscreen: 'Wyjdź z pełnego ekranu', showControls: 'Pokaż strzałki', hideControls: 'Ukryj strzałki',
     tasks: 'Zadania tutaj', next: 'Idź do kolejnego pokoju', finished: 'Brawo! Odkrywaj dalej!',
-    floor: 'Dotknij podłogi', star: 'Znajdź gwiazdkę', task: 'Zrób zadanie', explore: 'Odkrywaj dalej!',
+    floor: 'Dotknij podłogi', paw: 'Znajdź łapkę', task: 'Zrób zadanie', explore: 'Odkrywaj dalej!',
     skip: 'Pomiń podpowiedź', explain: 'Zrób zadanie. Zdobądź gwiazdkę. Odkrywaj świat.',
     missing: starRequirement,
     unlocked: { landing: 'Nowy pokój otwarty!', hall: 'Parter otwarty!', garden: 'Ogród otwarty! Poznaj nowe kotki!',
