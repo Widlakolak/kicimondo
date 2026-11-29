@@ -45,6 +45,20 @@ export async function reach(page: Page, axis: 'x' | 'y', target: number, directi
   }, { axis, target, direction }, { timeout: 5000 })
 }
 
+export async function writeSave(page: Page, save: Save) {
+  await page.evaluate((save) => new Promise<void>((resolve, reject) => {
+    const opening = indexedDB.open('kicimondo')
+    opening.onerror = () => reject(opening.error)
+    opening.onsuccess = () => {
+      const db = opening.result
+      const write = db.transaction('saves', 'readwrite')
+      write.objectStore('saves').put(save, 'current')
+      write.oncomplete = () => { db.close(); resolve() }
+      write.onabort = () => { db.close(); reject(write.error) }
+    }
+  }), save)
+}
+
 export async function saveRecord(page: Page) {
   return page.evaluate(() => new Promise<Save>((resolve, reject) => {
     const opening = indexedDB.open('kicimondo')

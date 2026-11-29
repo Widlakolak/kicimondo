@@ -251,7 +251,7 @@ Frontend and Backend workflows run their existing tests and produce the universa
 
 The standalone APK has application ID `io.github.widlakolak.kicimondo`. Capacitor 8.6.2 uses Android API 24 as its minimum and API 36 for compile and target. The toolchain uses JDK 21, Gradle 8.14.3, Android Gradle Plugin 8.13.0, Android platform 36 and Build Tools 35.0.0 for AGP and 36.0.0 for artifact inspection. The repository pins Node 24.13.1 and npm 11.11.0 for CI. The APK contains local game assets, no PWA worker, no remote server URL and no native ABI-specific libraries. Android can install the same file on ARM64 and ARMv7 devices. Capacitor’s standard manifest includes the normal INTERNET permission for its WebView. The APK runs from bundled files. A build configured for educational updates makes requests only from the adult menu.
 
-Stage 09 uses versionCode 9 and versionName 0.9.0. It retains Android API 24, the application ID and the native IndexedDB origin. The Android activity uses sensor landscape and can follow either horizontal direction. **Pobierz APK (Android)** in the web adult menu links to successful main Frontend workflow runs. The owner can test a PR build from that PR's own workflow run.
+Stage 09.1 uses versionCode 10 and versionName 0.9.1. It retains Android API 24, the application ID and the native IndexedDB origin. The Android activity uses sensor landscape and can follow either horizontal direction. **Pobierz APK (Android)** in the web adult menu links to successful main Frontend workflow runs. The owner can test a PR build from that PR's own workflow run.
 
 ### Get the APK
 

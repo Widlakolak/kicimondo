@@ -1,9 +1,8 @@
 import { expect, test, type BrowserContext, type Page, type TestInfo } from '@playwright/test'
 import { challenges, type TraceChallenge } from '../src/content/pack'
-import type { Save } from '../src/core/progress'
 import type { Point } from '../src/core/room'
 import { earn, fromHouse, travel } from './gardenFixtures'
-import { buttonAlternative, enterRoom, expectRoomReady, holdKey, pixelAt, reach, saveRecord, stage, walkToClothes, worldClient } from './roomHelpers'
+import { buttonAlternative, enterRoom, expectRoomReady, holdKey, pixelAt, reach, saveRecord, stage, walkToClothes, worldClient, writeSave } from './roomHelpers'
 
 const landscape = { width: 640, height: 360 }
 const clothes = 'Rozrzucone ubrania'
@@ -65,20 +64,6 @@ async function adultMenu(page: Page) {
   await page.getByText('Dla dorosłych', { exact: true }).click()
 }
 
-async function writeSave(page: Page, save: Save) {
-  await page.evaluate((save) => new Promise<void>((resolve, reject) => {
-    const opening = indexedDB.open('kicimondo')
-    opening.onerror = () => reject(opening.error)
-    opening.onsuccess = () => {
-      const db = opening.result
-      const write = db.transaction('saves', 'readwrite')
-      write.objectStore('saves').put(save, 'current')
-      write.oncomplete = () => { db.close(); resolve() }
-      write.onabort = () => { db.close(); reject(write.error) }
-    }
-  }), save)
-}
-
 async function expectDockControls(page: Page) {
   for (const button of await page.locator('.game-dock').getByRole('button').all()) {
     await expect(button).toBeInViewport({ ratio: 1 })
@@ -133,12 +118,14 @@ test.describe('direct touch in the game world', () => {
   })
 
   test('walks, resolves exact object taps across camera scroll, scratches the clothes and unlocks the landing', async ({ page, context }, info) => {
+    // Keep a task beyond the camera edge so the off-screen hint is observable.
+    await page.setViewportSize({ width: 600, height: 360 })
     await page.goto('/')
     await enterRoom(page)
     await expect(page.getByText('Dotknij podłogi', { exact: true })).toBeVisible()
     await expect(stage(page)).toHaveAttribute('data-guide', 'quest')
     await tapWorld(page, { x: 128, y: 114 })
-    await expect(page.getByText('Znajdź gwiazdkę', { exact: true })).toBeVisible()
+    await expect(page.getByText('Znajdź łapkę', { exact: true })).toBeVisible()
     await reach(page, 'x', 127, 1)
     const offset = Number(await stage(page).getAttribute('data-camera-x'))
     const before = await pixelAt(page, 181, 150)
@@ -259,7 +246,7 @@ test.describe('direct touch in the game world', () => {
     await page.setViewportSize(landscape)
     await page.getByRole('button', { name: 'Powiększ grę' }).tap()
     await expect(page.getByRole('button', { name: 'Zmniejsz grę' })).toBeInViewport()
-    await expect.poll(async () => (await world(page).boundingBox())?.width).toBe(landscape.width)
+    await expect.poll(async () => (await page.locator('.world').boundingBox())?.width).toBe(landscape.width)
     await page.getByRole('button', { name: 'Ukryj strzałki' }).tap()
     await expect(page.getByRole('button', { name: 'W górę' })).toHaveCount(0)
     await page.getByRole('button', { name: 'Pauza', exact: true }).tap()

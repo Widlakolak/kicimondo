@@ -51,7 +51,7 @@ export const pl = {
     rotate: 'Obróć ekran', fullscreen: 'Pełny ekran', expand: 'Powiększ grę', collapse: 'Zmniejsz grę',
     exitFullscreen: 'Wyjdź z pełnego ekranu', showControls: 'Pokaż strzałki', hideControls: 'Ukryj strzałki',
     tasks: 'Zadania tutaj', next: 'Idź do kolejnego pokoju', finished: 'Brawo! Odkrywaj dalej!',
-    floor: 'Dotknij podłogi', star: 'Znajdź gwiazdkę', task: 'Zrób zadanie', explore: 'Odkrywaj dalej!',
+    floor: 'Dotknij podłogi', paw: 'Znajdź łapkę', task: 'Zrób zadanie', explore: 'Odkrywaj dalej!',
     skip: 'Pomiń podpowiedź', explain: 'Zrób zadanie. Zdobądź gwiazdkę. Odkrywaj świat.',
     missing: starRequirement,
     unlocked: { landing: 'Nowy pokój otwarty!', hall: 'Parter otwarty!', garden: 'Ogród otwarty! Poznaj nowe kotki!',
@@ -69,6 +69,7 @@ export const pl = {
   directions: { left: 'W lewo', right: 'W prawo', up: 'W górę', down: 'W dół' },
   interact: 'Sprawdź',
   close: 'Zamknij',
+  music: { title: 'Muzyka', on: 'włączona', off: 'wyłączona' },
   pause: { title: 'Pauza', body: 'Gra jest wstrzymana. Wróć, kiedy chcesz.', resume: 'Wznów grę', menu: 'Wróć do menu' },
   explore: 'Podejdź do przedmiotu, żeby go sprawdzić.',
   save: {

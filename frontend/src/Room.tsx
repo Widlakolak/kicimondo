@@ -11,6 +11,7 @@ import { meetsGate, pointsOf, trustOf, type Save, type SaveCommand } from './cor
 import type { Direction, InteractionId } from './core/room'
 import { createRoom, type CatCue, type WorldState } from './game/createRoom'
 import { RoomInput } from './game/RoomInput'
+import { pawPixels } from './game/taskMarkers'
 import { pl } from './i18n/pl'
 import { lockLandscape, usePortrait } from './platform/landscape'
 import './gameplay.css'
@@ -53,7 +54,7 @@ function DirectionButton({ direction, input }: { direction: Direction; input: Ro
 }
 
 function GameButton({ onActivate, ...props }: ComponentPropsWithoutRef<'button'> & {
-  onActivate: (button: HTMLButtonElement) => void
+  onActivate: (button: HTMLButtonElement, trusted: boolean) => void
 }) {
   const press = useRef<{ id: number; x: number; y: number } | null>(null)
   const handledTouch = useRef(false)
@@ -77,12 +78,12 @@ function GameButton({ onActivate, ...props }: ComponentPropsWithoutRef<'button'>
           !button.contains(document.elementFromPoint(event.clientX, event.clientY))) return
       // Chromium can omit the synthesized click after a captured drawing gesture.
       handledTouch.current = true
-      onActivate(button)
+      onActivate(button, event.nativeEvent.isTrusted)
     }}
     onClick={(event) => {
       const alreadyActivated = handledTouch.current && event.detail > 0
       handledTouch.current = false
-      if (!alreadyActivated) onActivate(event.currentTarget)
+      if (!alreadyActivated) onActivate(event.currentTarget, event.nativeEvent.isTrusted)
     }}
   />
 }
@@ -103,6 +104,12 @@ const hudIcons = {
   expand: 'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6',
   collapse: 'M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6',
   controls: 'M3 9h6V3h6v6h6v6h-6v6H9v-6H3z',
+}
+
+function PawIcon() {
+  return <svg className="paw-icon" viewBox="-8 -7 16 14" aria-hidden="true" shapeRendering="crispEdges" fill="currentColor">
+    {pawPixels.map(([x, y, width, height]) => <rect key={`${x},${y}`} x={x} y={y} width={width} height={height} />)}
+  </svg>
 }
 
 function HudIcon({ name }: { name: keyof typeof hudIcons }) {
@@ -154,7 +161,7 @@ function worldState(save: Save, materialGoal: string | null): WorldState {
   }
 }
 
-export default function Room({ save, commit, busy, notice, educationalPack, guidance, setGuidance, controls, setControls, nativeActive, backHandlerRef, onEdit, onMenu }: {
+export default function Room({ save, commit, busy, notice, educationalPack, guidance, setGuidance, controls, setControls, nativeActive, backHandlerRef, musicEnabled, chooseMusic, onEdit, onMenu }: {
   save: Save
   commit: (command: SaveCommand) => Promise<SaveReceipt | null>
   busy: boolean
@@ -165,6 +172,8 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
   controls: boolean
   setControls: (visible: boolean) => void
   nativeActive: boolean
+  musicEnabled: boolean
+  chooseMusic: (enabled: boolean, trusted: boolean) => void
   backHandlerRef: RefObject<(() => void) | null>
   onEdit: () => void
   onMenu: () => void
@@ -223,7 +232,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
     }
     overlay.close()
     setOpen(null)
-    if (open?.type === 'quest' && guidance === 'task') setGuidance('star')
+    if (open?.type === 'quest' && guidance === 'task') setGuidance('paw')
     const focus = previousFocus.current
     if (focus && focus !== document.body && focus.isConnected && !focus.matches(':disabled')) focus.focus()
     else heading.current?.focus()
@@ -316,7 +325,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
   })
 
   const onFirstMove = useEffectEvent(() => {
-    if (guidance === 'floor') setGuidance('star')
+    if (guidance === 'floor') setGuidance('paw')
   })
 
   const onObserve = useEffectEvent((id: CatId) => {
@@ -333,6 +342,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
     engine.current = created
 
     const clear = () => input.clear()
+    const cancelTap = () => { worldPress.current = null }
     const visibility = () => syncVisibility()
     const hide = () => {
       input.setBackgrounded(true)
@@ -352,7 +362,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
     window.addEventListener('keydown', keydown)
     window.addEventListener('keyup', keyup)
     window.addEventListener('blur', clear)
-    window.addEventListener('resize', clear)
+    window.addEventListener('resize', cancelTap)
     window.addEventListener('pagehide', hide)
     window.addEventListener('pageshow', visibility)
     document.addEventListener('visibilitychange', visibility)
@@ -360,7 +370,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
       window.removeEventListener('keydown', keydown)
       window.removeEventListener('keyup', keyup)
       window.removeEventListener('blur', clear)
-      window.removeEventListener('resize', clear)
+      window.removeEventListener('resize', cancelTap)
       window.removeEventListener('pagehide', hide)
       window.removeEventListener('pageshow', visibility)
       document.removeEventListener('visibilitychange', visibility)
@@ -479,7 +489,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
             {prompt ?? (points === quests.length ? pl.play.finished : world.exit ? pl.play.next : pl.explore)}
           </p>}
           {shownGuidance && <div className="onboarding" role="status">
-            <span aria-hidden="true">{shownGuidance === 'floor' ? '◇' : shownGuidance === 'star' ? '★' : '→'}</span>
+            {shownGuidance === 'paw' ? <PawIcon /> : <span aria-hidden="true">{shownGuidance === 'floor' ? '◇' : '→'}</span>}
             <strong>{pl.play[shownGuidance]}</strong>
             <button className="secondary" aria-label={pl.play.skip} onClick={() => setGuidance(null)}>×</button>
           </div>}
@@ -511,7 +521,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
         {portrait && open && <div className="rotate-dialog"><RotateDevice /></div>}
         {open?.type === 'quest' && <>
           <h2 id="interaction-title">{pl.challenges[challenges[open.quest.challenge].text].title}</h2>
-          {guidance === 'task' && <p className="tutorial-task"><span aria-hidden="true">★ </span>{pl.play.task}</p>}
+          {guidance === 'task' && <p className="tutorial-task"><PawIcon /> {pl.play.task}</p>}
           <Challenge definition={open.definition} busy={busy} onComplete={() => {
             void complete(open.quest)
           }} />
@@ -538,6 +548,12 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
           <button type="button" className="secondary pause-menu" disabled={busy} onClick={onEdit}>{pl.edit}</button>
           <button type="button" className="secondary pause-menu" disabled={busy}
             onClick={() => openKicipedia()}>{pl.kicipedia.title}</button>
+          <div className="pause-audio">
+            <GameButton className="secondary" aria-label={pl.music.title} aria-pressed={musicEnabled}
+              onActivate={(_, trusted) => chooseMusic(!musicEnabled, trusted)}>
+              {pl.music.title} · {musicEnabled ? pl.music.on : pl.music.off}
+            </GameButton>
+          </div>
         </>}
         {open?.type === 'kicipedia' && <>
           <h2 id="interaction-title" ref={modalHeading} tabIndex={-1}>{pl.kicipedia.title}</h2>
