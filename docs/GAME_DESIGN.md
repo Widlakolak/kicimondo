@@ -29,7 +29,8 @@ Bursztynek is the bedroom’s resident cat. The player can fill his water bowl w
 | Ground floor | 8 | Fruit arithmetic, table settings and household sorting |
 | Garden | 16 | Eight activities restore water, bedding, play, shelter and flowers |
 | Basement | 32 | Workshop, materials and puzzles |
-| Forest | 64 | Nature, trails and mysteries |
+| Orchard and meadow | 40 | Fruit, flowers, pictures, counting and tracing |
+| Forest | 64 | Animal riddles, woodland stories, the stream and grove |
 | Village | 128 | Shops, money, community and animal care |
 | Academy | 256 | Cat pupils, classes, library and school adventures |
 | Mountains | 512 | Later adventures |
@@ -39,9 +40,11 @@ Thresholds are provisional and cumulative, not costs. Basement is a branch from 
 
 Upstairs leads from the landing to the study, bathroom and playroom. Ciocia Hania suggests a room with remaining tasks and explains the stairs. The ground-floor hall connects the upstairs stairway, kitchen, living room, garden and basement. Each room has a return route. The house above the basement offers 25 PS. At 16 PS the hall gate opens to the garden, where ten more activities are available. The same gate leads back to the hall.
 
-Content must provide enough accessible first-time missions to reach the next gate. Before a gate is shipped, validate reachability and give children a choice of activities. Do not ship a gate whose required content is missing. With the proposed thresholds, a release that includes the forest needs at least 64 eligible completions before the forest. Start with the bedroom/upstairs and expand incrementally.
+Content must provide enough accessible first-time missions to reach the next gate. Before a gate is shipped, validate reachability and give children a choice of activities. Do not ship a gate whose required content is missing. The orchard has 50 reachable rewards before its gate. The forest has 70 before its gate. A player can enter the forest with six activities still unfinished.
 
 The 32 PS basement staircase leaves room for three unfinished house or garden quests. The bright corridor connects the material storage room and the cat workshop. Six preparation activities each yield a pictured kit. The matching fixed slot shows where to find a missing kit. With the kit ready, the player solves a short puzzle to build one object and earn one star. The 15 basement activities bring the total to 50 PS.
+
+The northern garden gate leads to the orchard. A path leads from the orchard to the meadow. The meadow gate opens to the forest trail, which leads to the clearing. From the clearing, paths lead to the grove and the stream. The stream’s fixed wooden bridge connects the two banks. Kropka, Rudka, Gucio and Świetlik offer one short optional riddle each and thank the player afterwards.
 
 ## Kocie zeszyty
 

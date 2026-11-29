@@ -8,7 +8,9 @@ Play in landscape with a camera that follows your character. Tap the floor to wa
 
 Meet Bursztynek, the resident cat. Reveal a path to put away the clothes, count drops for the water bowl and match words to pictures to prepare the cat bed. Bursztynek roams, uses restored spots and shows when he is ready for petting. The first independence star opens the upstairs landing.
 
-At eight stars the stairs open to the ground floor. At 16 stars the hall opens to the garden. At 32 stars the basement stairs open. The house and garden offer 35 stars, so three activities can wait. The basement adds a corridor, material storage and a workshop, bringing the game to 50 stars across 12 rooms. Find six material kits and build a hideout, ball, mat, ramp, scratching board and tunnel. Meet Iskierka in the workshop alongside Bursztynek and the four garden visitors. Approach a cat to reveal its Kicipedia entry.
+At eight stars the stairs open to the ground floor. At 16 stars the hall opens to the garden. At 32 stars the basement stairs open. The house and garden offer 35 stars, so three activities can wait. The basement adds a corridor, material storage and a workshop. Find six material kits and build a hideout, ball, mat, ramp, scratching board and tunnel. Meet Iskierka in the workshop alongside Bursztynek and the four garden visitors. Approach a cat to reveal its Kicipedia entry.
+
+At 40 stars, the garden gate opens into the orchard and meadow. The forest opens from the meadow at 64 stars. Follow the trail to a clearing, a stream with a bridge and a grove. Meet four fictional woodland animals and solve nature riddles. The adventure offers 100 independence stars across 18 locations.
 
 **Poćwicz** opens **Kocie zeszyty** from the welcome screen or the pause menu. Draw 30 patterns, all ten digits and eight introductory capitals on a large board. Play bundled maths, matching and ordering exercises or replay a completed adventure task. Practice keeps the current room and earns no stars. The adult menu offers an on-device practice summary with a JSON export.
 
@@ -78,6 +80,7 @@ The browser suite serves the production build. On Linux, use `npx playwright ins
 - [Stage 09](docs/stages/09-basement-workshop.md)
 - [Stage 09.1](docs/stages/09-1-clarity-audio-hotfix.md)
 - [Stage 10](docs/stages/10-education-practice.md)
+- [Stage 11](docs/stages/11-forest.md)
 - [Codex task prompt](docs/CODEX.md)
 
 The game uses Polish text. Code and technical documentation are in English. Names other than Kicimondo and Kicipedia are provisional. No open-source license has been selected.

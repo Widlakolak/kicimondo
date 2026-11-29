@@ -1,6 +1,6 @@
 # Content model
 
-Stage 09 bundles world content version 5 and twelve editable Tiled maps. The downloadable math contract retains educational compatibility version 4.
+Stage 11 bundles world content version 6 and 18 editable Tiled maps. The downloadable math contract retains educational compatibility version 4.
 
 Keep stable ASCII IDs separate from Polish and English display strings. Use UTF-8 and locale keys. Runtime content lives in `frontend/src/content/`, with editable sources in `frontend/src/game/maps/` and Polish strings in `frontend/src/i18n/`. The build validates and packages these files. Do not keep hand-edited duplicate exports.
 
@@ -87,3 +87,7 @@ Run `npm run contracts:generate` in `frontend` after an approved change to the d
 ## Asset provenance
 
 Every externally sourced or generated asset needs a provenance entry. Do not include unverified images, commercial game assets, scraped media or fonts without a compatible license. Use original geometric placeholder art where necessary; label it as such. Record attribution requirements and keep required notices with distributed builds.
+
+## Orchard and forest
+
+The six Tiled maps define stable interaction anchors, scenery, collision rectangles and spawn points. Every outdoor quest has an illustrated challenge and an organized-object effect. The four fictional animal riddles use the same quest flow and become short conversations after completion. The [Stage 11 roster](stages/11-forest.md#quest-roster) lists all 50 new quest IDs and scenery changes. Twelve wide single-stroke paths use the same learning and strict tracing modes as the notebook. All new math exercises ship in the client bundle.

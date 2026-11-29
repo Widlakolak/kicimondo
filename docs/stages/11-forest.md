@@ -101,3 +101,39 @@ Task and challenge IDs are shared. Each one-star reward ID adds the suffix `-fir
 - Test save upgrade from Stage 10 with completed tasks, built items, all cats, history and active cached v4 pack. Verify reset, stale writes, cancellation, pause, viewport changes, offline update, native lifecycle and compatibility. Preserve previous tests. Include 640x360, 844x390, 960x600, 1920x1200 and desktop, hidden controls, normal/fullscreen, portrait pause and resume. Inspect actual screenshots of six maps, landmarks, gate states, new nature challenges, tracing and practice. Check rendering/pathfinding cost on representative runs, report measured environment and limits, not invented tablet FPS.
 - Run lint, typecheck, unit, contracts check, production build, Playwright, backend tests, production smoke and Android APK verification. Android versionName 0.11.0, versionCode 12 or next monotonic value; retain app ID, native origin, API24 and Chromium80 target. Keep assets offline and lightweight. Update README, ROADMAP, GAME_DESIGN, CONTENT, EDUCATION, ARCHITECTURE, TESTING, DEPLOYMENT, ASSET_LICENSES and stage notes where relevant; preserve README Future ideas section as explicitly unimplemented. Polish UI/report, concise English code/docs. Report exact quest/map roster, gate proof, save/pack compatibility, test outcomes, visual/APK artifacts, known limitations and manual owner checklist.
 - Out of scope: companions, unfriendly encounters, special moves, combat, village, academy, extra progression economy, accounts, remote saves/stats, ads, analytics, new paid services, public signed APK and infrastructure changes. Do not merge, publish images, deploy or start Stage 12. Stop for owner review.
+
+## Implementation notes
+
+### Map layouts and progression
+
+| Location | Tiles | Logical pixels | Layout |
+| --- | --- | --- | --- |
+| Orchard | 30 × 20 | 480 × 320 | West return to the garden, apple and pear rows, eastern exit to the meadow |
+| Meadow | 29 × 19 | 464 × 304 | West approach, flower beds and butterflies, forest gate in the northeast |
+| Forest trail | 26 × 21 | 416 × 336 | Lower approach, winding path with the squirrel and hedgehog, clearing exit in the northeast |
+| Clearing | 28 × 20 | 448 × 320 | Picnic rug in the center, owl in the north, grove and stream paths on the east |
+| Stream | 28 × 19 | 448 × 304 | Two banks and one fixed wooden bridge, with tasks on both sides |
+| Grove | 27 × 19 | 432 × 304 | An old oak in the center, leaf and seed stations around it, returning path to the clearing |
+
+A fixed-point traversal starts in the bedroom. In each reachable set it counts only obtainable quests, including the six recipe dependencies. Removing the branch into each gated area proves 35 stars before the basement, 50 before the orchard and 70 before the forest. The outdoor branches stay reachable with six meadow tasks still open at 64 stars. The resolved graph contains 18 locations and 100 one-star rewards. The map tests route from each outdoor spawn to every interaction anchor and verify the single passable crossing of the stream.
+
+Kropka compares ears, Rudka compares tails, Gucio compares body coverings and Świetlik compares shapes with their silhouettes. The four optional meetings use the normal picture-matching challenge. After completion the same character offers a short thank-you. The twelve new trace activities use the 2.4:1 board, both modes, visible start and finish cues and numbered actions. The notebook derives replay availability from saved quest IDs.
+
+World content 6 retains save schema 3 and educational compatibility 4. The decoder checks both ends of checkpoint transitions against the source content version, validates prerequisite reachability and preserves eligible older checkpoints. The IndexedDB tests exercise all old rewards and cat discoveries, a prior practice revision, a failed write, snapshot recovery, reset and stale-tab rejection. The browser test keeps an active cached v4 variant for a completed Stage 10 task while offline.
+
+### Verification
+
+- With Node 24.13.1 and npm 11.11.0, `npm ci --engine-strict`, `npm run lint`, `npm run typecheck`, `npm test` (164 passed), `npm run contracts:check` and `npm run build` passed. The production worker precaches 12 files, including both game chunks. The baseline passed 158 unit tests and 42 browser tests.
+- `./gradlew --no-daemon --max-workers=2 test bootJar --rerun-tasks` passed all nine backend tests, including five on Testcontainers PostgreSQL. Production Linux AMD64 images built locally. The Compose smoke scenario passed frontend-only and full startup, pack integrity, database recreation, retained hashed assets, the PWA update, backup/restore and rollback. The daemon validated configured memory values and lacked cgroup limit enforcement.
+- The Android debug build uses versionName 0.11.0, versionCode 12, minimum API 24, target API 36 and the existing app ID with the native HTTPS localhost origin. The APK verification script checks the signed universal package and bundled assets. The API 26 emulator requires KVM on this host. Native runtime, physical MediaPad T5 performance, same-key upgrade and owner gameplay acceptance remain pending.
+- Desktop Linux headless Chromium 80.0.3987.0 reloaded the stream offline and followed three touch routes, including the bridge. It also played a Stage 10 notebook trace offline. There were no page errors during these checks.
+- The rendering sample used headless Chromium 158.0.8127.0 on an AMD EPYC 9V74 cloud host, in a 844 × 390 CSS viewport at device pixel ratio 2. In three 1.7-second samples during touch movement the stream used a 359 × 246 logical canvas. Rendering callbacks were 52.5–60.0 per second at normal speed and 46.6–55.9 with 4× CPU throttling. The first movement appeared within 83–167 ms under throttling, including browser input dispatch. This is a desktop browser observation.
+
+### Owner acceptance
+
+1. Keep the existing profile and verify the last room, rewards, crafted objects, Kicipedia and notebook history after updating on the same browser origin or with a matching Android signing certificate.
+2. In a separate test profile, check the garden gate at 39/40 stars and the meadow gate at 63/64 stars. Leave six meadow tasks unfinished and enter the forest. Return for them later.
+3. Follow the forest trail in both directions. From the clearing, visit and return from both the stream and grove. Tap the bridge floor and check that tapping water outside the bridge prevents crossing.
+4. Try the four animal riddles with a child who wants to play. Review instructions and pictures for clarity, use the hint, and return to the character after completion.
+5. Trace a wave and a loop in Nauka and try Wyzwanie if desired. Replay a completed task in Kocie zeszyty and verify that the result leaves the star total unchanged.
+6. Test the Android APK in airplane mode before first launch on a compatible tablet. Use landscape in both directions, try Back from a riddle, resume the app, and reopen it at the saved checkpoint. Keep a separate test install when the debugging certificate differs.

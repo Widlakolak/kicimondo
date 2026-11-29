@@ -17,7 +17,7 @@ Stage 04 and Stage 05 are merged with green CI. Stage 05 owner gameplay review a
 | 09 | [Basement and cat workshop](stages/09-basement-workshop.md) | Merged in PR #10. 50 PS, basement at 32 PS, three new rooms, six recipes and Iskierka. Owner gameplay and physical device checks pending. |
 | 09.1 | [Clarity, calm music and basement hotfix](stages/09-1-clarity-audio-hotfix.md) | Merged in PR #11 with green CI. Paw markers, crisp canvas scaling, optional music and resize-safe routes. Tablet acceptance pending. |
 | 10 | [Kocie zeszyty: handwriting and reusable practice](stages/10-education-practice.md) | 30 patterns, 10 digits, 8 introductory letters, large board, forgiving/strict modes, repeatable exercises without stars, local skill summary and export. Merged in PR #12 with green PR CI. Physical device and owner checks remain pending. |
-| 11 | [Forest exploration](stages/11-forest.md) | 100 total PS across 18 maps, orchard at 40 PS, forest at 64 PS with 70 accessible beforehand, nature riddles and tracing |
+| 11 | [Forest exploration](stages/11-forest.md) | 100 PS across 18 maps, orchard at 40 PS, forest at 64 PS, 12 outdoor traces and four fictional animal riddles. Owner and physical-device checks pending. |
 | 12 | Android release readiness | Device matrix, accessibility, privacy, licenses, signed AAB, Play policy and closed testing |
 | 13+ | Village, academy, further world | 128/256+ PS, cat pupils, optional building freedom, later sync if justified |
 

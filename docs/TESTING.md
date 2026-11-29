@@ -28,10 +28,12 @@ Review the running build at 640 × 360 and 844 × 390 on phones, 960 × 600 and 
 
 Use the stage-specific checklist. Label owner acceptance separately from code completion and CI results.
 
-`e2e/workshop.spec.ts` plays all 50 quests offline from a fresh profile. It checks the 31/32-star boundary, return paths, kit guidance, touch traces, scenery and trust after reload, and movement with fullscreen controls hidden. The pack integration suite tests a version 4 gameplay save with an active version 4 educational pack while offline. The backend integration and production Compose suites still check the same published pack and byte checksum.
+`e2e/workshop.spec.ts` plays the original 50 quests and continues to all 100 offline from a fresh profile. It checks the 31/32-star boundary, return paths, kit guidance, touch traces, scenery and trust after reload, and movement with fullscreen controls hidden. The pack integration suite tests version 4 and 5 gameplay saves with an active version 4 educational pack while offline. The backend integration and production Compose suites still check the same published pack and byte checksum.
 
 Set `KICIMONDO_VISUAL_REVIEW=1` when running Playwright to save screenshots in `frontend/test-results`. Frontend CI uploads `stage-08-1-visual-review` and `stage-09-visual-review`. A failing run retains the report and traces in `playwright-failure`.
 
 `e2e/clarity.spec.ts` delays the canvas resize notification after a real touch to exercise the felt-basket race. It also checks physical pixel alignment, task marker pixels before and after completion, reduced motion, and offline audio. The Android bridge test exercises audio suspension alongside the existing Back and canvas checks. Frontend CI collects screenshots under `stage-09-1-visual-review`.
 
 `e2e/practice.spec.ts` uses Chromium touch input to trace the new digits, letters and a pattern at each level. It checks interruption, replay against the entire saved adventure, a fullscreen landscape matrix and local export. Frontend CI collects screenshots under `stage-10-visual-review`.
+
+Stage 11 checks the orchard and forest threshold boundaries, the static bridge crossing, all twelve new touch traces and real return navigation. `e2e/forest.spec.ts` replays an outdoor task from the notebook at 640 × 360 and checks that the game returns to the same canvas and unchanged quest ledger. Frontend CI collects the outdoor captures in `stage-11-visual-review`.
