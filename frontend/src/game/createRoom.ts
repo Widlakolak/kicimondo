@@ -274,18 +274,22 @@ export function createRoom(
       const goal = world.goal ?? world.exit
       const isQuest = !!world.goal || !world.exit
       const goals = goal ? [goal] : world.quests
+      const inset = isQuest ? 0 : 7
       let nearest: Point | null = null
       let distance = Infinity
       for (const { id, box } of targets) {
         if (!goals.includes(id)) continue
         const { x, y } = taskMarkerPosition(box)
-        if (x >= scrollX + 7 && x <= scrollX + view.width - 7 &&
-            y >= scrollY + 7 && y <= scrollY + view.height - 7) continue
+        // A visible paw is already a cue, even if the camera clips its edge.
+        if (x >= scrollX + inset && x < scrollX + view.width - inset &&
+            y >= scrollY + inset && y < scrollY + view.height - inset) continue
         const next = Math.hypot(x - this.position.x, y - this.position.y)
         if (next < distance) { distance = next; nearest = { x, y } }
       }
-      const x = nearest ? Math.round(Math.max(12, Math.min(view.width - 12, nearest.x - scrollX))) : 0
-      const y = nearest ? Math.round(Math.max(12, Math.min(view.height - 12, nearest.y - scrollY))) : 0
+      // Leave room for the clipped world badge and the arrow beside the screen cue.
+      const margin = isQuest ? 18 : 12
+      const x = nearest ? Math.round(Math.max(margin, Math.min(view.width - margin, nearest.x - scrollX))) : 0
+      const y = nearest ? Math.round(Math.max(margin, Math.min(view.height - margin, nearest.y - scrollY))) : 0
       const dx = nearest ? Math.sign(nearest.x - scrollX - x) : 0
       const dy = nearest ? Math.sign(nearest.y - scrollY - y) : 0
       const key = nearest ? `${x}:${y}:${dx}:${dy}:${isQuest}` : ''

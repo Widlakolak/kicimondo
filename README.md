@@ -4,7 +4,7 @@ Kicimondo is a 2D adventure game for children in the first years of primary scho
 
 ## Status
 
-Play in landscape with a camera that follows your character. Tap the floor to walk, and tap a nearby marked object to try its activity. Fullscreen has optional on-screen arrows. The short introduction shows new players where to start.
+Play in landscape with a camera that follows your character. Tap the floor to walk. Cat paws and bright corners mark unfinished activities. Tap a nearby marked object to try it. Fullscreen has optional on-screen arrows. The short introduction shows new players where to start. The pause menu has an optional music toggle. Music starts off and plays from a bundled loop after interaction.
 
 Meet Bursztynek, the resident cat. Reveal a path to put away the clothes, count drops for the water bowl and match words to pictures to prepare the cat bed. Bursztynek roams, uses restored spots and shows when he is ready for petting. The first independence star opens the upstairs landing.
 
@@ -16,7 +16,7 @@ The production web build is installable on supported browsers and plays offline 
 
 The optional Java content service publishes compatible math variants. With an API configured, an adult can download a pack from the main menu and use it offline after restart. The bundled game and its save work with no configured backend. See the [local content service guide](docs/DEPLOYMENT.md#local-content-service).
 
-The owner confirmed that Stage 08.1 is running on QNAP over HTTPS. Owner gameplay, NAS content import and backup/restore checks are pending. Stage 09 is prepared for review. See the [QNAP deployment guide](docs/DEPLOYMENT.md#qnap-family-web-release).
+The owner confirmed that Stage 08.1 is running on QNAP over HTTPS. Owner gameplay, NAS content import and backup/restore checks are pending. Stage 09 is merged. Stage 09.1 improves clarity, adds optional music and preserves walking during landscape resizes. See the [QNAP deployment guide](docs/DEPLOYMENT.md#qnap-family-web-release).
 
 ## Getting started
 
@@ -70,6 +70,7 @@ The browser suite serves the production build. On Linux, use `npx playwright ins
 - [Stage 08](docs/stages/08-qnap-family-release.md)
 - [Stage 08.1](docs/stages/08-1-kids-ux.md)
 - [Stage 09](docs/stages/09-basement-workshop.md)
+- [Stage 09.1](docs/stages/09-1-clarity-audio-hotfix.md)
 - [Codex task prompt](docs/CODEX.md)
 
 The game uses Polish text. Code and technical documentation are in English. Names other than Kicimondo and Kicipedia are provisional. No open-source license has been selected.
