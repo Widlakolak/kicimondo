@@ -1,4 +1,5 @@
 import { outdoorAnimals } from './content/outdoorChallenges'
+import { isOutdoor } from './content/outdoorRoutes'
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react'
 import type { Guidance } from './App'
 import type { SaveReceipt } from './storage/saveRepository'
@@ -494,7 +495,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
         <button type="button" className="secondary" onClick={onMenu}>{pl.pause.menu}</button>
       </div>}
       <dialog
-        className={open?.type === 'practice' ? 'trace-dialog practice-dialog' : open?.type === 'kicipedia' ? 'quest-dialog collection-dialog' : tracing ? 'quest-dialog trace-dialog' : open?.type === 'quest' ? 'quest-dialog' : undefined}
+        className={open?.type === 'practice' ? 'trace-dialog practice-dialog' : open?.type === 'kicipedia' ? 'quest-dialog collection-dialog' : tracing ? 'quest-dialog trace-dialog' : open?.type === 'quest' ? (isOutdoor(location) ? 'quest-dialog outdoor-quest' : 'quest-dialog') : undefined}
         ref={dialog}
         aria-labelledby="interaction-title"
         aria-describedby="interaction-body"
@@ -516,10 +517,10 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
         {open?.type === 'quest' && <>
           <div className={tracing ? 'trace-heading' : undefined}>
             <h2 id="interaction-title">{pl.challenges[challenges[open.quest.challenge].text].title}</h2>
-            {animal && <p className="animal-dialogue"><Picture id={outdoorAnimals[animal]} /> {pl.animals[animal].greeting}</p>}
             {guidance === 'task' && <p className="tutorial-task"><PawIcon /> {pl.play.task}</p>}
           </div>
           <Challenge definition={open.definition} busy={busy} suspended={portrait || !nativeActive}
+            speaker={animal ? { portrait: outdoorAnimals[animal], question: pl.animals[animal].greeting } : undefined}
             onExit={tracing ? closeOverlay : undefined} onComplete={() => {
             void complete(open.quest)
           }} />

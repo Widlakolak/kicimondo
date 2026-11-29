@@ -208,3 +208,30 @@
   width: 2rem;
   height: 2rem;
 }
+
+.gameplay .outdoor-quest[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.gameplay .outdoor-quest .challenge {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 .25rem;
+  margin: 0;
+}
+
+.gameplay .outdoor-quest .matching { margin: .375rem 0; }
+.gameplay .outdoor-quest .challenge-actions { margin: .25rem 0; }
+.gameplay .outdoor-quest .challenge-feedback:empty { display: none; }
+.gameplay .outdoor-quest .dialog-footer {
+  align-self: flex-start;
+  flex: none;
+  position: static;
+  margin-top: .25rem;
+}
+
+@media (orientation: landscape) and (max-height: 440px) {
+  .gameplay .outdoor-quest .picture-choice { padding: .3rem .65rem; min-height: 48px; }
+  .gameplay .outdoor-quest .picture-choice svg { width: 2.25rem; height: 2.25rem; }
+}

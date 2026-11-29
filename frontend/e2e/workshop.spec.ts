@@ -63,6 +63,8 @@ async function walk(page: Page, room: LocationId, target: Point, interaction?: s
   const map = maps[room]
   const furniture = map.furniture.find(({ id }) => id === interaction)
   const solids = solidsFor(map)
+  // Decorative floor objects like rugs and the bridge accept floor taps.
+  const interactables = map.furniture.filter(({ id }) => map.anchors.some((anchor) => anchor.id === id))
   for (let attempt = 0; attempt < 12; attempt++) {
     const { position, resident } = await stage(page).evaluate(({ dataset }) => ({
       position: { x: Number(dataset.x), y: Number(dataset.y) },
@@ -86,7 +88,7 @@ async function walk(page: Page, room: LocationId, target: Point, interaction?: s
         const point = { x: previous.x + (x - previous.x) * step / steps, y: previous.y + (y - previous.y) * step / steps }
         if (!canStand(point, solids) ||
           (Math.abs(point.x - resident.x) < 14 && point.y >= resident.y - 18 && point.y <= resident.y + 6) ||
-          map.furniture.some(({ box }) =>
+          interactables.some(({ box }) =>
           point.x >= box.x - 1 && point.x <= box.x + box.width + 1 &&
           point.y >= box.y - 1 && point.y <= box.y + box.height + 1)) continue
         floor.push(point)
@@ -97,7 +99,7 @@ async function walk(page: Page, room: LocationId, target: Point, interaction?: s
     if (interaction && Math.hypot(position.x - target.x, position.y - target.y) <=
         map.anchors.find(({ id }) => id === interaction)!.radius - 3 &&
         !candidates.length) return
-    expect(await tapVisible(page, [...candidates, ...floor.reverse()]), `Visible floor in ${room}`).toBe(true)
+    expect(await tapVisible(page, [...candidates, ...floor.reverse()]), `Visible floor toward ${interaction ?? JSON.stringify(target)} in ${room}`).toBe(true)
     await expect.poll(() => stage(page).evaluate(({ dataset }, start) =>
       dataset.destination === 'walking' || Math.hypot(Number(dataset.x) - start.x, Number(dataset.y) - start.y) > 2,
     position), { message: `Move toward ${interaction ?? 'the tapped floor'} in ${room}` }).toBe(true)
@@ -201,13 +203,24 @@ test('earns 50 stars through the workshop and explores all 100 stars offline thr
   }
   async function finish(quest: Quest) {
     await travel(quest.location)
+    if (quest.id === 'clearing-owl-riddle') await page.setViewportSize(compact)
     await inspect(page, room, quest.interaction)
     if (Object.hasOwn(outdoorAnimals, quest.id)) {
       const words = pl.animals[quest.id as keyof typeof pl.animals]
-      await expect(page.getByRole('dialog')).toContainText(words.greeting)
+      const dialog = page.getByRole('dialog')
+      await expect(dialog).toContainText(words.greeting)
+      const hint = dialog.getByRole('button', { name: pl.trace.hint, exact: true })
+      const cancel = dialog.getByRole('button', { name: pl.cancel, exact: true })
+      await expect(hint).toBeInViewport({ ratio: 1 })
+      await expect(cancel).toBeInViewport({ ratio: 1 })
+      const [hintBox, cancelBox] = await Promise.all([hint.boundingBox(), cancel.boundingBox()])
+      expect(hintBox!.y + hintBox!.height).toBeLessThanOrEqual(cancelBox!.y)
+      expect(hintBox!.height).toBeGreaterThanOrEqual(48)
+      expect(cancelBox!.height).toBeGreaterThanOrEqual(48)
       await capture(page, info, 'forest-' + quest.id)
     }
     if (quest.id === 'orchard-watering-curve') {
+      await expect(page.getByRole('img', { name: pl.trace.board })).toBeVisible()
       await capture(page, info, 'forest-wide-trace')
     }
     if (room === 'workshop') {
@@ -229,6 +242,7 @@ test('earns 50 stars through the workshop and explores all 100 stars offline thr
     if (points === 40) await expect(reward(page)).toContainText(pl.play.unlocked.orchard)
     if (points === 64) await expect(reward(page)).toContainText(pl.play.unlocked['forest-trail'])
     await close(page)
+    if (quest.id === 'clearing-owl-riddle') await page.setViewportSize({ width: 844, height: 390 })
     if (points === 39) {
       await travel('garden')
       await inspect(page, 'garden', 'orchard-gate')
