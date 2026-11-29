@@ -218,24 +218,28 @@ test('fits a large board and accessible tools through the landscape matrix in th
   await page.goto('/')
   await enterRoom(page)
   const canvas = await stage(page).locator('canvas').elementHandle()
-  await button(page, pl.play.fullscreen).click()
-  await expect(button(page, pl.play.exitFullscreen)).toBeVisible()
-  await button(page, pl.play.hideControls).tap()
-  for (const mode of ['fullscreen', 'normal']) {
+  const windowSession = await page.context().newCDPSession(page)
+  const expectNormalWindow = () => expect.poll(async () => {
+    const { bounds } = await windowSession.send('Browser.getWindowForTarget')
+    return bounds.windowState ?? 'normal'
+  }).toBe('normal')
+
+  async function openPattern() {
     await button(page, pl.pause.title).click()
     await openLibrary(page)
     await button(page, pl.practice.categories.patterns).tap()
     await chooseWriting(page, handwriting[0])
-    for (const font of ['system', 'wide']) {
-      const style = font === 'wide' ? await page.addStyleTag({ content: wideTraceFont }) : null
-      for (const [width, height] of landscapes) {
-        await page.setViewportSize({ width, height })
-        await expectTracingLayout(page, width, height, true)
-        if (width === 640 && font === 'wide') await capture(page, info, mode + '-wide-640')
-      }
-      if (style) await style.evaluate((node) => node.parentNode?.removeChild(node))
-    }
-    if (mode === 'fullscreen') await capture(page, info, 'full-screen-board')
+  }
+
+  async function checkFonts(width: number, height: number, mode: 'normal' | 'fullscreen') {
+    await expectTracingLayout(page, width, height, true)
+    const style = await page.addStyleTag({ content: wideTraceFont })
+    await expectTracingLayout(page, width, height, true)
+    if (width === 640) await capture(page, info, mode + '-wide-640')
+    await style.evaluate((node) => node.parentNode?.removeChild(node))
+  }
+
+  async function resumeRoom() {
     await page.keyboard.press('Escape')
     await expect(page.getByRole('heading', { name: pl.practice.categories.patterns })).toBeVisible()
     await page.keyboard.press('Escape')
@@ -244,12 +248,35 @@ test('fits a large board and accessible tools through the landscape matrix in th
     await expect(page.getByRole('dialog', { name: pl.pause.title, exact: true })).toBeVisible()
     expect(await canvas!.evaluate((node) => node === document.querySelector('.stage canvas'))).toBe(true)
     await button(page, pl.pause.resume).tap()
-    if (mode === 'fullscreen') {
-      await expect(button(page, pl.play.showControls)).toBeVisible()
-      await button(page, pl.play.exitFullscreen).tap()
-      await expect(button(page, pl.play.fullscreen)).toBeVisible()
-    }
   }
+
+  await openPattern()
+  for (const [width, height] of landscapes) {
+    await page.setViewportSize({ width, height })
+    await checkFonts(width, height, 'normal')
+  }
+  await resumeRoom()
+
+  for (const [width, height] of landscapes) {
+    // Chromium rejects Browser.setWindowBounds while the browser window is fullscreen.
+    await expectNormalWindow()
+    await page.setViewportSize({ width, height })
+    await button(page, pl.play.fullscreen).click()
+    await expect.poll(() => page.evaluate(() => document.fullscreenElement?.matches('.room'))).toBe(true)
+    const hide = button(page, pl.play.hideControls)
+    if (await hide.isVisible()) await hide.tap()
+    await expect(button(page, pl.play.showControls)).toBeVisible()
+    await openPattern()
+    await checkFonts(width, height, 'fullscreen')
+    if (width === 1920 && height === 1080) await capture(page, info, 'full-screen-board')
+    await resumeRoom()
+    await expect(button(page, pl.play.showControls)).toBeVisible()
+    await button(page, pl.play.exitFullscreen).tap()
+    await expect(button(page, pl.play.fullscreen)).toBeVisible()
+    await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true)
+  }
+  await expectNormalWindow()
+  await windowSession.detach()
 })
 
 test('keeps the compact drawing surface steady through Polish hints and feedback', async ({ page }, info) => {
