@@ -20,6 +20,10 @@ The optional Java content service publishes compatible math variants. With an AP
 
 The owner confirmed that Stage 08.1 is running on QNAP over HTTPS. Owner gameplay, NAS content import and backup/restore checks are pending. Stage 09 is merged. Stage 09.1 improves clarity, adds optional music and preserves walking during landscape resizes. See the [QNAP deployment guide](docs/DEPLOYMENT.md#qnap-family-web-release).
 
+## Future ideas
+
+I would like to let players take a favourite cat on adventures beyond the house. The cat could help solve riddles from animals they meet in the forest. Some fictional creatures might be unfriendly, and special moves learned through tracing patterns could help the cat drive them away without hurting them. The companion selection, abilities and encounter rules still need design. None of this is implemented yet.
+
 ## Getting started
 
 Use Node.js 24.13.1 or a later 24.x release, with npm 11.11.0 or a later 11.x release. CI uses Node.js 24.13.1 (see `.nvmrc`) and npm 11.11.0 with the committed lockfile.
