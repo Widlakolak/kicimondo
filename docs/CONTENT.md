@@ -1,6 +1,6 @@
 # Content model
 
-Stage 11 bundles world content version 6 and 18 editable Tiled maps. The downloadable math contract retains educational compatibility version 4.
+Stage 12 retains world content version 6, 18 editable Tiled maps and educational compatibility version 4. The six-cat catalog adds four fixed indoor homes for invited garden cats. Historical habitat tags and preferences still use their original garden definitions. [Home placements](stages/12-cat-companions.md#home-placements)
 
 Keep stable ASCII IDs separate from Polish and English display strings. Use UTF-8 and locale keys. Runtime content lives in `frontend/src/content/`, with editable sources in `frontend/src/game/maps/` and Polish strings in `frontend/src/i18n/`. The build validates and packages these files. Do not keep hand-edited duplicate exports.
 

@@ -52,7 +52,6 @@ export const gardenPl = {
     intro: 'Podejdź do kota podczas gry, żeby poznać go bliżej.',
     activities: { drinking: 'picie wody', resting: 'odpoczynek', playing: 'zabawa' },
     favouriteActivities: (activities: string) => `Ulubione zajęcia: ${activities}.`,
-    hint: (habitat: string) => `Wskazówka: ${habitat}.`,
     favourite: (places: string) => `Ulubione miejsca: ${places}.`,
     trust: (points: number) => `Zaufanie: ${points}`,
     profiles: {

@@ -4,8 +4,9 @@ import { useEffect, useEffectEvent, useRef, useState, type RefObject } from 'rea
 import type { Guidance } from './App'
 import type { SaveReceipt } from './storage/saveRepository'
 import { PracticeArea, type PracticeAccess } from './practice/PracticeArea'
-import { Kicipedia } from './Kicipedia'
-import type { CatId } from './content/catCatalog'
+import { CatPortrait, Kicipedia } from './Kicipedia'
+import { isVisitor, type CatId, type VisitorId } from './content/catCatalog'
+import { assignedHome, canInvite, catAssignment, type CompanionCommand } from './core/companions'
 import { kitStatus, recipeFor } from './content/crafting'
 import { Picture } from './challenges/Picture'
 import { Challenge } from './challenges/Challenge'
@@ -85,6 +86,7 @@ type Overlay =
   | { type: 'pause' }
   | { type: 'practice'; fromPause: boolean; quest?: string }
   | { type: 'kicipedia'; selected: CatId | null; fromPause: boolean }
+  | { type: 'invite'; cat: VisitorId }
   | { type: 'success'; quest: Quest; durable: boolean; unlocked: string[] }
 
 type AnimalId = keyof typeof outdoorAnimals
@@ -116,6 +118,9 @@ function worldState(save: Save, materialGoal: string | null): WorldState {
   return {
     hidden,
     discovered: save.discovered,
+    companions: save.companions,
+    invitable: location === 'garden' ? cats.map(({ id }) => id).filter((id): id is VisitorId =>
+      isVisitor(id) && !save.companions.invited.includes(id) && canInvite(id, save)) : [],
     restored: save.restored.filter((effect) => effect.location === location).map(({ object }) => object),
     openDoors: edges.filter((edge) => meetsGate(pointsOf(save), edge.minimumPoints)).map(({ interaction }) => interaction),
     quests: tasks, waiting, goal, exit,
@@ -152,8 +157,9 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
   const { location, spawn } = checkpoint
   const text = pl.locations[location]
   const points = pointsOf(save)
-  const resident = cats.find((cat) => cat.location === location && !cat.requires)
+  const resident = cats.find((cat) => assignedHome(cat) === location && catAssignment(cat, save.companions) === 'home')
   const catName = resident ? pl.cat.names[resident.id] : null
+  const companion = cats.find(({ id }) => save.companions.active === id)
   const root = useRef<HTMLElement>(null)
   const [expanded, setExpanded] = useState(false)
   const [fullscreen, setFullscreen] = useState(false)
@@ -170,6 +176,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
   const [materialGoal, setMaterialGoal] = useState<string | null>(null)
   const practiceBack = useRef<(() => void) | null>(null)
   const [open, setOpen] = useState<Overlay | null>(null)
+  const [companionError, setCompanionError] = useState(false)
 
   const syncVisibility = useEffectEvent(() => {
     const backgrounded = document.hidden || !nativeActive
@@ -185,6 +192,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
     const fromPause = open?.type === 'pause'
     if (!fromPause && focus) previousFocus.current = focus
     input.setPaused(true)
+    setCompanionError(false)
     setOpen({ type: 'kicipedia', selected: null, fromPause })
   }
 
@@ -193,6 +201,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
     if (busy || !overlay?.open) return
     if (open?.type === 'kicipedia') {
       if (open.selected) {
+        setCompanionError(false)
         setOpen({ ...open, selected: null })
         return
       }
@@ -276,7 +285,13 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
 
   const initialWorld = useEffectEvent(() => worldState(save, materialGoal))
   const onInteraction = useEffectEvent(async (id: InteractionId) => {
-    if (cats.some((cat) => cat.location === location && cat.id === id)) {
+    if (isVisitor(id) && engine.current?.canInviteNearby(id)) {
+      previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      setCompanionError(false)
+      setOpen({ type: 'invite', cat: id })
+      return
+    }
+    if (cats.some((cat) => cat.id === id)) {
       if (!save.trust.some((event) => event.cat === id && event.id === 'first-pet')) {
         await commit({ type: 'pet', cat: id })
       }
@@ -374,6 +389,18 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
     if (open) modalHeading.current?.focus()
   }, [open])
 
+  async function manageCompanion(command: CompanionCommand) {
+    if (busy) return
+    if (command.type === 'invite' && !engine.current?.canInviteNearby(command.cat)) {
+      setCompanionError(true)
+      return
+    }
+    setCompanionError(false)
+    const receipt = await commit(command)
+    if (!receipt?.durable || !receipt.applied) setCompanionError(true)
+    else if (command.type === 'invite') setOpen({ type: 'kicipedia', selected: command.cat, fromPause: false })
+  }
+
   async function complete(quest: Quest) {
     if (busy) return
     const result = await commit({ type: 'complete', quest: quest.id })
@@ -395,7 +422,8 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
   const interaction = active ? interactionText(active) : null
   const unlocked = active && world.openDoors.includes(active)
   const nearbyCat = target.cue ? cats.find(({ id }) => id === target.id) : null
-  const catPrompt = target.cue && nearbyCat ? pl.cat[target.cue](pl.cat.names[nearbyCat.id], nearbyCat.female) : null
+  const catPrompt = target.cue && nearbyCat ? (target.cue === 'invite' ? pl.companions.invitePrompt(pl.cat.names[nearbyCat.id]) :
+    pl.cat[target.cue](pl.cat.names[nearbyCat.id], nearbyCat.female)) : null
   const lockedEdge = active && !unlocked
     ? transitions.find((edge) => edge.location === location && edge.interaction === active && edge.kind)
     : null
@@ -419,6 +447,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
     source: quests.find(({ id }) => id === open.recipe.source)!,
   } : null
   const conversation = open?.type === 'dialogue' && dialogueBody(open.dialogue)
+  const invitedCat = open?.type === 'invite' ? cats.find(({ id }) => id === open.cat) : null
   const fullscreenLabel = expanded ? (fullscreen ? pl.play.exitFullscreen : pl.play.collapse) :
     document.fullscreenEnabled ? pl.play.fullscreen : pl.play.expand
   const tracing = open?.type === 'quest' && open.definition.type === 'TRACE_PATH'
@@ -471,6 +500,9 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
               onActivate={() => { input.clear(); setControls(!controls) }}><HudIcon name="controls" /></GameButton>}
           </div>
           <p className="task-count">{pl.play.tasks} <b>{world.quests.length}</b></p>
+          {companion && <div className="companion-status" title={pl.companions.together(pl.cat.names[companion.id])}>
+            <CatPortrait cat={companion} known /><span>{pl.companions.together(pl.cat.names[companion.id])}</span>
+          </div>}
         </header>
         <div className="room-status">
           {resident && catName && <p className="cat-trust">{pl.cat.trust(catName, trustOf(save, resident.id))}</p>}
@@ -490,7 +522,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
               <DirectionButton key={direction} direction={direction} input={input} />
             ))}
           </div>
-          <button type="button" className="primary interact" disabled={(!active && target.cue !== 'ready') || busy}
+          <button type="button" className="primary interact" disabled={(!active && target.cue !== 'ready' && target.cue !== 'invite') || busy}
             onClick={() => input.requestInteraction()}>{pl.interact}</button>
         </div>}
       </aside>
@@ -562,7 +594,17 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
         </>}
         {open?.type === 'kicipedia' && <>
           <h2 id="interaction-title" ref={modalHeading} tabIndex={-1}>{pl.kicipedia.title}</h2>
-          <Kicipedia save={save} selected={open.selected} select={(id) => setOpen({ ...open, selected: id })} />
+          <Kicipedia save={save} selected={open.selected} select={(id) => { setCompanionError(false); setOpen({ ...open, selected: id }) }}
+            busy={busy} error={companionError} manage={(command) => { void manageCompanion(command) }} />
+        </>}
+        {open?.type === 'invite' && invitedCat && <>
+          <h2 id="interaction-title" ref={modalHeading} tabIndex={-1}>{pl.companions.invite}</h2>
+          <div id="interaction-body" className="cat-profile-heading">
+            <CatPortrait cat={invitedCat} known />
+            <div><p>{pl.companions.inviteQuestion(pl.cat.names[open.cat])}</p>
+              <p>{pl.companions.home(pl.locations[assignedHome(invitedCat)].title)}</p></div>
+          </div>
+          {companionError && <p role="status">{pl.companions.failed}</p>}
         </>}
         {open?.type === 'dialogue' && conversation && <>
           <h2 id="interaction-title">{pl.dialogue[open.dialogue.speaker].title}</h2>
@@ -590,7 +632,13 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
           {guidance === 'explore' && <p>{pl.play.explain}</p>}
           {notice && <p className="notice" role="status">{notice}</p>}
         </>}
-        {!tracing && open?.type !== 'practice' && <div className={open?.type === 'recipe' ? 'dialog-footer recipe-actions' : 'dialog-footer'}>
+        {!tracing && open?.type !== 'practice' && <div className={open?.type === 'recipe' || open?.type === 'invite' ? 'dialog-footer recipe-actions' : 'dialog-footer'}>
+          {open?.type === 'invite' && <GameButton className="primary" disabled={busy}
+            onActivate={() => { void manageCompanion({ type: 'invite', location, cat: open.cat }) }}>
+            {pl.companions.invite}
+          </GameButton>}
+          {open?.type === 'invite' && <GameButton className="secondary" disabled={busy}
+            onActivate={() => { engine.current?.petInvitable(open.cat); closeOverlay() }}>{pl.companions.pet}</GameButton>}
           {open?.type === 'recipe' && recipeView?.status === 'available' && <GameButton className="primary" disabled={busy}
             onActivate={() => startQuest(open.quest)}>{pl.crafting.build}</GameButton>}
           {open?.type === 'recipe' && recipeView?.status === 'waiting' && <GameButton className="primary" disabled={busy}
@@ -601,7 +649,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
               {open.type === 'success' ? pl.practice.againWorld : pl.practice.enter}
             </GameButton>}
           <GameButton className="primary" disabled={busy} onActivate={closeOverlay}>
-            {busy ? pl.saving : open?.type === 'quest' ? pl.cancel : open?.type === 'pause' ? pl.pause.resume :
+            {busy ? pl.saving : open?.type === 'quest' || open?.type === 'invite' ? pl.cancel : open?.type === 'pause' ? pl.pause.resume :
               open?.type === 'kicipedia' && open.selected ? pl.kicipedia.back : open?.type === 'success' ? pl.continue : pl.close}
           </GameButton>
         </div>}

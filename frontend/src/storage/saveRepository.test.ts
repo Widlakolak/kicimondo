@@ -1,4 +1,4 @@
-import { earn, fromHouse, travel } from '../../e2e/gardenFixtures'
+import { earn, fromHouse, schema3Record, travel } from '../../e2e/gardenFixtures'
 import { IDBFactory } from 'fake-indexeddb'
 import { expect, it, vi } from 'vitest'
 import { quests } from '../content/pack'
@@ -174,14 +174,15 @@ it('migrates a Stage 02 record in place on the next write and preserves its land
   await writeRaw(indexed, stage02)
   expect(await repository.load()).toEqual({
     status: 'ready', generation: 0,
-    save: { ...stage02, schemaVersion: 3, contentVersion: 6, restored: [], trust: [], discovered: [] },
+    save: { ...stage02, schemaVersion: 4, contentVersion: 6, restored: [], trust: [], discovered: [],
+      companions: { invited: [], active: null } },
   })
   await repository.commit({ type: 'transition', location: 'landing', interaction: 'bedroom-door' })
   const water = { type: 'complete', quest: 'bedroom-fill-water-bowl' } as const
   const other = createSaveRepository(() => indexed, () => ({ getItem: () => null }))
   await Promise.all([repository.commit(water), other.commit(water)])
   expect((await repository.load()).save).toMatchObject({
-    schemaVersion: 3, contentVersion: 6, profile,
+    schemaVersion: 4, contentVersion: 6, profile,
     checkpoint: { location: 'bedroom', spawn: 'from-landing' },
     completed: [quests[0].id, water.quest],
     hidden: stage02.hidden,
@@ -357,7 +358,7 @@ it('preserves Stage 10 history, rejected writes, snapshots and stale-tab protect
   old = applyCommand(travel(old, 'bedroom'), { type: 'pet', cat: 'amber' })!
   old = travel(old, 'garden')
   expect(old.discovered).toHaveLength(6)
-  await writeRaw(indexed, { ...old, contentVersion: 5 })
+  await writeRaw(indexed, schema3Record(old, 5))
   const loaded = await repository.load()
   expect(loaded.save).toMatchObject({ contentVersion: 6, profile: old.profile, checkpoint: old.checkpoint,
     completed: expect.arrayContaining(old.completed), rewards: expect.arrayContaining(old.rewards),
@@ -380,4 +381,56 @@ it('preserves Stage 10 history, rejected writes, snapshots and stale-tab protect
   await expect(stale.commit(apple, 1)).rejects.toBeInstanceOf(StaleSaveError)
   await expect(stale.recordPractice(1, 1, practiceOutcome)).rejects.toBeInstanceOf(StaleSaveError)
   expect(await repository.readPractice(2)).toMatchObject({ report: { skills: {} } })
+})
+
+it('migrates a Stage 11.1 checkpoint with all 100 rewards, cat discoveries, recipes and practice revision', async () => {
+  const { indexed, repository } = setup()
+  await repository.commit({ type: 'profile', profile })
+  const cleared = await repository.clearPractice(0, 0)
+  const history = await repository.recordPractice(0, cleared.revision, practiceOutcome)
+  let previous = earn(newSave(profile), () => true)
+  for (const [location, cat] of [['bedroom', 'amber'], ['workshop', 'sparkle'], ['garden', 'puszek'],
+    ['garden', 'latka'], ['garden', 'cien'], ['garden', 'migotka']] as const) {
+    previous = applyCommand(travel(previous, location), { type: 'pet', cat })!
+  }
+  previous = travel(previous, 'stream')
+  await writeRaw(indexed, schema3Record(previous, 6))
+  const loaded = await repository.load()
+  expect(loaded.save).toMatchObject({ ...previous, schemaVersion: 4, completed: expect.arrayContaining(previous.completed),
+    rewards: expect.arrayContaining(previous.rewards), restored: expect.arrayContaining(previous.restored),
+    trust: expect.arrayContaining(previous.trust), companions: { invited: [], active: null } })
+  expect(pointsOf(loaded.save!)).toBe(100)
+  expect(loaded.save?.discovered).toHaveLength(6)
+  expect(await repository.readPractice(0)).toEqual(history)
+  await repository.commit({ type: 'transition', location: 'stream', interaction: 'back-to-clearing' })
+  expect((await repository.load()).save?.schemaVersion).toBe(4)
+  await writeRaw(indexed, { ...loaded.save, companions: { invited: [], active: 'puszek' } })
+  expect(await repository.load()).toMatchObject({ status: 'recovered', save: { checkpoint: previous.checkpoint } })
+})
+
+it('serializes invitations, rejects a stale selection, rolls back failure and clears assignments on reset', async () => {
+  const { indexed, repository } = setup()
+  await repository.load()
+  let ready = applyCommand(newSave(profile), { type: 'pet', cat: 'amber' })!
+  ready = travel(earn(ready, ({ introduced }) => introduced <= 4), 'garden')
+  ready = applyCommand(ready, { type: 'pet', cat: 'puszek' })!
+  await writeRaw(indexed, ready)
+  const invite = { type: 'invite', cat: 'puszek', location: 'garden' } as const
+  await withFailedCurrentWrite(indexed, () => expect(repository.commit(invite)).rejects.toThrow('Full'))
+  expect((await repository.load()).save?.companions).toEqual({ active: null, invited: [] })
+  const other = createSaveRepository(() => indexed)
+  expect((await Promise.all([repository.commit(invite), other.commit(invite)])).filter(({ applied }) => applied)).toHaveLength(1)
+  const selectAmber = { type: 'select-companion', cat: 'amber', expected: null, location: 'garden' } as const
+  const selectPuszek = { ...selectAmber, cat: 'puszek' } as const
+  const competing = await Promise.all([repository.commit(selectAmber), other.commit(selectPuszek)])
+  expect(competing.filter(({ applied }) => applied)).toHaveLength(1)
+  const before = (await repository.load()).save!
+  expect(before.companions.invited).toEqual(['puszek'])
+  expect(pointsOf(before)).toBe(pointsOf(ready))
+  expect(before.trust).toEqual(expect.arrayContaining(ready.trust))
+  expect(before.trust).toHaveLength(ready.trust.length)
+  expect((await repository.reset(0)).save).toEqual(newSave(profile))
+  await expect(other.commit(invite, 0)).rejects.toBeInstanceOf(StaleSaveError)
+  await expect(other.commit(selectAmber, 0)).rejects.toBeInstanceOf(StaleSaveError)
+  expect((await repository.load()).save?.companions).toEqual({ active: null, invited: [] })
 })

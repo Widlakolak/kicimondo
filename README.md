@@ -12,9 +12,11 @@ At eight stars the stairs open to the ground floor. At 16 stars the hall opens t
 
 At 40 stars, the garden gate opens into the orchard and meadow. The forest opens from the meadow at 64 stars. Follow the trail to a clearing, a stream with a bridge and a grove. Meet four fictional woodland animals and solve nature riddles. The adventure offers 100 independence stars across 18 locations.
 
+After meeting a cat and earning two trust events, choose the cat as a companion in **Kicipedia**. Garden visitors can first accept an invitation to live indoors. Choose, switch or dismiss one companion anywhere in the house, garden or basement. The selected cat follows between locations, and all 100 stars remain available for solo play.
+
 **Poćwicz** opens **Kocie zeszyty** from the welcome screen or the pause menu. Draw 30 patterns, all ten digits and eight introductory capitals on a large board. Play bundled maths, matching and ordering exercises or replay a completed adventure task. Practice keeps the current room and earns no stars. The adult menu offers an on-device practice summary with a JSON export.
 
-The browser stores the profile, quest progress, location, discoveries and trust in IndexedDB. Earlier saves carry over on the same origin and browser profile. The adult menu offers a two-step restart that keeps the avatar, nickname and downloaded educational pack.
+The browser stores the profile, quest progress, location, discoveries, trust and companion choices in IndexedDB. Earlier saves carry over on the same origin and browser profile. The adult menu offers a two-step restart that keeps the avatar, nickname and downloaded educational pack.
 
 The production web build is installable on supported browsers and plays offline after “Gra gotowa do działania bez internetu” appears. The Android debug build bundles the game for a first launch in airplane mode. Android and browser saves are separate. MediaPad T5 device acceptance is pending. See the [installation and upgrade guide](docs/DEPLOYMENT.md#android).
 
@@ -24,7 +26,7 @@ The owner confirmed that Stage 08.1 is running on QNAP over HTTPS. Owner gamepla
 
 ## Future ideas
 
-I would like players to take a favourite befriended cat on adventures, train at home and discover hidden activities. Cats will have natural talents and learn skills such as jumping, climbing, purring and swimming through tracing exercises. Player levels will unlock new skills. Each cat will have 100 curiosity points, spending 20 for a new task completed together on an expedition. When curiosity runs out, the cat will return home. The player can stay and explore alone or choose to follow the cat automatically, with an option to skip the return journey. A future cat spa will help cats recover. There is no combat or enemy system. The first step is companion selection and following; the remaining mechanics are planned. See the [companion design](docs/COMPANIONS.md).
+Future stages will add home training and hidden activities. Cats will have natural talents and learn skills such as jumping, climbing, purring and swimming through tracing exercises. Player levels will unlock new skills. Each cat will have 100 curiosity points, spending 20 for a new task completed together on an expedition. When curiosity runs out, the cat will return home. The player can stay and explore alone or choose to follow the cat automatically, with an option to skip the return journey. A future cat spa will help cats recover. There is no combat or enemy system. See the [companion design](docs/COMPANIONS.md).
 
 A public Android release is a future option, not the next milestone. For now I am developing and testing the game with my family. If it proves useful to other families, I may explore a paid release or optional paid expansions for parents. No commercial model has been chosen. The family version remains free of ads, tracking and purchases.
 
@@ -85,7 +87,7 @@ The browser suite serves the production build. On Linux, use `npx playwright ins
 - [Stage 10](docs/stages/10-education-practice.md)
 - [Stage 11](docs/stages/11-forest.md)
 - [Stage 11.1](docs/stages/11-1-movement-hotfix.md)
-- [Stage 12](docs/stages/12-cat-companions.md) (planned)
+- [Stage 12](docs/stages/12-cat-companions.md)
 - [Codex task prompt](docs/CODEX.md)
 
 The game uses Polish text. Code and technical documentation are in English. Names other than Kicimondo and Kicipedia are provisional. No open-source license has been selected.

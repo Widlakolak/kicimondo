@@ -38,7 +38,7 @@ it('rotates four eligible cats deterministically within the bound and protects a
 it('reserves one cat per spot in transit and at rest, and runs only on active frames', () => {
   const population = new CatPopulation('garden')
   const solids = solidsFor(maps.garden)
-  population.setRestored(gardenSpots)
+  population.setWorld(gardenSpots)
   population.step(40, solids, false)
   const initial = Array.from(population.members, ({ state }) => state)
   population.step(40000, solids, true)

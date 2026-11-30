@@ -85,3 +85,15 @@ export const cats: readonly CatDefinition[] = [
     attractions: workshopSpots, female: true, pace: { speed: 53, idleMs: 2600 },
   },
 ]
+
+export const visitorHomes = {
+  puszek: { location: 'living', greet: { x: 82, y: 165 }, rest: { x: 60, y: 179 }, roam: [{ x: 104, y: 184 }] },
+  latka: { location: 'playroom', greet: { x: 258, y: 110 }, rest: { x: 285, y: 109 }, roam: [{ x: 238, y: 116 }] },
+  cien: { location: 'study', greet: { x: 77, y: 201 }, rest: { x: 52, y: 204 }, roam: [{ x: 101, y: 203 }] },
+  migotka: { location: 'landing', greet: { x: 209, y: 83 }, rest: { x: 221, y: 104 }, roam: [{ x: 192, y: 105 }] },
+} as const satisfies Partial<Record<CatId, Pick<CatDefinition, 'location' | 'greet' | 'rest' | 'roam'>>>
+
+export type VisitorId = keyof typeof visitorHomes
+export function isVisitor(id: unknown): id is VisitorId {
+  return typeof id === 'string' && Object.prototype.hasOwnProperty.call(visitorHomes, id)
+}

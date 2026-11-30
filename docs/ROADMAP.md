@@ -19,7 +19,7 @@ Stage 04 and Stage 05 are merged with green CI. Stage 05 owner gameplay review a
 | 10 | [Kocie zeszyty: handwriting and reusable practice](stages/10-education-practice.md) | 30 patterns, 10 digits, 8 introductory letters, large board, forgiving/strict modes, repeatable exercises without stars, local skill summary and export. Merged in PR #12 with green PR CI. Physical device and owner checks remain pending. |
 | 11 | [Forest exploration](stages/11-forest.md) | Merged in PR #13; 100 PS across 18 maps, orchard at 40 PS, forest at 64 PS, 12 outdoor traces and four fictional animal riddles. PR CI passed; post-merge Frontend failed on the stream-pebble-sort route (run 46382995977). Owner and physical-device checks pending. |
 | 11.1 | [Forest movement hotfix](stages/11-1-movement-hotfix.md) | Merged in PR #14. Touch targets stay stable across camera motion and collision corner roundoff is handled. Main CI green after Android retry. Family APK 0.11.1; physical owner review pending. |
-| 12 | [Cat companions](stages/12-cat-companions.md) | Approved for implementation: discovery and trust 2, home invitations, selection, following, persistence. |
+| 12 | [Cat companions](stages/12-cat-companions.md) | Discovery and trust 2, four permanent invitations, Kicipedia selection, collision-aware following and save schema 4. Owner gameplay and tablet acceptance pending. |
 | 13 | Levels and cat training | Natural talents, four skills, training stations and handwriting families. |
 | 14 | World secrets | Skill-based discoveries and optional hidden activities. |
 | 15 | Curiosity and return | Capacity 100, cost 20 per new expedition task, no time drain, recovery at home, choice to stay alone or follow the returning cat; optional skip after choosing to follow. |

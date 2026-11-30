@@ -117,12 +117,12 @@ it('migrates content 5, rejects mixed-era rewards and unreachable records, and p
   const all = travel(earn(preForest(), ({ location, introduced }) => introduced === 6 && location !== 'orchard' && location !== 'meadow'), 'stream')
   expect(pointsOf(all)).toBe(100)
   expect(decodeSave(all, maps)).toMatchObject({ contentVersion: 6, checkpoint: all.checkpoint, rewards: expect.arrayContaining(all.rewards) })
-  expect(decodeSave({ ...all, contentVersion: 5 }, maps)).toBeNull()
+  expect(decodeSave({ ...all, schemaVersion: 3, contentVersion: 5 }, maps)).toBeNull()
   const old = travel(earn(newSave(profile), ({ introduced }) => introduced <= 5), 'garden')
-  expect(decodeSave({ ...old, contentVersion: 5 }, maps)).toMatchObject({
+  expect(decodeSave({ ...old, schemaVersion: 3, contentVersion: 5 }, maps)).toMatchObject({
     contentVersion: 6, checkpoint: old.checkpoint, rewards: expect.arrayContaining(old.rewards),
   })
-  expect(decodeSave({ ...old, contentVersion: 5, checkpoint: { location: 'garden', spawn: 'from-orchard' } }, maps)?.checkpoint)
+  expect(decodeSave({ ...old, schemaVersion: 3, contentVersion: 5, checkpoint: { location: 'garden', spawn: 'from-orchard' } }, maps)?.checkpoint)
     .toEqual({ location: 'garden', spawn: 'from-hall' })
   const impossible = { ...newSave(profile), completed: ['grove-woodland-book'] }
   expect(decodeSave(impossible, maps)).toBeNull()

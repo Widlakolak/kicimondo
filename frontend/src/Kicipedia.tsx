@@ -1,12 +1,15 @@
 import { useEffect, useRef } from 'react'
-import { cats, type CatDefinition, type CatId } from './content/catCatalog'
+import { cats, isVisitor, type CatDefinition, type CatId } from './content/catCatalog'
+import { assignedHome, canSelect, isBefriended, isHomeRegion, type CompanionCommand } from './core/companions'
 import { trustOf, type Save } from './core/progress'
 import { paintCat } from './game/catArt'
 import { pl } from './i18n/pl'
+import { GameButton } from './platform/GameButton'
 
 const collection = pl.kicipedia
+const companions = pl.companions
 
-function CatPortrait({ cat, known }: { cat: CatDefinition; known: boolean }) {
+export function CatPortrait({ cat, known }: { cat: CatDefinition; known: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const context = canvas.current?.getContext('2d')
@@ -30,34 +33,71 @@ function habitatHint(cat: CatDefinition) {
   return 'habitat' in profile ? profile.habitat : placesFor(cat)
 }
 
-export function Kicipedia({ save, selected, select }: {
+function availability(cat: CatDefinition, save: Save) {
+  if (!isBefriended(cat.id, save)) return companions.trust
+  if (!canSelect(cat.id, save.companions, save)) return companions.invite
+  if (save.companions.active === cat.id) return companions.active
+  return cat.female ? companions.readyFemale : companions.ready
+}
+
+export function Kicipedia({ save, selected, select, manage, busy, error }: {
   save: Save
   selected: CatId | null
   select: (id: CatId) => void
+  manage: (command: CompanionCommand) => void
+  busy: boolean
+  error: boolean
 }) {
+  const { active, invited } = save.companions
+  const { location } = save.checkpoint
+  const home = isHomeRegion(location)
   const detail = selected && save.discovered.includes(selected) ? cats.find(({ id }) => id === selected) : null
   if (detail) {
     const profile = collection.profiles[detail.id]
     const activities = [...new Set(detail.attractions.map(({ activity }) => collection.activities[activity]))]
-    return <div id="interaction-body" className="cat-details">
-      <CatPortrait cat={detail} known />
-      <h3>{pl.cat.names[detail.id]}</h3>
-      <p><strong>{profile.personality}</strong></p>
-      <p>{profile.description}</p>
-      <p>{collection.favourite(placesFor(detail))}</p>
-      <p>{collection.favouriteActivities(activities.join(', '))}</p>
-      <p>{collection.trust(trustOf(save, detail.id))}</p>
+    const available = canSelect(detail.id, save.companions, save)
+    const showHome = !isVisitor(detail.id) || invited.includes(detail.id)
+    return <div id="interaction-body" className="cat-details" tabIndex={0}>
+      <div>
+        <div className="cat-profile-heading"><CatPortrait cat={detail} known /><h3>{pl.cat.names[detail.id]}</h3></div>
+        <p><strong>{profile.personality}</strong> · {profile.description}</p>
+        <p>{collection.favourite(placesFor(detail))}</p>
+        <p>{collection.favouriteActivities(activities.join(', '))}</p>
+      </div>
+      <section className="companion-panel" aria-label={companions.title}>
+        <strong>{availability(detail, save)}</strong>
+        <p>{collection.trust(trustOf(save, detail.id))}</p>
+        {showHome && <p>{companions.home(pl.locations[assignedHome(detail)].title)}</p>}
+        {!home ? <p>{companions.away}</p> : available ? (
+          active === detail.id ? <GameButton className="secondary" disabled={busy}
+            onActivate={() => manage({ type: 'dismiss-companion', location, expected: active })}>{companions.dismiss}</GameButton>
+            : <GameButton className="primary" disabled={busy}
+              onActivate={() => manage({ type: 'select-companion', location, cat: detail.id, expected: active })}>
+              {active ? companions.change : companions.take}
+            </GameButton>
+        ) : isBefriended(detail.id, save) && <p>{companions.visitGarden}</p>}
+        {error && <p role="status">{companions.failed}</p>}
+      </section>
     </div>
   }
-  return <div id="interaction-body">
-    <p>{collection.intro}</p>
+  return <div id="interaction-body" tabIndex={0}>
+    <div className="companion-heading"><h3>{companions.title}</h3>
+      <p>{active ? companions.together(pl.cat.names[active]) : companions.solo}</p>
+    </div>
+    {!save.discovered.length && <p className="companion-region">{collection.intro}</p>}
+    {!home && <p className="companion-region">{companions.away}</p>}
     <ul className="cat-collection">
       {cats.map((cat) => {
         const known = save.discovered.includes(cat.id)
-        return <li key={cat.id}>
+        return <li key={cat.id} className={known ? undefined : 'unknown-cat'} data-selected={active === cat.id || undefined}>
           <CatPortrait cat={cat} known={known} />
-          {known ? <button type="button" className="secondary" onClick={() => select(cat.id)}>{pl.cat.names[cat.id]}</button>
-            : <><strong>{collection.unknown}</strong><p>{collection.hint(habitatHint(cat))}</p></>}
+          {known ? <div>
+            <GameButton className="secondary" onActivate={() => select(cat.id)}>{pl.cat.names[cat.id]}</GameButton>
+            <p>{availability(cat, save)}</p>
+          </div> : <>
+            <strong>{collection.unknown}</strong>
+            <p>{habitatHint(cat)}</p>
+          </>}
         </li>
       })}
     </ul>

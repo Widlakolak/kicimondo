@@ -1,6 +1,7 @@
 import { cats, type CatDefinition, type CatId } from '../content/catCatalog.ts'
 import type { LocationId } from '../content/pack.ts'
 import { canPet, petCat, startCat, stepCat, type CatState } from './cat.ts'
+import { assignedHome, catAssignment, catAtHome, emptyCompanions } from './companions'
 import { eligibleCats, VisitorRotation } from './habitat.ts'
 import type { Box, Point } from './room.ts'
 
@@ -13,21 +14,35 @@ export class CatPopulation {
   private readonly occupied = new Map<string, CatId>()
   private readonly rotation = new VisitorRotation()
   private readonly visitors = new Map<CatId, CatDefinition>()
+  private readonly homes: readonly CatDefinition[]
+  private companions = emptyCompanions()
   private eligible: CatId[] = []
   private roster: readonly CatId[] = []
   private restored: readonly string[] = []
 
   constructor(private readonly location: LocationId) {
     for (const cat of cats) {
-      if (cat.location !== location) continue
-      if (cat.requires) this.visitors.set(cat.id, cat)
-      else this.add(cat)
+      if (cat.location === location && cat.requires) this.visitors.set(cat.id, cat)
     }
+    this.homes = cats.filter((cat) => assignedHome(cat) === location).map(catAtHome)
+    this.setWorld([])
   }
 
-  setRestored(objects: readonly string[]) {
+  setWorld(objects: readonly string[], companions = this.companions) {
     this.restored = objects
-    if (this.visitors.size) this.eligible = eligibleCats(this.location, objects).map(({ id }) => id)
+    this.companions = companions
+    for (const [id, entity] of this.entities) {
+      const assignment = catAssignment(entity.definition, companions)
+      if (assignment !== (entity.definition.requires ? 'visiting' : 'home')) this.remove(id)
+    }
+    for (const definition of this.homes) {
+      const { id } = definition
+      if (catAssignment(definition, companions) === 'home' && !this.has(id)) this.add(definition)
+    }
+    if (!this.visitors.size) return
+    this.eligible = eligibleCats(this.location, objects)
+      .filter((cat) => catAssignment(cat, companions) === 'visiting').map(({ id }) => id)
+    this.rotate(0)
   }
 
   get visitorIds() { return this.roster }
@@ -38,23 +53,27 @@ export class CatPopulation {
     this.entities.set(definition.id, { definition, state: startCat(definition) })
   }
 
+  private remove(id: CatId) {
+    const spot = this.entities.get(id)?.state.spot
+    if (spot) this.occupied.delete(spot)
+    this.entities.delete(id)
+  }
+
+  private rotate(delta: number) {
+    const next = this.rotation.step(this.eligible, delta, false, this.isPetting)
+    if (next === this.roster) return
+    for (const id of this.roster) {
+      if (!next.includes(id)) this.remove(id)
+    }
+    for (const id of next) {
+      if (!this.has(id)) this.add(this.visitors.get(id)!)
+    }
+    this.roster = next
+  }
+
   step(delta: number, solids: readonly Box[], paused: boolean) {
     if (paused) return
-    if (this.visitors.size) {
-      const next = this.rotation.step(this.eligible, Math.min(delta, 40), false, this.isPetting)
-      if (next !== this.roster) {
-        for (const id of this.roster) {
-          if (next.includes(id)) continue
-          const spot = this.entities.get(id)?.state.spot
-          if (spot) this.occupied.delete(spot)
-          this.entities.delete(id)
-        }
-        for (const id of next) {
-          if (!this.entities.has(id)) this.add(this.visitors.get(id)!)
-        }
-        this.roster = next
-      }
-    }
+    if (this.visitors.size) this.rotate(Math.min(delta, 40))
     for (const entity of this.entities.values()) {
       const before = entity.state.spot
       const state = stepCat(entity.state, entity.definition, delta, this.restored, solids, false, this.occupied)

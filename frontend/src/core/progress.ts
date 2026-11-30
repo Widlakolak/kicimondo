@@ -3,6 +3,7 @@ import { kitStatus, obtainableQuests, recipeFor } from '../content/crafting'
 import type { CatId } from '../content/catCatalog'
 import { recordDiscovery } from './discovery'
 import { eligibleCats } from './habitat'
+import { applyCompanionCommand, decodeCompanions, emptyCompanions, isCompanionCommand, type CompanionCommand, type Companions } from './companions'
 import { reachableLocations } from '../content/routes'
 import { parseProfile, type Profile } from './profile'
 import type { LocationMap } from './tiledMap'
@@ -11,7 +12,7 @@ type WorldObject = { location: Checkpoint['location']; object: string }
 type TrustEvent = { cat: string; id: string }
 
 export type Save = {
-  schemaVersion: 3
+  schemaVersion: 4
   contentVersion: number
   profile: Profile
   checkpoint: Checkpoint
@@ -21,9 +22,11 @@ export type Save = {
   restored: WorldObject[]
   trust: TrustEvent[]
   discovered: CatId[]
+  companions: Companions
 }
 
 export type SaveCommand =
+  | CompanionCommand
   | { type: 'profile'; profile: Profile }
   | { type: 'complete'; quest: string }
   | { type: 'pet'; cat: string }
@@ -31,8 +34,8 @@ export type SaveCommand =
   | { type: 'transition'; location: Checkpoint['location']; interaction: string }
 
 export function newSave(profile: Profile): Save {
-  return { schemaVersion: 3, contentVersion, profile, checkpoint: start, completed: [], rewards: [],
-    hidden: [], restored: [], trust: [], discovered: [] }
+  return { schemaVersion: 4, contentVersion, profile, checkpoint: start, completed: [], rewards: [],
+    hidden: [], restored: [], trust: [], discovered: [], companions: emptyCompanions() }
 }
 
 export const pointsOf = (save: Save) => save.rewards.reduce((points, reward) => points + reward.points, 0)
@@ -67,6 +70,10 @@ function firstPet(cat: string): TrustEvent {
 export function applyCommand(save: Save | null, command: SaveCommand): Save | null {
   if (command.type === 'profile') return save ? { ...save, profile: command.profile } : newSave(command.profile)
   if (!save) return null
+  if (isCompanionCommand(command)) {
+    const companions = applyCompanionCommand(save.companions, save, save.checkpoint.location, command)
+    return companions === save.companions ? save : { ...save, companions }
+  }
   if (command.type === 'transition') {
     const edge = transitions.find(({ location, interaction }) =>
       location === save.checkpoint.location && location === command.location && interaction === command.interaction)
@@ -75,6 +82,7 @@ export function applyCommand(save: Save | null, command: SaveCommand): Save | nu
 
   if (command.type === 'discover' || command.type === 'pet') {
     // The scene submits these commands only after observing a present cat or accepting a greeting.
+    if (command.cat === save.companions.active || save.companions.invited.some((id) => id === command.cat)) return save
     const { location } = save.checkpoint
     const cat = eligibleCats(location, restoredIn(save.restored, location)).find(({ id }) => id === command.cat)
     if (!cat) return save
@@ -108,13 +116,14 @@ function saveContentVersion(value: Record<string, unknown>): Quest['introduced']
   if (value.schemaVersion === 1 && value.contentVersion === 1) return 1
   if (value.schemaVersion === 2 && (value.contentVersion === 2 || value.contentVersion === 3)) return value.contentVersion
   if (value.schemaVersion === 3 && (value.contentVersion === 4 || value.contentVersion === 5 || value.contentVersion === 6)) return value.contentVersion
+  if (value.schemaVersion === 4 && value.contentVersion === 6) return 6
   return null
 }
 
 export function isIncompatibleSave(raw: unknown): boolean {
   const data = record(raw)
   if (!data || saveContentVersion(data)) return false
-  return (typeof data.schemaVersion === 'number' && ![1, 2, 3].includes(data.schemaVersion)) ||
+  return (typeof data.schemaVersion === 'number' && ![1, 2, 3, 4].includes(data.schemaVersion)) ||
     (typeof data.contentVersion === 'number' && ![1, 2, 3, 4, 5, 6].includes(data.contentVersion)) ||
     (typeof data.schemaVersion === 'number' && typeof data.contentVersion === 'number')
 }
@@ -180,5 +189,7 @@ export function decodeSave(raw: unknown, maps: Record<Checkpoint['location'], Lo
       reachable.has(edge.location) && edge.minimumPoints <= rewards.length)
     checkpoint = { location, spawn: typeof spawn === 'string' && validArrival && maps[location].spawns.has(spawn) ? spawn : entry }
   }
-  return { ...newSave(profile), checkpoint, completed: completed.map(({ id }) => id), rewards, hidden, restored, trust, discovered }
+  const companions = stored.schemaVersion === 4 ? decodeCompanions(stored.companions, { restored, trust, discovered }) : emptyCompanions()
+  if (!companions) return null
+  return { ...newSave(profile), checkpoint, completed: completed.map(({ id }) => id), rewards, hidden, restored, trust, discovered, companions }
 }

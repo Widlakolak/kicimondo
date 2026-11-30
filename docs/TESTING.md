@@ -4,6 +4,10 @@
 
 Use deterministic fixtures and fake clocks/seeds where needed. Report real command output and distinguish automated, manual and unrun checks. CI success does not replace a mobile playtest.
 
+## Companions
+
+Run the companion browser tests with `npm run test:browser -- e2e/companions.spec.ts`. They check a first discovery and greeting, all four invitations and a return trip through all 18 rooms. The suite also retains the separate 100-star solo playthrough. Set `KICIMONDO_VISUAL_REVIEW=1` to capture the companion HUD, Kicipedia and expedition screenshots. [Stage 12 acceptance](stages/12-cat-companions.md#owner-acceptance)
+
 ## Client
 
 Use Vitest for pure domain rules and React components where appropriate; Playwright for a small browser smoke suite as soon as the room is available. Test Phaser-independent functions directly. Browser smoke tests should verify meaningful visible behaviour through accessible controls and a minimal observable game state, not rely on brittle screenshots or arbitrary sleeps. Run lint, type checking, unit tests and the production build on every implementation PR. Add visual/manual checks for canvas interactions.
