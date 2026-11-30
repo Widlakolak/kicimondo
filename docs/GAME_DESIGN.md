@@ -69,7 +69,7 @@ Cats choose activities (idle, walk, drink, play, rest), can approach or move awa
 
 Kicipedia shows silhouettes and habitat hints for unknown cats. Walking near a cat while it is present unlocks its portrait, personality, favourites, trust and a short fictional description. Discoveries persist. A visitor gains trust once when its habitat is ready and once for its first accepted greeting. Neither event earns PS. Allow optional nicknames later.
 
-The approved [cat companion design](COMPANIONS.md) adds an optional adventure loop: discover and befriend cats, choose a companion at home, train skills through tracing, find hidden activities, and rest at home when curiosity runs out. The owner approved discovery and two trust events, curiosity capacity 100, cost 20 per new expedition task, no time drain, and automatic follow-home with a skip option. Stage 12 implements friendship, invitations, selection and following first. Skills, secrets, curiosity and the spa remain future stages. No hostile encounters or combat.
+The approved [cat companion design](COMPANIONS.md) adds an optional adventure loop: discover and befriend cats, choose a companion at home, train skills through tracing, find hidden activities, and rest at home when curiosity runs out. The owner approved discovery and two trust events, curiosity capacity 100, cost 20 per new expedition task, no time drain, and an explicit choice to stay alone or follow the cat home automatically, with an optional skip after choosing to follow. Stage 12 implements friendship, invitations, selection and following first. Skills, secrets, curiosity and the spa remain future stages. No hostile encounters or combat.
 
 ## Rewards and building
 
