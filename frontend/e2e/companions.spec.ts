@@ -231,6 +231,7 @@ test('switches all six cats, visits every location and crosses the stream both w
   let expected: CatId | null = null
   for (const { id } of [...cats.filter(({ id }) => id !== 'amber'), cats.find(({ id }) => id === 'amber')!]) {
     await openBook(page, id)
+    if (id === 'amber') await capture(page, info, 'companion-switch-choice')
     await button(page, expected ? copies.change : copies.take).tap()
     await expect(collection(page)).toContainText(copies.active)
     if (id === 'amber') await capture(page, info, 'companion-switch')
@@ -273,7 +274,7 @@ test('switches all six cats, visits every location and crosses the stream both w
     }
     for (const [width, height] of [[640, 360], [844, 390], [960, 600], [1920, 1200], [1920, 1080]]) {
       await viewport(width, height)
-      await capture(page, info, `companion-stream-${width}`)
+      await capture(page, info, `companion-stream-${width}x${height}`)
     }
     await viewport(844, 390)
     await page.getByRole('button', { name: /Pełny ekran|Powiększ grę/ }).tap()
