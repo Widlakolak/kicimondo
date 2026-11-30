@@ -18,9 +18,13 @@ Stage 04 and Stage 05 are merged with green CI. Stage 05 owner gameplay review a
 | 09.1 | [Clarity, calm music and basement hotfix](stages/09-1-clarity-audio-hotfix.md) | Merged in PR #11 with green CI. Paw markers, crisp canvas scaling, optional music and resize-safe routes. Tablet acceptance pending. |
 | 10 | [Kocie zeszyty: handwriting and reusable practice](stages/10-education-practice.md) | 30 patterns, 10 digits, 8 introductory letters, large board, forgiving/strict modes, repeatable exercises without stars, local skill summary and export. Merged in PR #12 with green PR CI. Physical device and owner checks remain pending. |
 | 11 | [Forest exploration](stages/11-forest.md) | Merged in PR #13; 100 PS across 18 maps, orchard at 40 PS, forest at 64 PS, 12 outdoor traces and four fictional animal riddles. PR CI passed; post-merge Frontend failed on the stream-pebble-sort route (run 46382995977). Owner and physical-device checks pending. |
-| 11.1 | [Forest movement hotfix](stages/11-1-movement-hotfix.md) | Keep touch targets stable across camera motion and preserve routes around collision corners. Family APK 0.11.1. Owner review pending. |
-| Next (proposed) | Cat companion design | Design and owner approval before implementation; companion choice, following, riddle assistance and nonviolent special moves. |
-| 13+ | Village, academy, further world | 128/256+ PS, cat pupils, optional building freedom, later sync if justified |
+| 11.1 | [Forest movement hotfix](stages/11-1-movement-hotfix.md) | Merged in PR #14. Touch targets stay stable across camera motion and collision corner roundoff is handled. Main CI green after Android retry. Family APK 0.11.1; physical owner review pending. |
+| 12 | [Cat companions](stages/12-cat-companions.md) | Approved for implementation: discovery and trust 2, home invitations, selection, following, persistence. |
+| 13 | Levels and cat training | Natural talents, four skills, training stations and handwriting families. |
+| 14 | World secrets | Skill-based discoveries and optional hidden activities. |
+| 15 | Curiosity and return | Capacity 100, cost 20 per new expedition task, no time drain, recovery at home, automatic follow-home with skip. |
+| 16 | Cat spa | Better rest and recovery at home. |
+| 17+ | Village, academy, further world | 128/256+ PS, cat pupils, optional building freedom, later sync if justified |
 
 Stages 00–03 target a small family playtest, not a store-ready product. Stages 04 and 08 provide early mobile and web validation. The garden is the first full habitat loop. Public release depends on the quality and review of content, not merely a stage number.
 
@@ -30,6 +34,6 @@ For each stage, create a short specification before implementation: objective, s
 
 Public Android store release and commercial feasibility are deferred by the owner. Continue family APK builds and device testing; revisit signed AAB, device matrix, accessibility, privacy, licenses, current store policies and closed testing before any public release. A paid game or optional parent-purchased expansions may be evaluated later, with no advertising, tracking, child-directed sales pressure or payment system in the family build. No monetization model or publication date has been selected.
 
-Favourite-cat companions for expeditions, animal riddles and nonviolent special moves based on tracing are future design ideas, not Stage 11 scope. See the README's Future ideas section.
+The [approved companion design](COMPANIONS.md) replaces the earlier animal-repelling idea with exploration, talents, training and hidden activities. Stages 13–16 require their own acceptance specifications. No combat.
 
 Real-time multiplayer, public profiles, cloud accounts, user-generated content, AI tutors, free-form construction, full economy, large simulation, cross-device sync and iOS are not initial requirements. No monetization or advertising in the family release.
