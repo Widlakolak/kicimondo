@@ -22,7 +22,7 @@ The production web build is installable on supported browsers and plays offline 
 
 The optional Java content service publishes compatible math variants. With an API configured, an adult can download a pack from the main menu and use it offline after restart. The bundled game and its save work with no configured backend. See the [local content service guide](docs/DEPLOYMENT.md#local-content-service).
 
-The owner confirmed that Stage 08.1 is running on QNAP over HTTPS. Owner gameplay, NAS content import and backup/restore checks are pending. Stage 09 is merged. Stage 09.1 improves clarity, adds optional music and preserves walking during landscape resizes. See the [QNAP deployment guide](docs/DEPLOYMENT.md#qnap-family-web-release).
+Stage 12 is merged and release db46a869 is running on QNAP, with all three containers healthy and backend UP, as confirmed by the owner. The NAS deployment script pulled the GHCR images by commit and pinned their digests, backed up PostgreSQL and replaced only the application containers. Owner gameplay, tablet acceptance, actual NAS content import and restore verification remain pending. See the [QNAP deployment guide](docs/DEPLOYMENT.md#qnap-family-web-release).
 
 ## Future ideas
 
@@ -88,6 +88,7 @@ The browser suite serves the production build. On Linux, use `npx playwright ins
 - [Stage 11](docs/stages/11-forest.md)
 - [Stage 11.1](docs/stages/11-1-movement-hotfix.md)
 - [Stage 12](docs/stages/12-cat-companions.md)
+- [Stage 13](docs/stages/13-cat-training.md) (planned)
 - [Codex task prompt](docs/CODEX.md)
 
 The game uses Polish text. Code and technical documentation are in English. Names other than Kicimondo and Kicipedia are provisional. No open-source license has been selected.
