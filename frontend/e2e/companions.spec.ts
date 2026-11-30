@@ -240,6 +240,7 @@ test('switches all six cats, visits every location and crosses the stream both w
     await followerNear(page, id)
     expected = id
   }
+  const rotationSession = await context.newCDPSession(page)
   const visited: LocationId[] = ['bedroom']
   async function visit(room: LocationId) {
     for (const edge of transitions.filter(({ location }) => location === room)) {
@@ -266,29 +267,47 @@ test('switches all six cats, visits every location and crosses the stream both w
     await button(page, pl.continue).tap()
     await followerNear(page, 'amber')
     const canvas = await stage(page).locator('canvas').elementHandle()
-    const viewport = async (width: number, height: number) => {
-      await page.setViewportSize({ width, height })
+    const fullscreen = () => page.evaluate(() => document.fullscreenElement?.matches('.room') ?? false)
+    const expectLandscapeHud = async () => {
       await expect(page.getByText(status('amber'), { exact: true })).toBeInViewport({ ratio: 1 })
       await expect(button(page, pl.pause.title)).toBeInViewport({ ratio: 1 })
       expect(await canvas!.evaluate((node) => node === document.querySelector('.stage canvas'))).toBe(true)
     }
     for (const [width, height] of [[640, 360], [844, 390], [960, 600], [1920, 1200], [1920, 1080]]) {
-      await viewport(width, height)
+      await page.setViewportSize({ width, height })
+      await expectLandscapeHud()
       await capture(page, info, `companion-stream-${width}x${height}`)
     }
-    await viewport(844, 390)
-    await page.getByRole('button', { name: /Pełny ekran|Powiększ grę/ }).tap()
+    const landscape = { width: 844, height: 390 }
+    await page.setViewportSize(landscape)
+    await expectLandscapeHud()
+    await button(page, pl.play.fullscreen).tap()
+    await expect.poll(fullscreen).toBe(true)
     await button(page, pl.play.hideControls).tap()
     await expect(button(page, pl.interact)).toHaveCount(0)
     await expect(page.getByText(status('amber'), { exact: true })).toBeInViewport({ ratio: 1 })
     await walk(page, 'stream', { x: 363, y: 160 })
     await expect.poll(async () => (await position(page, true)).x).toBeGreaterThan(320)
     await capture(page, info, 'companion-bridge-fullscreen')
-    await page.setViewportSize({ width: 390, height: 844 })
+    // Rotate the emulated screen while keeping the browser window fullscreen.
+    const metrics = () => page.evaluate(() => [innerWidth, innerHeight, devicePixelRatio])
+    const [, , deviceScaleFactor] = await metrics()
+    const rotate = async (width: number, height: number) => {
+      await rotationSession.send('Emulation.setDeviceMetricsOverride', {
+        width, height, screenWidth: width, screenHeight: height, deviceScaleFactor, mobile: false,
+        screenOrientation: width < height ? { type: 'portraitPrimary', angle: 90 } : { type: 'landscapePrimary', angle: 0 },
+      })
+      await expect.poll(metrics).toEqual([width, height, deviceScaleFactor])
+    }
+    await rotate(landscape.height, landscape.width)
     await expect(page.locator('.rotate')).toBeVisible()
+    expect(await fullscreen()).toBe(true)
     await frozen(page)
-    await viewport(844, 390)
+    await rotate(landscape.width, landscape.height)
     await expect(page.locator('.rotate')).toHaveCount(0)
+    await expectLandscapeHud()
+    expect(await fullscreen()).toBe(true)
+    await expect(button(page, pl.interact)).toHaveCount(0)
     await inspect(page, 'stream', 'stream-pebble-sort', true)
     await expect(page.getByRole('dialog', { name: pl.challenges['stream-pebble-sort'].title })).toBeVisible()
     await frozen(page)
@@ -298,7 +317,8 @@ test('switches all six cats, visits every location and crosses the stream both w
     await expect(stage(page)).toHaveAttribute('data-companion-activity', 'waiting')
     await expect(button(page, pl.play.showControls)).toBeVisible()
     await button(page, pl.play.showControls).tap()
-    await page.getByRole('button', { name: /Wyjdź z pełnego ekranu|Zmniejsz grę/ }).tap()
+    await button(page, pl.play.exitFullscreen).tap()
+    await expect.poll(fullscreen).toBe(false)
   }
 
   await visit('bedroom')
@@ -313,4 +333,5 @@ test('switches all six cats, visits every location and crosses the stream both w
     return { ms: performance.now() - start, dpr: devicePixelRatio }
   })
   if (process.env.KICIMONDO_VISUAL_REVIEW === '1') console.log('Scene rendering sample:', clock)
+  await rotationSession.detach()
 })
