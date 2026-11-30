@@ -70,12 +70,12 @@ it('uses each designated kit exactly once and rejects impossible ledger records'
 it('preserves the complete Stage 08.1 ledger and rejects later rewards in a legacy save', () => {
   let previous = oldGame()
   previous = applyCommand(previous, { type: 'pet', cat: 'puszek' })!
-  const raw = { ...previous, contentVersion: 4 }
+  const raw = { ...previous, schemaVersion: 3, contentVersion: 4 }
   const migrated = decodeSave(raw, maps)!
   expect(migrated).toEqual({ ...previous, contentVersion: 6, trust: expect.arrayContaining(previous.trust) })
   expect(pointsOf(migrated)).toBe(25)
   expect(trustOf(migrated, 'puszek')).toBe(2)
-  expect(decodeSave({ ...earn(previous, (quest) => quest === newHouse[0]), contentVersion: 4 }, maps)).toBeNull()
+  expect(decodeSave({ ...earn(previous, (quest) => quest === newHouse[0]), schemaVersion: 3, contentVersion: 4 }, maps)).toBeNull()
 })
 
 it('simulates Iskierka on valid routes and applies only distinct trust events', () => {
@@ -90,7 +90,7 @@ it('simulates Iskierka on valid routes and applies only distinct trust events', 
   const frozen = cat.state
   population.step(40, solids, true)
   expect(cat.state).toBe(frozen)
-  population.setRestored(['cardboard-hideout', 'resting-mat', 'felt-ball'])
+  population.setWorld(['cardboard-hideout', 'resting-mat', 'felt-ball'])
   const activities = new Set<string>()
   const used = new Set<string>()
   for (let elapsed = 0; elapsed < 60000; elapsed += 40) {

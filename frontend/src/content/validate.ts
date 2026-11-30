@@ -8,7 +8,8 @@ import { canStand, nearbyInteraction, type Point } from '../core/room.ts'
 import { organizedArt, solidsFor, type LocationMap } from '../core/tiledMap.ts'
 import { pl } from '../i18n/pl.ts'
 import { obtainableQuests, recipes } from './crafting.ts'
-import { attractions } from './catCatalog.ts'
+import { attractions, isVisitor, visitorHomes } from './catCatalog.ts'
+import { companionSpawn } from '../core/companionFollower.ts'
 import { reachableLocations } from './routes.ts'
 import { cats, challenges, dialogues, locationIds, locations, mathOperations, pictureIds, quests, transitions, type Challenge, type LocationId, type SortChallenge } from './pack.ts'
 
@@ -103,6 +104,8 @@ export function validateContent(maps: Record<LocationId, LocationMap>) {
   require(stable(quests.map((quest) => quest.id)), 'invalid or duplicate quest ID')
   require(stable(quests.map((quest) => quest.reward.id)), 'invalid or duplicate reward ID')
   require(stable(cats.map(({ id }) => id)), 'invalid or duplicate cat ID')
+  require(Object.keys(visitorHomes).length === 4 && cats.every(({ id, requires }) => isVisitor(id) === Boolean(requires)) &&
+    unique(Object.values(visitorHomes).map(({ location }) => location)), 'invalid visitor home assignments')
   require(unique(attractions.map(({ location, object }) => location + '/' + object)) &&
     unique(attractions.map(({ location, position: { x, y } }) => location + '/' + x + '/' + y)),
   'duplicate attraction object or activity spot')
@@ -168,8 +171,19 @@ export function validateContent(maps: Record<LocationId, LocationMap>) {
     const entry = map.spawns.get(locations[id].entry)
     require(entry && Number.isInteger(entry.x) && Number.isInteger(entry.y), 'invalid entry spawn for ' + id)
     const reachable = walkableFrom(map, entry!)
+    const solids = solidsFor(map)
+    const homeCats = cats.filter((cat) => cat.location === id).map(({ greet }) => greet)
+    for (const [cat, home] of Object.entries(visitorHomes)) {
+      if (home.location !== id) continue
+      const stops = [home.greet, home.rest, ...home.roam]
+      require(stops.every((point) => reachable(point) && map.anchors.every((anchor) =>
+        Math.hypot(anchor.x - point.x, anchor.y - point.y) >= anchor.radius + 8) &&
+        stops.every((target) => clearCatRoute(point, target, solids))), 'unsafe indoor home for ' + cat)
+      homeCats.push(home.greet)
+    }
     for (const [spawn, point] of map.spawns) {
       require(reachable(point), 'unreachable spawn ' + id + '/' + spawn)
+      require(companionSpawn(point, map, solids, homeCats), 'no safe companion arrival ' + id + '/' + spawn)
     }
     for (const anchor of map.anchors) {
       require(reachable(anchor) && nearbyInteraction(anchor, map.anchors) === anchor.id,
@@ -232,6 +246,8 @@ export function validateContent(maps: Record<LocationId, LocationMap>) {
     if (budget) require(availablePoints(beforeGate) === budget, 'unexpected pre-gate rewards for ' + edge.target.location)
   }
   const reachable = reachableLocations(availablePoints)
+  const gardenGate = reachableLocations(expectedGates.garden)
+  require(Object.values(visitorHomes).every(({ location }) => gardenGate.has(location)), 'visitor home locked after garden opens')
   require(reachable.size === 18 && locationIds.length === 18 && quests.length === 100 &&
     availablePoints(reachable) === 100 && cats.length === 6, 'expected 18 rooms, 100 obtainable rewards and six cats')
   for (let budget = 0; budget <= quests.length; budget++) {

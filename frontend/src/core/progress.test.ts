@@ -34,7 +34,8 @@ it('unlocks at the exact threshold and restores safe arrival spawns in both dire
 
 it('rejects inconsistent saves and repairs a stale spawn without removing earned progress', () => {
   const save = applyCommand(initial(), complete)!
-  expect(decodeSave({ ...save, schemaVersion: 4 }, maps)).toBeNull()
+  expect(decodeSave({ ...save, schemaVersion: 5 }, maps)).toBeNull()
+  expect(decodeSave({ ...save, companions: undefined }, maps)).toBeNull()
   expect(decodeSave({ ...save, rewards: [quest.reward, quest.reward] }, maps)).toBeNull()
   expect(decodeSave({ ...save, hidden: [] }, maps)).toBeNull()
   expect(decodeSave({ ...save, checkpoint: { location: 'bedroom', spawn: 'gone' } }, maps)).toEqual(save)

@@ -4,7 +4,7 @@ import demo from '../../contracts/demo-math.json' with { type: 'json' }
 import { challenges } from '../src/content/pack'
 import { mathQuestions } from '../src/core/education'
 import { applyCommand, newSave, type Save } from '../src/core/progress'
-import { earn, travel } from './gardenFixtures'
+import { earn, schema3Record, travel } from './gardenFixtures'
 import { enterRoom, expectRoomReady, holdKey, reach, saveRecord, stage } from './roomHelpers'
 
 const configuredApp = 'http://127.0.0.1:4174/'
@@ -21,8 +21,8 @@ async function returnToMenu(page: Page) {
   await expect(page.getByRole('button', { name: continueGame })).toBeVisible()
 }
 
-async function storeSave(page: Page, save: Save) {
-  await page.evaluate((save: Save) => new Promise<void>((resolve, reject) => {
+async function storeSave(page: Page, save: Save | ReturnType<typeof schema3Record>) {
+  await page.evaluate((save) => new Promise<void>((resolve, reject) => {
     const open = indexedDB.open('kicimondo')
     open.onerror = () => reject(open.error)
     open.onsuccess = () => {
@@ -166,7 +166,7 @@ test('downloaded v4 variants survive offline migration from a full Stage 08.1 sa
   full = applyCommand(full, { type: 'pet', cat: 'puszek' })!
   expect(full.completed).toHaveLength(25)
   await returnToMenu(page)
-  await storeSave(page, { ...travel(completed, 'study'), contentVersion: 4 })
+  await storeSave(page, schema3Record(travel(completed, 'study'), 4))
   await page.reload()
   await page.getByRole('button', { name: continueGame }).click()
   await expect(stage(page)).toHaveAttribute('data-y', '173')
@@ -179,13 +179,13 @@ test('downloaded v4 variants survive offline migration from a full Stage 08.1 sa
   await schoolDialog.getByRole('button', { name: 'Anuluj' }).click()
   await expectRoomReady(page)
   await returnToMenu(page)
-  await storeSave(page, { ...full, contentVersion: 4 })
+  await storeSave(page, schema3Record(full, 4))
   await page.reload()
   await page.getByText(updates).click()
   await expect(page.getByText(activate)).toBeVisible()
   await page.getByRole('button', { name: 'Wróć do zadań dołączonych do gry' }).click()
   await expect(page.getByText('Korzystasz z zadań dołączonych do gry.')).toBeVisible()
-  expect(await saveRecord(page)).toEqual({ ...full, contentVersion: 4 })
+  expect(await saveRecord(page)).toEqual(schema3Record(full, 4))
   await page.getByRole('button', { name: continueGame }).click()
   await expect(page.locator('.points strong').filter({ hasText: /^25$/ })).toBeVisible()
   await expect(stage(page)).toHaveAttribute('data-quests', 'leaf-path seed-tray')
@@ -204,7 +204,7 @@ test('keeps the same cached educational pack for a completed Stage 10 quest afte
   await expect(page.getByText(activate)).toBeVisible()
 
   const previous = travel(earn(newSave({ avatar: 'girl', nickname: 'Listek' }), ({ introduced }) => introduced <= 5), 'bedroom')
-  await storeSave(page, { ...previous, contentVersion: 5 })
+  await storeSave(page, schema3Record(previous, 5))
   await context.setOffline(true)
   await page.reload()
   await page.getByRole('button', { name: 'Poćwicz', exact: true }).click()
@@ -213,5 +213,24 @@ test('keeps the same cached educational pack for a completed Stage 10 quest afte
   const first = mathQuestions({ ...water, seed: demo.variants[0].seed })[0]
   await expect(page.getByRole('img', { name: 'Kropla', exact: true })).toHaveCount(first.answer)
   expect(api.requests()).toBe(2)
-  expect(await saveRecord(page)).toEqual({ ...previous, contentVersion: 5 })
+  expect(await saveRecord(page)).toEqual(schema3Record(previous, 5))
+
+  const stage111 = applyCommand(previous, { type: 'pet', cat: 'amber' })!
+  await storeSave(page, schema3Record(stage111, 6))
+  await page.reload()
+  await page.getByRole('button', { name: continueGame }).click()
+  await page.getByRole('button', { name: 'Kicipedia' }).click()
+  await page.getByRole('button', { name: 'Bursztynek' }).click()
+  await page.getByRole('button', { name: 'Zabierz na wyprawę' }).click()
+  await expect(stage(page)).toHaveAttribute('data-companion', 'amber')
+  await page.getByRole('button', { name: 'Wstecz', exact: true }).click()
+  await page.getByRole('button', { name: 'Zamknij', exact: true }).click()
+  await returnToMenu(page)
+  await page.getByRole('button', { name: 'Poćwicz', exact: true }).click()
+  await page.getByRole('button', { name: 'Ukończone zadania', exact: true }).click()
+  await page.getByRole('button', { name: 'Woda dla kota', exact: true }).click()
+  await expect(page.getByRole('img', { name: 'Kropla', exact: true })).toHaveCount(first.answer)
+  expect(api.requests()).toBe(2)
+  expect(await saveRecord(page)).toMatchObject({ schemaVersion: 4, contentVersion: 6,
+    rewards: stage111.rewards, companions: { active: 'amber', invited: [] } })
 })

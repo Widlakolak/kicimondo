@@ -44,3 +44,8 @@ export function stage05Record() {
   const { profile, checkpoint, completed, rewards, hidden, restored, trust } = fromHouse(true)
   return { schemaVersion: 2, contentVersion: 3, profile, checkpoint, completed, rewards, hidden, restored, trust }
 }
+
+export function schema3Record(save: Save, contentVersion: 4 | 5 | 6) {
+  const { profile, checkpoint, completed, rewards, hidden, restored, trust, discovered } = save
+  return { schemaVersion: 3 as const, contentVersion, profile, checkpoint, completed, rewards, hidden, restored, trust, discovered }
+}

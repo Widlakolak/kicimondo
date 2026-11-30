@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os'
 import { extname, join, resolve, sep } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { build } from 'vite'
-import { buttonAlternative, enterRoom, saveRecord, stage, walkToClothes } from './roomHelpers'
+import { applyCommand } from '../src/core/progress'
+import { buttonAlternative, enterRoom, saveRecord, stage, walkToClothes, writeSave } from './roomHelpers'
 
 test('a fresh build waits for every open window and preserves the previous save', async ({ context, page }) => {
   test.setTimeout(65000)
@@ -45,6 +46,14 @@ test('a fresh build waits for every open window and preserves the previous save'
     await page.goto(url)
     await expect(page.getByText('Gra gotowa do działania bez internetu.')).toBeVisible()
     await enterRoom(page)
+    let before = (await saveRecord(page))
+    before = applyCommand(before, { type: 'pet', cat: 'amber' })!
+    before = applyCommand(before, { type: 'complete', quest: 'bedroom-fill-water-bowl' })!
+    before = applyCommand(before, { type: 'select-companion', location: 'bedroom', cat: 'amber', expected: null })!
+    await writeSave(page, before)
+    await page.reload()
+    await page.getByRole('button', { name: 'Wróć do gry' }).click()
+    await expect(stage(page)).toHaveAttribute('data-companion', 'amber')
     await walkToClothes(page)
 
     const other = await context.newPage()
@@ -75,7 +84,8 @@ test('a fresh build waits for every open window and preserves the previous save'
       return updated
     }).toBe(true)
     await reopened.getByRole('button', { name: 'Wróć do gry' }).click()
-    await expect(reopened.locator('.points strong').filter({ hasText: /^1$/ })).toBeVisible()
+    await expect(reopened.locator('.points strong').filter({ hasText: /^2$/ })).toBeVisible()
+    await expect(stage(reopened)).toHaveAttribute('data-companion', 'amber')
     expect(await saveRecord(reopened)).toEqual(saved)
   } finally {
     const closed = new Promise<void>((done) => server.close(() => done()))

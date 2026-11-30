@@ -1,11 +1,13 @@
 import Phaser from 'phaser'
 import type { Checkpoint } from '../content/pack'
-import type { CatId } from '../content/catCatalog'
+import { cats, type CatDefinition, type CatId } from '../content/catCatalog'
 import { locations, quests } from '../content/pack'
 import { maps } from '../content/world'
 import { solidsFor } from '../core/tiledMap'
 import { canPet } from '../core/cat'
 import { CatPopulation, petRadius, type CatEntity } from '../core/catPopulation'
+import type { Companions } from '../core/companions'
+import { companionSpawn, CompanionFollower } from '../core/companionFollower'
 import { canObserve } from '../core/discovery'
 import { catFrame, paintCat } from './catArt'
 import type { Avatar } from '../core/profile'
@@ -28,9 +30,11 @@ export type WorldState = {
   doors: readonly string[]
   exit: string | null
   discovered: readonly CatId[]
+  companions: Companions
+  invitable: readonly CatId[]
 }
 
-export type CatCue = 'ready' | 'space' | 'petting'
+export type CatCue = 'ready' | 'space' | 'petting' | 'invite'
 
 function painter(graphics: Phaser.GameObjects.Graphics): Paint {
   return (color, x, y, width, height) => {
@@ -81,6 +85,8 @@ export function createRoom(
     private player!: Phaser.GameObjects.Graphics
     private readonly catSprites = new Map<CatId, { graphic: Phaser.GameObjects.Graphics; frame: string }>()
     private drawnRoster: readonly CatId[] | null = null
+    private companion: { definition: CatDefinition; follower: CompanionFollower } | null = null
+    private lastSpawnAttempt: Point | null = null
     private catCue: CatCue | null = null
     private marker!: Phaser.GameObjects.Graphics
     private position = { ...spawn! }
@@ -143,7 +149,6 @@ export function createRoom(
       this.marker = this.add.graphics()
       this.player = this.add.graphics()
       this.renderPlayer(false, 0)
-      this.renderCats()
       this.resize(view)
     }
 
@@ -157,8 +162,38 @@ export function createRoom(
       }
       this.solids = solidsFor(map, world.hidden)
       this.anchors = map.anchors.filter(({ id }) => world.active.includes(id))
-      population.setRestored(world.restored)
+      population.setWorld(world.restored, world.companions)
+      if (this.companion?.definition.id !== world.companions.active) {
+        this.companion = null
+        this.lastSpawnAttempt = null
+      }
+      this.ensureCompanion()
+      this.renderCats()
       this.drawMarkers()
+    }
+
+    private ensureCompanion() {
+      const active = world.companions.active
+      if (this.companion || !active || this.lastSpawnAttempt === this.position) return
+      this.lastSpawnAttempt = this.position
+      const position = companionSpawn(this.position, map, this.solids, Array.from(population.members, ({ state }) => state.position))
+      if (position) this.companion = { definition: cats.find(({ id }) => id === active)!, follower: new CompanionFollower(position, map) }
+    }
+
+    canInviteNearby(id: CatId) {
+      if (!world.invitable.includes(id)) return false
+      for (const { definition, state } of population.members) {
+        if (definition.id === id && canPet(state) &&
+            Math.hypot(this.position.x - state.position.x, this.position.y - state.position.y) <= petRadius &&
+            clearSegment(this.position, state.position, this.solids)) return true
+      }
+      return false
+    }
+
+    private meetCat(cat: CatEntity) {
+      const { id } = cat.definition
+      if (this.canInviteNearby(id)) this.interact(id)
+      else if (population.pet(id)) { this.clearRoute(); onInteract(id) }
     }
 
     private clearRoute() {
@@ -194,10 +229,11 @@ export function createRoom(
         return
       }
       if (!anchor) {
-        for (const { definition, state } of population.members) {
+        for (const cat of population.members) {
+          const { state } = cat
           if (!inside({ x: state.position.x - 11, y: state.position.y - 16, width: 22, height: 19 })) continue
           if (Math.hypot(this.position.x - state.position.x, this.position.y - state.position.y) <= petRadius) {
-            if (population.pet(definition.id)) onInteract(definition.id)
+            this.meetCat(cat)
             return
           }
           this.walkTo(state.position)
@@ -363,14 +399,17 @@ export function createRoom(
       if (requested && anchor) this.interact(anchor)
       else if (requested) {
         const cat = population.nearest(next)
-        if (cat && population.pet(cat.definition.id)) { this.clearRoute(); onInteract(cat.definition.id) }
+        if (cat) this.meetCat(cat)
       }
       population.step(delta, this.solids, input.isPaused())
+      if (walking) this.ensureCompanion()
+      this.companion?.follower.step(next, delta, this.solids, input.isPaused())
       this.renderCats()
       const cat = anchor ? null : population.nearest(next)
       const nearby = anchor ?? cat?.definition.id ?? null
       const cue: CatCue | null = cat
-        ? canPet(cat.state) ? 'ready' : cat.state.activity === 'petting' ? 'petting' : 'space'
+        ? canPet(cat.state) ? (this.canInviteNearby(cat.definition.id) ? 'invite' : 'ready') :
+          cat.state.activity === 'petting' ? 'petting' : 'space'
         : null
       if (this.nearby !== nearby || this.catCue !== cue) {
         this.nearby = nearby
@@ -397,35 +436,67 @@ export function createRoom(
 
     private renderCats() {
       const roster = population.visitorIds
+      const active = this.companion?.definition.id
+      for (const [id, sprite] of this.catSprites) {
+        if (id === active || population.has(id)) continue
+        sprite.graphic.destroy()
+        this.catSprites.delete(id)
+      }
       if (roster !== this.drawnRoster) {
-        for (const [id, sprite] of this.catSprites) {
-          if (population.has(id)) continue
-          sprite.graphic.destroy()
-          this.catSprites.delete(id)
-        }
         if (checkpoint.location === 'garden') parent.dataset.visitors = roster.join(' ')
         this.drawnRoster = roster
       }
-      for (const entity of population.members) this.renderCat(entity)
+      let resident = false
+      for (const entity of population.members) {
+        this.renderCat(entity)
+        resident ||= !entity.definition.requires
+      }
+      if (this.companion) {
+        const { definition, follower } = this.companion
+        const { position: { x, y }, facing, elapsed } = follower
+        const activity = follower.activity === 'walking' ? 'walking' : 'idle'
+        const frame = !reducedMotion.matches && activity === 'walking' ? Math.floor(elapsed / 125) % 2 : 0
+        this.drawCat(definition, { x: Math.round(x), y: Math.round(y) }, activity, facing, frame)
+        this.catData('companion', definition.id)
+        this.catData('companionX', String(Math.round(x)))
+        this.catData('companionY', String(Math.round(y)))
+        this.catData('companionActivity', follower.activity)
+      } else if (parent.dataset.companion) {
+        delete parent.dataset.companion
+        delete parent.dataset.companionX
+        delete parent.dataset.companionY
+        delete parent.dataset.companionActivity
+      }
+      if (!resident && parent.dataset.resident) {
+        for (const key of ['resident', 'catActivity', 'catX', 'catY', 'catSpot', 'catElapsed']) delete parent.dataset[key]
+      }
     }
 
-    private renderCat({ definition, state }: CatEntity) {
+    private catData(key: string, value: string) {
+      if (parent.dataset[key] !== value) parent.dataset[key] = value
+    }
+
+    private drawCat(definition: CatDefinition, { x, y }: Point, activity: CatEntity['state']['activity'], facing: 1 | -1, frame: number) {
       let sprite = this.catSprites.get(definition.id)
       if (!sprite) {
         sprite = { graphic: this.add.graphics(), frame: '' }
         this.catSprites.set(definition.id, sprite)
       }
-      const x = Math.round(state.position.x)
-      const y = Math.round(state.position.y)
       if (sprite.graphic.x !== x || sprite.graphic.y !== y) sprite.graphic.setPosition(x, y)
-      const frame = catFrame(state)
-      const frameKey = state.activity + ':' + state.facing + ':' + frame
+      const frameKey = activity + ':' + facing + ':' + frame
       if (frameKey !== sprite.frame) {
         sprite.frame = frameKey
-        paintCat(painter(sprite.graphic.clear()), state, frame, definition.appearance)
+        paintCat(painter(sprite.graphic.clear()), { activity, facing }, frame, definition.appearance)
       }
       if (sprite.graphic.depth !== y) sprite.graphic.setDepth(y)
+    }
+
+    private renderCat({ definition, state }: CatEntity) {
+      const x = Math.round(state.position.x)
+      const y = Math.round(state.position.y)
+      this.drawCat(definition, { x, y }, state.activity, state.facing, catFrame(state))
       if (definition.requires) return
+      this.catData('resident', definition.id)
       if (parent.dataset.catActivity !== state.activity) parent.dataset.catActivity = state.activity
       if (parent.dataset.catX !== String(x)) parent.dataset.catX = String(x)
       if (parent.dataset.catY !== String(y)) parent.dataset.catY = String(y)
@@ -491,12 +562,15 @@ export function createRoom(
       return canvasToWorld(client, rect, { x: camera.scrollX, y: camera.scrollY, width: view.width, height: view.height })
     },
     tapWorld(point: Point) { scene?.tap(point) },
+    canInviteNearby(id: CatId) { return scene?.canInviteNearby(id) ?? false },
+    petInvitable(id: CatId) { return scene?.canInviteNearby(id) && population.pet(id) },
     setWorld(next: WorldState) {
       for (const id of next.discovered) observed.add(id)
       if (!same(world.hidden, next.hidden) || !same(world.restored, next.restored) ||
           !same(world.openDoors, next.openDoors) || !same(world.active, next.active) ||
           !same(world.quests, next.quests) || !same(world.waiting, next.waiting) ||
-          world.exit !== next.exit || world.goal !== next.goal) world = next
+          world.exit !== next.exit || world.goal !== next.goal || !same(world.invitable, next.invitable) ||
+          world.companions.active !== next.companions.active || !same(world.companions.invited, next.companions.invited)) world = next
     },
     setBackgrounded(backgrounded: boolean) {
       if (backgrounded) game.pause()

@@ -141,6 +141,26 @@
 .task-count { margin: .2rem 0 0; font-size: .88rem; }
 .task-count b { color: #ffdf87; font-size: 1.2rem; }
 .expanded .task-count { grid-column: 1; grid-row: 2; font-size: .75rem; }
+.companion-status { display: flex; align-items: center; gap: .3rem; font-size: .88rem; color: #ffedc9; }
+.companion-status .cat-portrait { flex: none; width: 36px; height: 26px; }
+.expanded .companion-status { grid-column: 1 / -1; justify-self: end; }
+.companion-heading, .cat-profile-heading { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.companion-heading { justify-content: space-between; }
+.companion-heading h3 { margin: .2rem 0; }
+.gameplay dialog p.companion-region { font-size: 1rem; }
+.gameplay .collection-dialog { width: min(44rem, calc(100% - 1rem)); }
+.gameplay .collection-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
+.collection-dialog > [id="interaction-body"] { min-height: 0; overflow-y: auto; padding: .15rem .25rem; }
+.collection-dialog .dialog-footer { align-self: flex-start; flex: none; position: static; margin-top: .3rem; }
+.cat-collection { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: .4rem 0; }
+.cat-collection li[data-selected] { border: 2px solid var(--green); background: #e8efdf; }
+.gameplay .cat-collection p { font-size: .95rem; overflow-wrap: anywhere; }
+.cat-collection .cat-portrait { margin: 0 auto; }
+.cat-collection button { width: 100%; padding: .2rem; overflow-wrap: anywhere; }
+.cat-details { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: .65rem; margin: .4rem 0; }
+.companion-panel { padding: .55rem; border: 1px solid #d8c8b6; border-radius: .45rem; background: #edf1e5; }
+.gameplay .companion-panel p, .gameplay .cat-details p { font-size: 1rem; }
+.companion-panel button { padding: .35rem .65rem; }
 
 .welcome h1, .gameplay h1, .gameplay h2 { font-family: system-ui, sans-serif; }
 .gameplay dialog {
@@ -189,9 +209,10 @@
 @media (prefers-reduced-motion: reduce) { .quest-reward span { animation: none; } }
 
 @media (orientation: landscape) and (max-height: 440px) and (min-width: 560px) {
-  .gameplay .collection-dialog { width: min(42rem, calc(100% - 1rem)); }
-  .cat-collection { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .35rem; }
-  .gameplay .cat-collection p { font-size: .91rem; }
+  .cat-collection { gap: .35rem; }
+  .cat-collection li { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: start; gap: .3rem; padding: .35rem; }
+  .cat-collection .cat-portrait { width: 36px; height: 26px; }
+  .gameplay .cat-collection p { font-size: .91rem; margin: .15rem 0 0; }
 }
 
 .portrait dialog.trace-dialog > .trace-sheet { display: none; }
