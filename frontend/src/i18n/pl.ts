@@ -120,7 +120,6 @@ export const pl = {
     title: 'Towarzysze',
     solo: 'Podróżujesz bez kotka',
     together: (name: string) => `Z tobą: ${name}`,
-    unknown: 'Poznaj kotka',
     trust: 'Zdobądź zaufanie',
     invite: 'Zaproś do domu',
     pet: 'Pogłaszcz',

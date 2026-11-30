@@ -209,10 +209,14 @@
 @media (prefers-reduced-motion: reduce) { .quest-reward span { animation: none; } }
 
 @media (orientation: landscape) and (max-height: 440px) and (min-width: 560px) {
+  .gameplay .collection-dialog { padding-block: .5rem; }
+  .gameplay .companion-heading p, .gameplay dialog p.companion-region { margin-block: .15rem; }
   .cat-collection { gap: .35rem; }
   .cat-collection li { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: start; gap: .3rem; padding: .35rem; }
   .cat-collection .cat-portrait { width: 36px; height: 26px; }
   .gameplay .cat-collection p { font-size: .91rem; margin: .15rem 0 0; }
+  .cat-collection .unknown-cat { align-items: center; row-gap: .05rem; }
+  .cat-collection .unknown-cat p { grid-column: 1 / -1; }
 }
 
 .portrait dialog.trace-dialog > .trace-sheet { display: none; }

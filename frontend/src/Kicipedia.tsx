@@ -34,7 +34,6 @@ function habitatHint(cat: CatDefinition) {
 }
 
 function availability(cat: CatDefinition, save: Save) {
-  if (!save.discovered.includes(cat.id)) return companions.unknown
   if (!isBefriended(cat.id, save)) return companions.trust
   if (!canSelect(cat.id, save.companions, save)) return companions.invite
   if (save.companions.active === cat.id) return companions.active
@@ -90,14 +89,15 @@ export function Kicipedia({ save, selected, select, manage, busy, error }: {
     <ul className="cat-collection">
       {cats.map((cat) => {
         const known = save.discovered.includes(cat.id)
-        return <li key={cat.id} data-selected={active === cat.id || undefined}>
+        return <li key={cat.id} className={known ? undefined : 'unknown-cat'} data-selected={active === cat.id || undefined}>
           <CatPortrait cat={cat} known={known} />
-          <div>
-            {known ? <GameButton className="secondary" onActivate={() => select(cat.id)}>{pl.cat.names[cat.id]}</GameButton>
-              : <strong>{collection.unknown}</strong>}
+          {known ? <div>
+            <GameButton className="secondary" onActivate={() => select(cat.id)}>{pl.cat.names[cat.id]}</GameButton>
             <p>{availability(cat, save)}</p>
-            {!known && <p>{collection.hint(habitatHint(cat))}</p>}
-          </div>
+          </div> : <>
+            <strong>{collection.unknown}</strong>
+            <p>{habitatHint(cat)}</p>
+          </>}
         </li>
       })}
     </ul>

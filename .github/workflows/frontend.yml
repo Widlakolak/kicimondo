@@ -70,6 +70,12 @@ jobs:
             frontend/test-results/workshop-*/visual-forest-*.png
             frontend/test-results/forest-*/visual-*.png
           if-no-files-found: error
+      - name: Upload companion gameplay screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage-12-visual-review
+          path: frontend/test-results/companions-*/visual-*.png
+          if-no-files-found: error
       - name: Upload Playwright failure diagnostics
         if: ${{ failure() && steps.playwright.outcome == 'failure' }}
         uses: actions/upload-artifact@v4

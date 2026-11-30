@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { enterRoom, saveRecord, stage, walkToClothes } from './roomHelpers'
+import { applyCommand } from '../src/core/progress'
+import { enterRoom, saveRecord, stage, walkToClothes, writeSave } from './roomHelpers'
 
 test('Android bridge handling cancels an unfinished quest and freezes the canvas while inactive', async ({ page }) => {
   await page.addInitScript(() => {
@@ -70,6 +71,28 @@ test('Android bridge handling cancels an unfinished quest and freezes the canvas
   await expect(stage(page)).not.toHaveAttribute('data-cat-elapsed', elapsed!)
   await expect(stage(page)).toHaveAttribute('data-x', x!)
   await page.keyboard.up('d')
+
+  const greeted = applyCommand(await saveRecord(page), { type: 'pet', cat: 'amber' })!
+  const befriended = applyCommand(greeted, { type: 'complete', quest: 'bedroom-fill-water-bowl' })!
+  await writeSave(page, applyCommand(befriended, { type: 'select-companion', location: 'bedroom', cat: 'amber', expected: null })!)
+  await page.reload()
+  await page.getByRole('button', { name: 'Wróć do gry' }).click()
+  await expect(stage(page)).toHaveAttribute('data-companion', 'amber')
+  await page.keyboard.down('d')
+  await expect(stage(page)).toHaveAttribute('data-companion-activity', 'walking')
+  await dispatch('pause')
+  await expect(audio).toHaveJSProperty('paused', true)
+  const [followerBefore, followerAfter] = await stage(page).evaluate(async ({ dataset }) => {
+    const pose = () => [dataset.companionX, dataset.companionY, dataset.companionActivity]
+    const before = pose()
+    for (let frame = 0; frame < 8; frame++) await new Promise(requestAnimationFrame)
+    return [before, pose()]
+  })
+  expect(followerAfter).toEqual(followerBefore)
+  await page.keyboard.up('d')
+  await dispatch('appStateChange', { isActive: true })
+  await expect(stage(page)).toHaveAttribute('data-companion-activity', 'waiting')
+  await expect(stage(page)).toHaveAttribute('data-companion', 'amber')
 })
 
 test('tablet view preserves usable controls and canvas proportions on rotation', async ({ page }) => {
