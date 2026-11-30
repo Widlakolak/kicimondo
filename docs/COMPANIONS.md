@@ -1,6 +1,6 @@
 # Cat companions — approved design
 
-Status: direction approved by the owner after Stage 11.1. The mechanics below are planned, not shipped. The curiosity capacity, cost, trust threshold, depletion trigger and return behaviour are approved. Other numerical details and content assignments are initial balancing proposals.
+The owner approved the design after Stage 11.1. Stage 12 implements friendship requirements, invitations, home assignments, selection and following. Subsequent mechanics are planned. The curiosity capacity, cost, trust threshold, depletion trigger and return behaviour are approved. Other numerical details and content assignments are initial balancing proposals.
 
 ## Purpose
 
