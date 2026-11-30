@@ -20,7 +20,7 @@ Stage 04 and Stage 05 are merged with green CI. Stage 05 owner gameplay review a
 | 11 | [Forest exploration](stages/11-forest.md) | Merged in PR #13; 100 PS across 18 maps, orchard at 40 PS, forest at 64 PS, 12 outdoor traces and four fictional animal riddles. PR CI passed; post-merge Frontend failed on the stream-pebble-sort route (run 46382995977). Owner and physical-device checks pending. |
 | 11.1 | [Forest movement hotfix](stages/11-1-movement-hotfix.md) | Merged in PR #14. Touch targets stay stable across camera motion and collision corner roundoff is handled. Main CI green after Android retry. Family APK 0.11.1; physical owner review pending. |
 | 12 | [Cat companions](stages/12-cat-companions.md) | Merged in PR #15. Discovery and trust 2, four permanent invitations, Kicipedia selection, collision-aware following and save schema 4. Main CI and GHCR release passed; deployed on QNAP. Owner gameplay and tablet acceptance pending. |
-| 13 | [Levels and cat training](stages/13-cat-training.md) | Approved for implementation: derived levels, four skills, talents and affinities, four stations, 12 training patterns and persistent training assignments. |
+| 13 | [Levels and cat training](stages/13-cat-training.md) | Derived levels, four skills, natural talents and affinities, four stations, 12 training patterns and persistent assignments in save schema 5. Owner gameplay and physical-device acceptance pending. |
 | 14 | World secrets | Skill-based discoveries and optional hidden activities. |
 | 15 | Curiosity and return | Capacity 100, cost 20 per new expedition task, no time drain, recovery at home, choice to stay alone or follow the returning cat; optional skip after choosing to follow. |
 | 16 | Cat spa | Better rest and recovery at home. |

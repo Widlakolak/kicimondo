@@ -1,6 +1,6 @@
 # Cat companions — approved design
 
-The owner approved the design after Stage 11.1. Stage 12 implements friendship requirements, invitations, home assignments, selection and following. Subsequent mechanics are planned. The curiosity capacity, cost, trust threshold, depletion trigger and return behaviour are approved. Other numerical details and content assignments are initial balancing proposals.
+The owner approved the design after Stage 11.1. Stage 12 implements friendship requirements, invitations, home assignments, selection and following. Stage 13 implements player levels, natural talents and training at home. Field skills, secrets and curiosity are planned. The curiosity capacity, cost, trust threshold, depletion trigger and return behaviour are approved. Other numerical details and content assignments are initial balancing proposals.
 
 ## Purpose
 
@@ -34,11 +34,11 @@ There is one active companion at most. A cat has one authoritative assignment: r
 | Ability | Level | Handwriting family | Home training | Field use |
 | --- | ---: | --- | --- | --- |
 | Long jump | 2 | Acute angles and zigzags | Playroom platforms | Reach distant ledges or objects |
-| Climb | 3 | Vertical lines and stairs | Restored garden post or workshop training prop | Tree and high shelf secrets |
+| Climb | 3 | Vertical lines and stairs | Beside the restored garden scratching post | Tree and high shelf secrets |
 | Purr | 4 | Loops and gentle arcs | Living room cushions | Friendly fictional riddles and sound puzzles |
 | Swim | 5 | Rounded waves | Fictional bathroom water station | Retrieve objects from an island while the player stays on land |
 
-Proposed talents: Bursztynek — purr; Puszek — swim; Łatka — climb; Migotka — jump; Cień — future tracking; Iskierka — future sound ability (hiss only as a fictional sound puzzle, not a way to scare animals). No promised functionality for future abilities. Any cat may learn the four implemented abilities. Initial training cost: talent 0, affinity 1, ordinary 3 distinct successful exercises. The [Stage 13 specification](stages/13-cat-training.md) defines initial affinities, one cat per station, 12 patterns and the precise training loop. No chance rolls, waiting hours, paid shortcuts, strict tracing requirement or rewards for training. Use a finite roster of stable exercise IDs; deterministic variants and accessible alternative. Select a cat at home and send it to the relevant unlocked station, then practise together there. Cancel training explicitly or finish mastery to return the cat to its assigned home; successful exercises are retained. The cat cannot be a companion and train simultaneously. Switching assignment is explicit and reversible. Store successful training evidence, not arbitrary skill flags; derive mastery and level gates.
+Bursztynek naturally purrs, Puszek swims, Łatka climbs and Migotka jumps. Cień and Iskierka have no innate talent in the current skill set. Any cat may learn any of the four skills. Talent takes zero exercises, affinity takes one and ordinary mastery takes three distinct successful exercises in sequence. The [Stage 13 specification](stages/13-cat-training.md) defines initial affinities, one cat per station, 12 patterns and the precise training loop. No chance rolls, waiting hours, paid shortcuts, strict tracing requirement or rewards for training. Use a finite roster of stable exercise IDs; deterministic variants and accessible alternative. Select a cat at home and send it to the relevant unlocked station, then practise together there. Cancel training explicitly or finish mastery to return the cat to its assigned home; successful exercises are retained. The cat cannot be a companion and train simultaneously. Switching assignment is explicit and reversible. Store successful training evidence, not arbitrary skill flags; derive mastery and level gates.
 
 ## Secrets (Stage 14 onward)
 

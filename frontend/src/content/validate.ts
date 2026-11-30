@@ -10,6 +10,10 @@ import { pl } from '../i18n/pl.ts'
 import { obtainableQuests, recipes } from './crafting.ts'
 import { attractions, isVisitor, visitorHomes } from './catCatalog.ts'
 import { companionSpawn } from '../core/companionFollower.ts'
+import { routeTo } from '../core/navigation.ts'
+import { skillIds, skills, trainingTraits } from './trainingCatalog.ts'
+import { trainingPl } from '../i18n/trainingPl.ts'
+import { starsForLevel } from '../core/playerLevel.ts'
 import { reachableLocations } from './routes.ts'
 import { cats, challenges, dialogues, locationIds, locations, mathOperations, pictureIds, quests, transitions, type Challenge, type LocationId, type SortChallenge } from './pack.ts'
 
@@ -104,6 +108,26 @@ export function validateContent(maps: Record<LocationId, LocationMap>) {
   require(stable(quests.map((quest) => quest.id)), 'invalid or duplicate quest ID')
   require(stable(quests.map((quest) => quest.reward.id)), 'invalid or duplicate reward ID')
   require(stable(cats.map(({ id }) => id)), 'invalid or duplicate cat ID')
+  const trainingExercises = skillIds.flatMap((skill) => skills[skill].exercises)
+  require(trainingExercises.length === 12 && stable(trainingExercises.map(({ id }) => id)) &&
+    unique(trainingExercises.map(({ guide }) => JSON.stringify(guide.strokes))), 'invalid training exercise roster')
+  for (const skill of skillIds) {
+    const { exercises, level, station } = skills[skill]
+    const minimum = starsForLevel(level)
+    require(Object.hasOwn(trainingPl.names, skill) && exercises.length === 3 && minimum !== undefined &&
+      reachableLocations(minimum).has(station.location) && (!station.prerequisite ||
+        attractions.some(({ object, location }) => location === station.location && object === station.prerequisite)),
+      'invalid training station or requirement for ' + skill)
+    exercises.forEach(({ id, guide }, index) => require(id === skill + '-0' + (index + 1) &&
+      Object.hasOwn(trainingPl.exercises, id) && guide.tolerance >= .045 && guide.tolerance <= .075 &&
+      guide.strokes.length === 1 && guide.strokes.every((stroke) => stroke.length >= 2 && stroke.length <= 128 &&
+        stroke.every(({ x, y }, i) => x >= .08 && x <= 2.32 && y >= .08 && y <= .92 &&
+          (i === 0 || Math.hypot(x - stroke[i - 1].x, y - stroke[i - 1].y) > .001))), 'invalid training guide ' + id))
+  }
+  require(cats.every(({ id }) => {
+    const { talent, affinity } = trainingTraits[id]
+    return !!affinity && talent !== affinity && skillIds.includes(affinity) && (!talent || skillIds.includes(talent))
+  }), 'invalid training traits')
   require(Object.keys(visitorHomes).length === 4 && cats.every(({ id, requires }) => isVisitor(id) === Boolean(requires)) &&
     unique(Object.values(visitorHomes).map(({ location }) => location)), 'invalid visitor home assignments')
   require(unique(attractions.map(({ location, object }) => location + '/' + object)) &&
@@ -172,7 +196,9 @@ export function validateContent(maps: Record<LocationId, LocationMap>) {
     require(entry && Number.isInteger(entry.x) && Number.isInteger(entry.y), 'invalid entry spawn for ' + id)
     const reachable = walkableFrom(map, entry!)
     const solids = solidsFor(map)
-    const homeCats = cats.filter((cat) => cat.location === id).map(({ greet }) => greet)
+    const localCats = cats.filter((cat) => cat.location === id)
+    const homeCats = localCats.map(({ greet }) => greet)
+    const catStops = localCats.flatMap(({ greet, rest, roam }) => [greet, rest, ...(roam ?? [])])
     for (const [cat, home] of Object.entries(visitorHomes)) {
       if (home.location !== id) continue
       const stops = [home.greet, home.rest, ...home.roam]
@@ -180,6 +206,19 @@ export function validateContent(maps: Record<LocationId, LocationMap>) {
         Math.hypot(anchor.x - point.x, anchor.y - point.y) >= anchor.radius + 8) &&
         stops.every((target) => clearCatRoute(point, target, solids))), 'unsafe indoor home for ' + cat)
       homeCats.push(home.greet)
+      catStops.push(...stops)
+    }
+    const station = skillIds.map((skill) => skills[skill].station).find(({ location }) => location === id)
+    if (station) {
+      const { anchor, cat, box } = station
+      require(reachable(anchor) && reachable(cat) && clearCatRoute(anchor, cat, solids) &&
+        [...map.spawns.values()].every((point) => routeTo(point, anchor, map, solids) && routeTo(anchor, point, map, solids)) &&
+        map.anchors.every((other) => other.id !== anchor.id && Math.hypot(anchor.x - other.x, anchor.y - other.y) > anchor.radius + other.radius) &&
+        map.furniture.every(({ box: prop }) => box.x + box.width <= prop.x || prop.x + prop.width <= box.x ||
+          box.y + box.height <= prop.y || prop.y + prop.height <= box.y) &&
+        [...catStops, ...attractions.filter(({ location }) => location === id).map(({ position }) => position)].every((point) =>
+          Math.hypot(point.x - cat.x, point.y - cat.y) >= 18), 'unsafe training station in ' + id)
+      homeCats.push(cat)
     }
     for (const [spawn, point] of map.spawns) {
       require(reachable(point), 'unreachable spawn ' + id + '/' + spawn)

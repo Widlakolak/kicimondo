@@ -52,3 +52,48 @@ Use typed local state and domain commands (assign, cancel, complete exercise) wi
 - Run strict npm install, lint, typecheck, unit, contracts check, build, complete Playwright, backend, production smoke and Android APK verification. VersionName 0.13.0, versionCode 15 or next monotonic value. Preserve API24, app ID, native origin, offline PWA and cached pack. Report real results, external download problems and physical test limitations.
 - Read AGENTS, README, COMPANIONS, ROADMAP, GAME_DESIGN, EDUCATION, CONTENT, ARCHITECTURE, TESTING, PRIVACY, DEPLOYMENT, Stage 10, 11.1 and 12. Start latest main; one focused PR on stage-13-cat-training. Update actual docs, links, tests and owner acceptance checklist. Polish UI/report, concise English code/docs. No changes to server infrastructure, no release publish, merge or deployment. Stop for owner review.
 - Out of scope: new secret quests, field ability gestures/animations, additional rewards, new areas, curiosity/return choice/spa, additional skills, combat, network features and store publication.
+
+## Implementation
+
+Player levels are derived from 0, 8, 16, 32, 64 and 100 lifetime stars. The catalog reserves 128 and 256 for future levels. The current HUD ends at level 6. Feedback appears once on a committed crossing. The standard dock puts optional room facts and longer status text in a flexible scrolling pane so the level and 48 px movement controls fit at 640 × 360.
+
+Choose **Umiejętności** in a known cat's Kicipedia profile. Cats need two trust events and garden visitors also need a home invitation. View skills away from home or send an eligible cat from home. Available cats move to the station as soon as the assignment commits. Use **Ćwicz** beside the station. Its rounded teal skill badge distinguishes it from a rewarded paw marker. Cancel from the station or the skill card at home. A cancelled assignment keeps completed exercises. Mastery frees the station and returns the cat to its assigned home.
+
+Station positions use logical map pixels. The anchor radius is 14 px and the props have no collision. Build validation checks furniture, existing interaction radii, cat activity stops, reachable routes in both directions and room arrivals for a companion when a station is occupied.
+
+| Skill | Room | Interaction anchor | Cat position | Prerequisite |
+| --- | --- | --- | --- | --- |
+| jump | Playroom | (119, 132) | (109, 111) | Level 2 |
+| climb | Garden | (216, 117) | (230, 106) | Level 3 and restored garden scratching post |
+| purr | Living room | (115, 162) | (128, 147) | Level 4 |
+| swim | Bathroom | (219, 125) | (235, 113) | Level 5 |
+
+| ID | Polish exercise | Movement |
+| --- | --- | --- |
+| jump-01 | Dwa podesty | Two angular hops with straight approaches |
+| jump-02 | Skoki nad szczelinami | Three changes of height and landing width |
+| jump-03 | Zygzak na podeście | Alternating rises, a pause on a ledge and a low landing |
+| climb-01 | Dwa stopnie | Two broad steps with vertical rises |
+| climb-02 | Drabinki różnej wysokości | High rise, controlled descent and a second rise |
+| climb-03 | Schodki i półki | Short steps, a shelf, a descent and a final rise |
+| purr-01 | Łagodne łuki | Gentle arcs with a rounded trough |
+| purr-02 | Pętelka na poduszce | One broad loop joining two arcs |
+| purr-03 | Pętla i kołysanie | A loop, a direction change and smaller arcs |
+| swim-01 | Łagodna fala | One broad rise and trough |
+| swim-02 | Dwie fale | Two varying waves |
+| swim-03 | Trzy małe fale | Three shorter waves with alternating directions |
+
+The station uses the same wide SVG viewBox, pointer input, demonstration and numbered alternative as handwriting practice. It starts in **Nauka**. Talent is derived without exercises. An affinity requires the first exercise and ordinary mastery requires all three in order. A completion stores only the cat and exercise IDs. The training command commits assignment changes, dismissal and evidence through the local save transaction. The assignment token and reset generation protect against stale submissions. Training requires a durable write and leaves stars, trust, materials, quest state and practice history intact.
+
+Save schema 5 keeps world content 6, educational compatibility 4 and IndexedDB version 2. Loading schema 4 preserves the active companion, invitations and previous progression, with empty training. Earlier migrations, practice history and its revision, the recovery snapshot, reset generation and existing educational downloads remain supported. Stage 12 can preserve a newer unsupported record during rollback. Continue current training with a compatible Stage 13 build on the same origin.
+
+## Owner acceptance
+
+- Load a known save and compare stars, room, trust, invitations and notebook history. On a fresh profile, earn the eighth star and check that the level message appears once. At 100 stars, check the maximum-level message.
+- At home, open Kicipedia, select Bursztynek and choose **Umiejętności**. Compare innate purring, affinity for climbing, normal jumping and the level requirement for swimming.
+- Send Bursztynek to the playroom. Follow the marker to the platforms and try **Ćwicz** with a finger. Lift, resume and try the numbered alternative. Leave after one success and return to check the next exercise.
+- Cancel before mastery, then send the same cat back and check that its exercise progress remains. Finish the remaining guides and confirm that the cat returns home, the skill is mastered and the star and trust counts are unchanged.
+- With one active companion, send two different eligible cats to separate stations. Visit each in turn and check that the follower remains present. Try to fill an occupied station and verify that the current cat stays there.
+- Try to send an active companion to training. Choose **Zostań z kotkiem** once, then confirm the transfer on a second attempt. Inspect the restored garden scratching post and its separate climb station.
+- Open the bathroom station, read the fictional-water note and exercise in fullscreen with controls hidden. Use Android Back, pause, rotate and resume. Repeat while offline and reopen the application at the station.
+- With a matching signing certificate, verify a Stage 12 to Stage 13 APK upgrade in place. Check app restart and airplane-mode startup on the Huawei MediaPad T5.

@@ -8,6 +8,10 @@ Use deterministic fixtures and fake clocks/seeds where needed. Report real comma
 
 Run the companion browser tests with `npm run test:browser -- e2e/companions.spec.ts`. They check a first discovery and greeting, all four invitations and a return trip through all 18 rooms. The suite also retains the separate 100-star solo playthrough. Set `KICIMONDO_VISUAL_REVIEW=1` to capture the companion HUD, Kicipedia and expedition screenshots. [Stage 12 acceptance](stages/12-cat-companions.md#owner-acceptance)
 
+## Cat training
+
+Run `npm run test:browser -- e2e/training.spec.ts` for an offline start from a fresh profile, four actual station interactions, affinity and ordinary mastery, cancelled and failed writes, reload, native lifecycle simulation, rotation and a five-size landscape matrix. Set `KICIMONDO_VISUAL_REVIEW=1` to collect `stage-13-visual-review` in Frontend CI. The synthetic late-game profiles exercise the same command and movement paths as the fresh-profile scenario. [Stage 13 owner checks](stages/13-cat-training.md#owner-acceptance)
+
 ## Client
 
 Use Vitest for pure domain rules and React components where appropriate; Playwright for a small browser smoke suite as soon as the room is available. Test Phaser-independent functions directly. Browser smoke tests should verify meaningful visible behaviour through accessible controls and a minimal observable game state, not rely on brittle screenshots or arbitrary sleeps. Run lint, type checking, unit tests and the production build on every implementation PR. Add visual/manual checks for canvas interactions.

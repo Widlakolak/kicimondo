@@ -4,6 +4,7 @@ import { canPet, petCat, startCat, stepCat, type CatState } from './cat.ts'
 import { assignedHome, catAssignment, catAtHome, emptyCompanions } from './companions'
 import { eligibleCats, VisitorRotation } from './habitat.ts'
 import type { Box, Point } from './room.ts'
+import type { TrainingAssignment } from './training'
 
 export const petRadius = 25
 
@@ -28,20 +29,20 @@ export class CatPopulation {
     this.setWorld([])
   }
 
-  setWorld(objects: readonly string[], companions = this.companions) {
+  setWorld(objects: readonly string[], companions = this.companions, training: readonly TrainingAssignment[] = []) {
     this.restored = objects
     this.companions = companions
     for (const [id, entity] of this.entities) {
-      const assignment = catAssignment(entity.definition, companions)
+      const assignment = catAssignment(entity.definition, companions, training)
       if (assignment !== (entity.definition.requires ? 'visiting' : 'home')) this.remove(id)
     }
     for (const definition of this.homes) {
       const { id } = definition
-      if (catAssignment(definition, companions) === 'home' && !this.has(id)) this.add(definition)
+      if (catAssignment(definition, companions, training) === 'home' && !this.has(id)) this.add(definition)
     }
     if (!this.visitors.size) return
     this.eligible = eligibleCats(this.location, objects)
-      .filter((cat) => catAssignment(cat, companions) === 'visiting').map(({ id }) => id)
+      .filter((cat) => catAssignment(cat, companions, training) === 'visiting').map(({ id }) => id)
     this.rotate(0)
   }
 

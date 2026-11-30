@@ -231,6 +231,6 @@ test('keeps the same cached educational pack for a completed Stage 10 quest afte
   await page.getByRole('button', { name: 'Woda dla kota', exact: true }).click()
   await expect(page.getByRole('img', { name: 'Kropla', exact: true })).toHaveCount(first.answer)
   expect(api.requests()).toBe(2)
-  expect(await saveRecord(page)).toMatchObject({ schemaVersion: 4, contentVersion: 6,
+  expect(await saveRecord(page)).toMatchObject({ schemaVersion: 5, contentVersion: 6,
     rewards: stage111.rewards, companions: { active: 'amber', invited: [] } })
 })

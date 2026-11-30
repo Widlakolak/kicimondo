@@ -141,6 +141,10 @@
 .task-count { margin: .2rem 0 0; font-size: .88rem; }
 .task-count b { color: #ffdf87; font-size: 1.2rem; }
 .expanded .task-count { grid-column: 1; grid-row: 2; font-size: .75rem; }
+.player-level { margin-top: .15rem; font-size: .83rem; }
+.player-level strong { color: #ffdf87; white-space: nowrap; }
+.player-level span { color: #ead4bf; }
+.expanded .player-level { grid-column: 1 / -1; text-align: end; font-size: .75rem; }
 .companion-status { display: flex; align-items: center; gap: .3rem; font-size: .88rem; color: #ffedc9; }
 .companion-status .cat-portrait { flex: none; width: 36px; height: 26px; }
 .expanded .companion-status { grid-column: 1 / -1; justify-self: end; }
@@ -161,6 +165,14 @@
 .companion-panel { padding: .55rem; border: 1px solid #d8c8b6; border-radius: .45rem; background: #edf1e5; }
 .gameplay .companion-panel p, .gameplay .cat-details p { font-size: 1rem; }
 .companion-panel button { padding: .35rem .65rem; }
+.skills-heading { margin: .15rem 0 .35rem; }
+.skill-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.skill-grid li { padding: .45rem .55rem; border: 1px solid var(--outline); border-radius: .45rem; background: #edf1e5; }
+.skill-grid h4 { margin: 0; font-size: 1.05rem; }
+.skill-grid h4 span { display: inline-block; text-align: center; width: 1.4rem; color: #206168; }
+.gameplay .skill-grid p { margin: .15rem 0; font-size: .95rem; }
+.skill-grid button { margin-top: .15rem; padding: .3rem .5rem; }
+.training-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
 
 .welcome h1, .gameplay h1, .gameplay h2 { font-family: system-ui, sans-serif; }
 .gameplay dialog {

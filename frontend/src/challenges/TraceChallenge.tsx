@@ -201,8 +201,9 @@ export function TraceChallenge({ guide, instructions, hintText, targets, busy, n
         <div className={notebook ? 'sequence notebook-sequence' : 'sequence'} role="group" aria-label={labels.targets}>
           {Array.from({ length: targets }, (_, index) => (
             <GameButton key={index} className={index < sequence ? 'primary' : 'secondary'}
-              aria-label={labels.target(index + 1)} disabled={busy || index < sequence}
+              aria-label={labels.target(index + 1)} disabled={busy || suspended || index < sequence}
               onActivate={() => {
+                if (suspended || document.hidden) return
                 setHint(false)
                 const next = advanceSequence(sequence, index)
                 setOrderError(next === sequence)

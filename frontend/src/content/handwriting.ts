@@ -17,12 +17,12 @@ type Stroke = readonly Mark[]
 type Model = readonly [string, string, Stroke, 'curve'?]
 const radii: Record<Level, number> = { easy: .062, medium: .049, hard: .037 }
 
-function line(stroke: Stroke): Point[] {
+export function line(stroke: Stroke): Point[] {
   return stroke.map(([x, y]) => ({ x: x / 100, y: y / 100 }))
 }
 
 // Smooth through the authored landmarks. The same polyline draws the corridor and measures input.
-function curve(stroke: Stroke): Point[] {
+export function curve(stroke: Stroke): Point[] {
   const points = line(stroke)
   const path = [points[0]]
   for (let i = 0; i < points.length - 1; i++) {
