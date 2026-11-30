@@ -4,6 +4,7 @@ import { mathQuestions } from '../src/core/education'
 import { pl } from '../src/i18n/pl'
 import { fromHouse, stage05Record } from './gardenFixtures'
 import { buttonAlternative, expectRoomReady, holdKey, pixelAt, reach, saveRecord, stage } from './roomHelpers'
+import { maps, walk as walkToPoint } from './worldRoutes'
 
 test.use({ viewport: { width: 960, height: 600 }, isMobile: true, hasTouch: true })
 
@@ -141,8 +142,9 @@ test('plays the garden offline, encounters all visitors and comes home with 25 P
   await buttonAlternative(page)
   await close(page, reward)
 
-  await walk(page, null, 153)
-  await walk(page, 50, null)
+  // Use the scene's arrival point so a long key hold cannot overshoot the toy basket's range.
+  const toys = maps.garden.anchors.find(({ id }) => id === 'garden-toys')!
+  await walkToPoint(page, 'garden', toys)
   await interact(page)
   await sort(page, challenges['sort-garden-toys'])
   await walk(page, 120, null)
