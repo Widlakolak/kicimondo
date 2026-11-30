@@ -23,6 +23,7 @@ import { RoomInput } from './game/RoomInput'
 import { pawPixels } from './game/taskMarkers'
 import { pl } from './i18n/pl'
 import { GameButton } from './platform/GameButton'
+import { suppressCompatibilityClick } from './platform/touchInteraction'
 import { RotateDevice } from './platform/RotateDevice'
 import { lockLandscape, usePortrait } from './platform/landscape'
 import './gameplay.css'
@@ -544,6 +545,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
           if (press?.id !== event.pointerId) return
           worldPress.current = null
           if (press.revision === input.revision && Math.hypot(press.client.x - event.clientX, press.client.y - event.clientY) <= 12) {
+            if (event.pointerType === 'touch') suppressCompatibilityClick(event.nativeEvent)
             engine.current?.tapWorld(press.world)
           }
         }}

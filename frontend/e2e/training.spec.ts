@@ -8,7 +8,7 @@ import { applyCommand, newSave, type Save } from '../src/core/progress'
 import { pl } from '../src/i18n/pl'
 import { trainingPl as text } from '../src/i18n/trainingPl'
 import { earn, travel } from './gardenFixtures'
-import { enterRoom, expectRoomReady, saveRecord, stage, writeSave } from './roomHelpers'
+import { enterRoom, expectRoomReady, saveRecord, stage, worldClient, writeSave } from './roomHelpers'
 import { inspect, maps, stepsBetween, tapVisible, walk } from './worldRoutes'
 
 test.use({ hasTouch: true, deviceScaleFactor: 2, viewport: { width: 844, height: 390 }, reducedMotion: 'reduce' })
@@ -109,6 +109,63 @@ async function startOffline(page: Page, context: BrowserContext, save: Save) {
   await resume(page)
   await expect(stage(page)).toHaveAttribute('data-x', /\d+/)
 }
+
+test('requires a separate touch to start when the station opens under the finger', async ({ page, context }) => {
+  await page.setViewportSize({ width: 640, height: 360 })
+  const { location, anchor, box } = skills.jump.station
+  const befriended = applyCommand(seed(), { type: 'pet', cat: 'amber' })!
+  const ready = travel(earn(befriended, (quest) => quests.slice(0, 8).includes(quest)), location)
+  const assigned = applyCommand(ready, { type: 'assign-training', location, cat: 'amber', skill: 'jump',
+    expectedActive: null, expectedRevision: 0, confirmDismissal: false })!
+  await startOffline(page, context, assigned)
+  await expect(stage(page)).toHaveAttribute('data-training-cat', 'amber')
+  await walk(page, location, anchor)
+  await expect(stage(page)).not.toHaveAttribute('data-destination', 'walking')
+  const point = await worldClient(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 })
+  const stationDialog = page.getByRole('dialog', { name: `${text.heading} · ${text.names.jump}` })
+  const start = action(page, text.start)
+
+  await page.keyboard.press('e')
+  await expect(stationDialog).toBeVisible()
+  const button = (await start.boundingBox())!
+  await action(page, pl.close).press('Enter')
+  await expectRoomReady(page)
+  // Align Start with the original tap independently of the runner's fonts and dialog metrics.
+  await page.addStyleTag({ content: `.gameplay dialog { transform: translate(
+    ${point.x - button.x - button.width / 2}px, ${point.y - button.y - button.height / 2}px); }` })
+
+  await page.touchscreen.tap(point.x, point.y)
+  await expect(dialog(page)).toContainText(text.names.jump)
+  await expect(stationDialog).toContainText(pl.cat.names.amber)
+  await expect(stationDialog).toContainText(text.progress(0, 3))
+  expect(await start.evaluate((node, at) => node.contains(document.elementFromPoint(at.x, at.y)), point)).toBe(true)
+  const x = await stage(page).getAttribute('data-x')
+  await page.keyboard.down('d')
+  try {
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    await expect(stage(page)).toHaveAttribute('data-x', x!)
+  } finally {
+    await page.keyboard.up('d')
+  }
+
+  await page.touchscreen.tap(point.x, point.y)
+  await expect(dialog(page)).toContainText(text.exercises['jump-01'])
+  await action(page, pl.cancel).press('Enter')
+  await expectRoomReady(page)
+
+  await page.mouse.click(point.x, point.y)
+  await expect(stationDialog).toBeVisible()
+  await start.click()
+  await expect(dialog(page)).toContainText(text.exercises['jump-01'])
+  await action(page, pl.cancel).click()
+  await expectRoomReady(page)
+
+  await page.keyboard.press('e')
+  await expect(stationDialog).toBeVisible()
+  await action(page, text.cancel).press('Enter')
+  await expectRoomReady(page)
+  expect((await saveRecord(page)).training).toMatchObject({ assignments: [], evidence: [] })
+})
 
 test('earns level two in the adventure and trains Bursztynek with touch, numbered exercises and a later return', async ({ page, context }, info) => {
   test.setTimeout(150000)
