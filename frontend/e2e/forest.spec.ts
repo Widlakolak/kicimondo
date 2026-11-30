@@ -3,7 +3,7 @@ import { challenges } from '../src/content/pack'
 import { newSave } from '../src/core/progress'
 import { pl } from '../src/i18n/pl'
 import { earn, travel } from './gardenFixtures'
-import { enterRoom, expectRoomReady, saveRecord, stage } from './roomHelpers'
+import { enterRoom, expectRoomReady, holdKey, reach, saveRecord, stage, worldClient, writeSave } from './roomHelpers'
 
 test.use({ hasTouch: true, viewport: { width: 640, height: 360 } })
 
@@ -69,4 +69,70 @@ test('replays a finished meadow trace offline and returns to the same world', as
   await expectRoomReady(page)
   expect(await canvas!.evaluate((node) => node === document.querySelector('.stage canvas'))).toBe(true)
   expect(await saveRecord(page)).toEqual(saved)
+})
+
+test.describe('stream movement', () => {
+  test.use({ viewport: { width: 1240, height: 390 }, reducedMotion: 'reduce' })
+
+  test('keeps the pebble paw under a stationary touch while crossing the bridge', async ({ page, context }, info) => {
+    const save = travel(earn(newSave({ avatar: 'girl', nickname: 'Listek' }), ({ introduced, location }) =>
+      introduced <= 5 || location === 'orchard' || location === 'meadow'), 'stream')
+    await page.goto('/')
+    await expect(page.getByText(pl.offline.ready, { exact: true })).toBeVisible()
+    await enterRoom(page)
+    await writeSave(page, save)
+    await context.setOffline(true)
+    await page.reload()
+    await page.getByRole('button', { name: pl.continue, exact: true }).tap()
+    const world = stage(page)
+    await expect(world).toHaveAttribute('data-x', '73')
+    const tap = async (x: number, y: number) => {
+      const client = await worldClient(page, { x, y })
+      await page.touchscreen.tap(client.x, client.y)
+    }
+    const arrive = async (x: number, y: number) => {
+      await expect(world).toHaveAttribute('data-x', String(x))
+      await expect(world).toHaveAttribute('data-y', String(y))
+      await expect(world).not.toHaveAttribute('data-destination', 'walking')
+    }
+    await tap(364, 160)
+    await arrive(364, 160)
+    if (process.env.KICIMONDO_VISUAL_REVIEW === '1') {
+      await page.screenshot({ path: info.outputPath('visual-stream-east-bank.png') })
+    }
+
+    const device = await context.newCDPSession(page)
+    await tap(184, 160)
+    await expect(world).toHaveAttribute('data-destination', 'walking')
+    const before = Number(await world.getAttribute('data-camera-x'))
+    const paw = await worldClient(page, { x: 135, y: 204 })
+    // The camera is still clamped to the east edge when this touch starts.
+    await device.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [paw] })
+    await arrive(184, 160)
+    expect(before - Number(await world.getAttribute('data-camera-x'))).toBeGreaterThan(25)
+    if (process.env.KICIMONDO_VISUAL_REVIEW === '1') {
+      await page.screenshot({ path: info.outputPath('visual-stream-bridge-return.png') })
+    }
+    await device.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await device.detach()
+    await arrive(134, 252)
+
+    const quest = page.getByRole('dialog', { name: pl.challenges['stream-pebble-sort'].title })
+    await tap(134, 226)
+    await expect(quest).toBeVisible()
+    if (process.env.KICIMONDO_VISUAL_REVIEW === '1') {
+      await page.screenshot({ path: info.outputPath('visual-stream-pebble-sort.png') })
+    }
+    await quest.getByRole('button', { name: pl.cancel, exact: true }).tap()
+    await expectRoomReady(page)
+
+    const interact = page.getByRole('button', { name: pl.interact, exact: true })
+    await holdKey(page, 'ArrowDown', () => reach(page, 'y', 276, 1))
+    await expect(interact).toBeDisabled()
+    await holdKey(page, 'ArrowUp', () => reach(page, 'y', 260, -1))
+    await expect(interact).toBeEnabled()
+    await page.keyboard.press('e')
+    await expect(quest).toBeVisible()
+    expect(await saveRecord(page)).toEqual(save)
+  })
 })

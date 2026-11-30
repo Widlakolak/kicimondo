@@ -11,7 +11,7 @@ import { Picture } from './challenges/Picture'
 import { Challenge } from './challenges/Challenge'
 import { cats, challenges, dialogues, quests, transitions, type Challenge as ChallengeDefinition, type Dialogue, type Quest, type Transition } from './content/pack'
 import { meetsGate, pointsOf, trustOf, type Save, type SaveCommand } from './core/progress'
-import type { Direction, InteractionId } from './core/room'
+import type { Direction, InteractionId, Point } from './core/room'
 import { createRoom, type CatCue, type WorldState } from './game/createRoom'
 import { RoomInput } from './game/RoomInput'
 import { pawPixels } from './game/taskMarkers'
@@ -158,7 +158,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
   const [expanded, setExpanded] = useState(false)
   const [fullscreen, setFullscreen] = useState(false)
   const portrait = usePortrait()
-  const worldPress = useRef<{ id: number; x: number; y: number; revision: number } | null>(null)
+  const worldPress = useRef<{ id: number; client: Point; world: Point; revision: number } | null>(null)
   const host = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const modalHeading = useRef<HTMLHeadingElement>(null)
@@ -430,15 +430,19 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
       <div className="world" ref={host} role="img" aria-label={text.map}
         onPointerDown={(event) => {
           if (input.isPaused() || !event.isPrimary || event.button !== 0 || !(event.target instanceof HTMLCanvasElement)) return
-          worldPress.current = { id: event.pointerId, x: event.clientX, y: event.clientY, revision: input.revision }
+          const client = { x: event.clientX, y: event.clientY }
+          // The camera can scroll while the finger stays on the same screen pixel.
+          const worldPoint = engine.current?.toWorldPoint(client)
+          if (!worldPoint) return
+          worldPress.current = { id: event.pointerId, client, world: worldPoint, revision: input.revision }
           event.currentTarget.setPointerCapture(event.pointerId)
         }}
         onPointerUp={(event) => {
           const press = worldPress.current
           if (press?.id !== event.pointerId) return
           worldPress.current = null
-          if (press.revision === input.revision && Math.hypot(press.x - event.clientX, press.y - event.clientY) <= 12) {
-            engine.current?.tap({ x: event.clientX, y: event.clientY })
+          if (press.revision === input.revision && Math.hypot(press.client.x - event.clientX, press.client.y - event.clientY) <= 12) {
+            engine.current?.tapWorld(press.world)
           }
         }}
         onPointerCancel={(event) => {

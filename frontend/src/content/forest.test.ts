@@ -62,11 +62,12 @@ it('opens both gates exactly once at 40 and 64 and enters the forest with six un
   expect(nextQuestExit('orchard', new Set(['forest-trail']), 64)).toBe('to-meadow')
 })
 
-it('routes between every arrival and every outdoor anchor, with the bridge as the only route across water', () => {
-  for (const location of Object.keys(outdoorLocations) as (keyof typeof outdoorLocations)[]) {
+it('routes to outdoor anchors from arrivals and other anchors, with the bridge as the only route across water', () => {
+  const locations = ['garden', ...Object.keys(outdoorLocations)] as LocationId[]
+  for (const location of locations) {
     const map = maps[location]
     const solids = solidsFor(map)
-    for (const from of map.spawns.values()) {
+    for (const from of [...map.spawns.values(), ...map.anchors]) {
       for (const to of map.anchors) {
         const route = routeTo(from, to, map, solids)
         expect(route, location + '/' + to.id).not.toBeNull()

@@ -32,3 +32,12 @@ it('routes to every interaction anchor from every spawn in the shipped maps', ()
     }
   }
 })
+
+it('keeps an interpolated step on the pebble tray corner and rejects an actual corner cut', () => {
+  const solids = solidsFor(maps.stream)
+  // At 59 Hz the waypoint follower reaches this step along the tangent from (176, 240) to (160, 248).
+  const from = { x: 170.60311728820386, y: 242.698441355898 }
+  const to = { x: 169.25389661025483, y: 243.37305169487254 }
+  expect(clearSegment(from, to, solids)).toBe(true)
+  expect(clearSegment({ ...from, y: from.y - 0.01 }, { ...to, y: to.y - 0.01 }, solids)).toBe(false)
+})

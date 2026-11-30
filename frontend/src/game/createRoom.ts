@@ -483,13 +483,14 @@ export function createRoom(
   const observer = new ResizeObserver(resize)
   observer.observe(parent)
   return {
-    tap(client: Point) {
+    toWorldPoint(client: Point) {
       if (!scene) return
       const rect = game.canvas.getBoundingClientRect()
       if (!rect.width || !rect.height) return
       const camera = scene.cameras.main
-      scene.tap(canvasToWorld(client, rect, { x: camera.scrollX, y: camera.scrollY, width: view.width, height: view.height }))
+      return canvasToWorld(client, rect, { x: camera.scrollX, y: camera.scrollY, width: view.width, height: view.height })
     },
+    tapWorld(point: Point) { scene?.tap(point) },
     setWorld(next: WorldState) {
       for (const id of next.discovered) observed.add(id)
       if (!same(world.hidden, next.hidden) || !same(world.restored, next.restored) ||

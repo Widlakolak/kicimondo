@@ -83,6 +83,7 @@ The browser suite serves the production build. On Linux, use `npx playwright ins
 - [Stage 09.1](docs/stages/09-1-clarity-audio-hotfix.md)
 - [Stage 10](docs/stages/10-education-practice.md)
 - [Stage 11](docs/stages/11-forest.md)
+- [Stage 11.1](docs/stages/11-1-movement-hotfix.md)
 - [Codex task prompt](docs/CODEX.md)
 
 The game uses Polish text. Code and technical documentation are in English. Names other than Kicimondo and Kicipedia are provisional. No open-source license has been selected.

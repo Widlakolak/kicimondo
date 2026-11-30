@@ -6,6 +6,9 @@ export type Anchor = Point & { id: InteractionId; radius: number }
 
 export type Direction = 'up' | 'down' | 'left' | 'right'
 
+// Contact with an edge is allowed. Ignore subpixel roundoff from interpolated steps.
+export const collisionRoundoff = 1e-9
+
 export function movement(held: ReadonlySet<Direction>): Point {
   const x = Number(held.has('right')) - Number(held.has('left'))
   const y = Number(held.has('down')) - Number(held.has('up'))
@@ -16,8 +19,8 @@ export function movement(held: ReadonlySet<Direction>): Point {
 // The collision footprint is centered on the avatar's feet.
 export function canStand({ x, y }: Point, solids: readonly Box[]): boolean {
   return !solids.some((box) =>
-    x + 5 > box.x && x - 5 < box.x + box.width &&
-    y + 3 > box.y && y - 3 < box.y + box.height,
+    x > box.x - 5 + collisionRoundoff && x < box.x + box.width + 5 - collisionRoundoff &&
+    y > box.y - 3 + collisionRoundoff && y < box.y + box.height + 3 - collisionRoundoff,
   )
 }
 

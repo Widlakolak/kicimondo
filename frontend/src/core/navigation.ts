@@ -1,4 +1,4 @@
-import { canStand, type Box, type Point } from './room.ts'
+import { canStand, collisionRoundoff, type Box, type Point } from './room.ts'
 import type { Viewport } from './camera'
 
 const spacing = 8
@@ -11,7 +11,8 @@ export function clearSegment(from: Point, to: Point, solids: readonly Box[]) {
   const dx = to.x - from.x
   const dy = to.y - from.y
   return !solids.some(({ x, y, width, height }) => {
-    const left = x - 5, right = x + width + 5, top = y - 3, bottom = y + height + 3
+    const left = x - 5 + collisionRoundoff, right = x + width + 5 - collisionRoundoff
+    const top = y - 3 + collisionRoundoff, bottom = y + height + 3 - collisionRoundoff
     if (!dx && (from.x <= left || from.x >= right)) return false
     if (!dy && (from.y <= top || from.y >= bottom)) return false
     const startX = dx ? (left - from.x) / dx : -Infinity
