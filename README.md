@@ -24,7 +24,7 @@ The owner confirmed that Stage 08.1 is running on QNAP over HTTPS. Owner gamepla
 
 ## Future ideas
 
-I would like to let players take a favourite cat on adventures beyond the house. The cat could help solve riddles from animals they meet in the forest. Some fictional creatures might be unfriendly, and special moves learned through tracing patterns could help the cat drive them away without hurting them. The companion selection, abilities and encounter rules still need design. None of this is implemented yet.
+I would like players to take a favourite befriended cat on adventures, train at home and discover hidden activities. Cats will have natural talents and learn skills such as jumping, climbing, purring and swimming through tracing exercises. Player levels will unlock new skills. Each cat will have 100 curiosity points, spending 20 for a new task completed together on an expedition. When curiosity runs out, the cat will lead the player home, with an option to skip the return walk. A future cat spa will help cats recover. There is no combat or enemy system. The first step is companion selection and following; the remaining mechanics are planned. See the [companion design](docs/COMPANIONS.md).
 
 A public Android release is a future option, not the next milestone. For now I am developing and testing the game with my family. If it proves useful to other families, I may explore a paid release or optional paid expansions for parents. No commercial model has been chosen. The family version remains free of ads, tracking and purchases.
 
@@ -59,6 +59,7 @@ The browser suite serves the production build. On Linux, use `npx playwright ins
 ## Documentation
 
 - [Game design](docs/GAME_DESIGN.md)
+- [Cat companion design](docs/COMPANIONS.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Education](docs/EDUCATION.md)
 - [Content](docs/CONTENT.md)
@@ -84,6 +85,7 @@ The browser suite serves the production build. On Linux, use `npx playwright ins
 - [Stage 10](docs/stages/10-education-practice.md)
 - [Stage 11](docs/stages/11-forest.md)
 - [Stage 11.1](docs/stages/11-1-movement-hotfix.md)
+- [Stage 12](docs/stages/12-cat-companions.md) (planned)
 - [Codex task prompt](docs/CODEX.md)
 
 The game uses Polish text. Code and technical documentation are in English. Names other than Kicimondo and Kicipedia are provisional. No open-source license has been selected.
