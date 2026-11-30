@@ -22,7 +22,7 @@ Stage 04 and Stage 05 are merged with green CI. Stage 05 owner gameplay review a
 | 12 | [Cat companions](stages/12-cat-companions.md) | Approved for implementation: discovery and trust 2, home invitations, selection, following, persistence. |
 | 13 | Levels and cat training | Natural talents, four skills, training stations and handwriting families. |
 | 14 | World secrets | Skill-based discoveries and optional hidden activities. |
-| 15 | Curiosity and return | Capacity 100, cost 20 per new expedition task, no time drain, recovery at home, automatic follow-home with skip. |
+| 15 | Curiosity and return | Capacity 100, cost 20 per new expedition task, no time drain, recovery at home, choice to stay alone or follow the returning cat; optional skip after choosing to follow. |
 | 16 | Cat spa | Better rest and recovery at home. |
 | 17+ | Village, academy, further world | 128/256+ PS, cat pupils, optional building freedom, later sync if justified |
 
