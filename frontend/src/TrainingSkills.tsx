@@ -9,6 +9,13 @@ import { GameButton } from './platform/GameButton'
 
 export type AssignTraining = Extract<TrainingCommand, { type: 'assign-training' }>
 
+const skillIcons = {
+  jump: 'M2 14h3l9-10M8 4h6v6',
+  climb: 'M2 14h5V9h4V4h5',
+  purr: 'M11 9a2 2 0 1 0-4 0 2 2 0 0 0 4 0ZM5 5a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8',
+  swim: 'M2 7q3.5-4 7 0t7 0M2 12q3.5-4 7 0t7 0',
+} as const
+
 export function TrainingSkills({ save, cat, busy, error, pending, manage, clearPending }: {
   save: Save
   cat: CatId
@@ -41,13 +48,17 @@ export function TrainingSkills({ save, cat, busy, error, pending, manage, clearP
     {error && <p role="status">{text.failed}</p>}
     <ul className="skill-grid">
       {skillIds.map((skill) => {
-        const { icon, level, station } = skills[skill]
+        const { level, station } = skills[skill]
         const progress = skillProgress(cat, skill, training.evidence)
         const block = trainingBlock(cat, skill, context, training)
         const occupying = training.assignments.find((entry) => entry.skill === skill)
         const destination = text.destination(pl.locations[station.location].title, text.station[skill])
         return <li key={skill} data-skill={skill}>
-          <h4><span aria-hidden="true">{icon}</span> {text.names[skill]}</h4>
+          <h4>
+            <svg aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.8"
+              strokeLinecap="round" strokeLinejoin="round"><path d={skillIcons[skill]} /></svg>
+            {text.names[skill]}
+          </h4>
           <p>{destination}</p>
           <p><strong>{text.requiredLevel(level)}</strong></p>
           <p>{[talent === skill && text.talent, affinity === skill && text.affinity,

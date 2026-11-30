@@ -22,7 +22,7 @@ function station(location: LocationId, skill: SkillId, x: number, y: number, cat
 
 export const skills = {
   jump: {
-    level: 2, icon: '↗', station: station('playroom', 'jump', 119, 132, { x: 109, y: 111 }),
+    level: 2, station: station('playroom', 'jump', 119, 132, { x: 109, y: 111 }),
     exercises: [
       exercise('jump-01', [[14,72],[58,72],[98,27],[134,72],[178,72],[204,45],[224,45]], .064),
       exercise('jump-02', [[14,67],[44,29],[71,67],[113,20],[145,67],[181,47],[214,67],[226,67]], .054),
@@ -30,7 +30,7 @@ export const skills = {
     ],
   },
   climb: {
-    level: 3, icon: '↑', station: station('garden', 'climb', 216, 117, { x: 230, y: 106 }, 'garden-post'),
+    level: 3, station: station('garden', 'climb', 216, 117, { x: 230, y: 106 }, 'garden-post'),
     exercises: [
       exercise('climb-01', [[15,79],[65,79],[65,52],[135,52],[135,23],[222,23]], .065),
       exercise('climb-02', [[15,74],[54,74],[54,19],[103,19],[103,57],[152,57],[152,30],[225,30]], .055),
@@ -38,7 +38,7 @@ export const skills = {
     ],
   },
   purr: {
-    level: 4, icon: '◯', station: station('living', 'purr', 115, 162, { x: 128, y: 147 }),
+    level: 4, station: station('living', 'purr', 115, 162, { x: 128, y: 147 }),
     exercises: [
       exercise('purr-01', [[14,65],[48,45],[80,31],[109,42],[139,64],[167,65],[196,45],[224,41]], .064, true),
       exercise('purr-02', [[15,72],[61,65],[99,38],[130,21],[149,44],[127,68],[99,61],[94,41],[157,55],[225,70]], .055, true),
@@ -46,14 +46,14 @@ export const skills = {
     ],
   },
   swim: {
-    level: 5, icon: '≈', station: station('bathroom', 'swim', 219, 125, { x: 235, y: 113 }),
+    level: 5, station: station('bathroom', 'swim', 219, 125, { x: 235, y: 113 }),
     exercises: [
       exercise('swim-01', [[15,49],[47,24],[83,38],[122,71],[163,72],[194,48],[225,40]], .063, true),
       exercise('swim-02', [[15,64],[42,32],[72,24],[105,52],[133,70],[163,48],[190,23],[224,47]], .054, true),
       exercise('swim-03', [[15,52],[40,27],[65,31],[92,71],[114,70],[141,34],[162,27],[187,46],[207,69],[226,51]], .049, true),
     ],
   },
-} satisfies Record<SkillId, { level: number; icon: string; station: ReturnType<typeof station>; exercises: readonly Exercise[] }>
+} satisfies Record<SkillId, { level: number; station: ReturnType<typeof station>; exercises: readonly Exercise[] }>
 
 export const trainingTraits: Record<CatId, { talent?: SkillId; affinity: SkillId }> = {
   amber: { talent: 'purr', affinity: 'climb' },

@@ -169,7 +169,7 @@
 .skill-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
 .skill-grid li { padding: .45rem .55rem; border: 1px solid var(--outline); border-radius: .45rem; background: #edf1e5; }
 .skill-grid h4 { margin: 0; font-size: 1.05rem; }
-.skill-grid h4 span { display: inline-block; text-align: center; width: 1.4rem; color: #206168; }
+.skill-grid h4 svg { width: 1.15rem; height: 1.15rem; margin-right: .25rem; vertical-align: -.2rem; color: #206168; }
 .gameplay .skill-grid p { margin: .15rem 0; font-size: .95rem; }
 .skill-grid button { margin-top: .15rem; padding: .3rem .5rem; }
 .training-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
