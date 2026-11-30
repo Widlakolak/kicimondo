@@ -2,7 +2,7 @@ import { earn, fromHouse, travel } from '../../e2e/gardenFixtures'
 import { IDBFactory } from 'fake-indexeddb'
 import { expect, it, vi } from 'vitest'
 import { quests } from '../content/pack'
-import { newSave, pointsOf } from '../core/progress'
+import { applyCommand, newSave, pointsOf } from '../core/progress'
 import { currentKey, backupKey, databaseName, createSaveRepository, StaleSaveError } from './saveRepository'
 
 const profile = { avatar: 'girl', nickname: 'Żółwik' } as const
@@ -174,14 +174,14 @@ it('migrates a Stage 02 record in place on the next write and preserves its land
   await writeRaw(indexed, stage02)
   expect(await repository.load()).toEqual({
     status: 'ready', generation: 0,
-    save: { ...stage02, schemaVersion: 3, contentVersion: 5, restored: [], trust: [], discovered: [] },
+    save: { ...stage02, schemaVersion: 3, contentVersion: 6, restored: [], trust: [], discovered: [] },
   })
   await repository.commit({ type: 'transition', location: 'landing', interaction: 'bedroom-door' })
   const water = { type: 'complete', quest: 'bedroom-fill-water-bowl' } as const
   const other = createSaveRepository(() => indexed, () => ({ getItem: () => null }))
   await Promise.all([repository.commit(water), other.commit(water)])
   expect((await repository.load()).save).toMatchObject({
-    schemaVersion: 3, contentVersion: 5, profile,
+    schemaVersion: 3, contentVersion: 6, profile,
     checkpoint: { location: 'bedroom', spawn: 'from-landing' },
     completed: [quests[0].id, water.quest],
     hidden: stage02.hidden,
@@ -245,7 +245,7 @@ it('serializes an encounter, restoration and greeting across tabs and rolls back
 it('preserves the kit after a failed construction, then commits it exactly once across tabs and reset', async () => {
   const { indexed, repository } = setup()
   await repository.load()
-  const outside = earn(newSave(profile), ({ location }) => location !== 'workshop' &&
+  const outside = earn(newSave(profile), ({ location, introduced }) => introduced <= 5 && location !== 'workshop' &&
     location !== 'storage' && location !== 'basement')
   const withMaterials = earn(outside, ({ id }) => id === 'basement-sort-storage-boxes')
   const pending = travel(withMaterials, 'workshop')
@@ -341,4 +341,43 @@ it('does not touch the adventure when a practice-only write fails', async () => 
   } finally {
     spy.mockRestore()
   }
+})
+
+it('preserves Stage 10 history, rejected writes, snapshots and stale-tab protection across forest migration', async () => {
+  const { indexed, repository } = setup()
+  await repository.commit({ type: 'profile', profile })
+  await repository.reset(0)
+  await repository.clearPractice(1, 0)
+  const history = await repository.recordPractice(1, 1, practiceOutcome)
+  let old = travel(earn(newSave(profile), ({ introduced }) => introduced <= 5), 'garden')
+  for (const cat of ['puszek', 'latka', 'cien', 'migotka']) {
+    old = applyCommand(old, { type: 'pet', cat })!
+  }
+  old = applyCommand(travel(old, 'workshop'), { type: 'pet', cat: 'sparkle' })!
+  old = applyCommand(travel(old, 'bedroom'), { type: 'pet', cat: 'amber' })!
+  old = travel(old, 'garden')
+  expect(old.discovered).toHaveLength(6)
+  await writeRaw(indexed, { ...old, contentVersion: 5 })
+  const loaded = await repository.load()
+  expect(loaded.save).toMatchObject({ contentVersion: 6, profile: old.profile, checkpoint: old.checkpoint,
+    completed: expect.arrayContaining(old.completed), rewards: expect.arrayContaining(old.rewards),
+    restored: expect.arrayContaining(old.restored), hidden: old.hidden, trust: expect.arrayContaining(old.trust), discovered: old.discovered })
+  expect(loaded.generation).toBe(1)
+  expect(await repository.readPractice(1)).toEqual(history)
+  await repository.commit({ type: 'transition', location: 'garden', interaction: 'orchard-gate' }, 1)
+  const apple = { type: 'complete', quest: 'orchard-apple-basket' } as const
+  await withFailedCurrentWrite(indexed, () => expect(repository.commit(apple, 1)).rejects.toThrow('Full'))
+  expect(pointsOf((await repository.load()).save!)).toBe(50)
+  const stale = createSaveRepository(() => indexed)
+  const rewards = await Promise.all([repository.commit(apple, 1), stale.commit(apple, 1)])
+  expect(rewards.filter(({ applied }) => applied)).toHaveLength(1)
+  await writeRaw(indexed, 'broken orchard snapshot')
+  expect(await repository.load()).toMatchObject({ status: 'recovered', generation: 1,
+    save: { contentVersion: 6, checkpoint: { location: 'orchard', spawn: 'from-garden' } } })
+  expect(await repository.readPractice(1)).toEqual(history)
+  const reset = await repository.reset(1)
+  expect(reset.save).toEqual(newSave(profile))
+  await expect(stale.commit(apple, 1)).rejects.toBeInstanceOf(StaleSaveError)
+  await expect(stale.recordPractice(1, 1, practiceOutcome)).rejects.toBeInstanceOf(StaleSaveError)
+  expect(await repository.readPractice(2)).toMatchObject({ report: { skills: {} } })
 })

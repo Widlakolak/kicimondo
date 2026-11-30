@@ -1,0 +1,95 @@
+{
+  "type": "map",
+  "version": "1.10",
+  "tiledversion": "1.11.0",
+  "orientation": "orthogonal",
+  "renderorder": "right-down",
+  "infinite": false,
+  "width": 28,
+  "height": 19,
+  "tilewidth": 16,
+  "tileheight": 16,
+  "nextlayerid": 5,
+  "nextobjectid": 31,
+  "tilesets": [],
+  "layers": [
+    {
+      "id": 1,
+      "name": "Furniture",
+      "type": "objectgroup",
+      "draworder": "topdown",
+      "opacity": 1,
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "objects": [
+        {"name": "stream-stone-count", "x": 54, "y": 53, "width": 51, "height": 30, "properties": [{"name": "art", "type": "string", "value": "stone-tray"}, {"name": "solid", "type": "bool", "value": true}], "id": 1},
+        {"name": "stream-reed-count", "x": 133, "y": 54, "width": 44, "height": 27, "properties": [{"name": "art", "type": "string", "value": "reed-display"}, {"name": "solid", "type": "bool", "value": true}], "id": 2},
+        {"name": "stream-ripple-order", "x": 296, "y": 52, "width": 56, "height": 29, "properties": [{"name": "art", "type": "string", "value": "water-panel"}, {"name": "solid", "type": "bool", "value": true}], "id": 3},
+        {"name": "stream-water-shapes", "x": 355, "y": 101, "width": 46, "height": 36, "properties": [{"name": "art", "type": "string", "value": "shadow-display"}, {"name": "solid", "type": "bool", "value": true}], "id": 4},
+        {"name": "stream-pebble-sort", "x": 104, "y": 213, "width": 61, "height": 27, "properties": [{"name": "art", "type": "string", "value": "fruit-trays"}, {"name": "solid", "type": "bool", "value": true}], "id": 5},
+        {"name": "stream-wave-line", "x": 295, "y": 181, "width": 52, "height": 31, "properties": [{"name": "art", "type": "string", "value": "ribbon-bench"}, {"name": "solid", "type": "bool", "value": true}], "id": 6},
+        {"name": "stream-bridge-arches", "x": 350, "y": 230, "width": 50, "height": 29, "properties": [{"name": "art", "type": "string", "value": "bridge-book"}, {"name": "solid", "type": "bool", "value": true}], "id": 7},
+        {"name": "back-to-clearing", "x": 12, "y": 129, "width": 41, "height": 31, "properties": [{"name": "art", "type": "string", "value": "trail-post"}], "id": 8},
+        {"name": "north-shrub", "x": 30, "y": 99, "width": 30, "height": 22, "properties": [{"name": "art", "type": "string", "value": "wildflowers"}, {"name": "solid", "type": "bool", "value": true}], "id": 9},
+        {"name": "willow", "x": 96, "y": 178, "width": 58, "height": 32, "properties": [{"name": "art", "type": "string", "value": "oak-canopy"}, {"name": "solid", "type": "bool", "value": true}], "id": 10},
+        {"name": "lower-rock", "x": 42, "y": 226, "width": 32, "height": 25, "properties": [{"name": "art", "type": "string", "value": "out-rock"}, {"name": "solid", "type": "bool", "value": true}], "id": 11},
+        {"name": "east-pine", "x": 387, "y": 168, "width": 43, "height": 53, "properties": [{"name": "art", "type": "string", "value": "pine-canopy"}, {"name": "solid", "type": "bool", "value": true}], "id": 12},
+        {"name": "old-bridge", "x": 177, "y": 119, "width": 95, "height": 44, "properties": [{"name": "art", "type": "string", "value": "out-bridge"}], "id": 13},
+        {"name": "bank-reeds-upper", "x": 188, "y": 29, "width": 31, "height": 45, "properties": [{"name": "art", "type": "string", "value": "out-water-reeds"}], "id": 14},
+        {"name": "bank-reeds-lower", "x": 233, "y": 220, "width": 25, "height": 37, "properties": [{"name": "art", "type": "string", "value": "out-water-reeds"}], "id": 15}
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Collisions",
+      "type": "objectgroup",
+      "draworder": "topdown",
+      "opacity": 1,
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "objects": [
+        {"name": "north-wall", "x": 0, "y": 0, "width": 448, "height": 16, "id": 16},
+        {"name": "south-wall", "x": 0, "y": 288, "width": 448, "height": 16, "id": 17},
+        {"name": "west-wall", "x": 0, "y": 16, "width": 16, "height": 272, "id": 18},
+        {"name": "east-wall", "x": 432, "y": 16, "width": 16, "height": 272, "id": 19},
+        {"name": "water-north", "x": 192, "y": 16, "width": 63, "height": 102, "id": 20},
+        {"name": "water-south", "x": 192, "y": 164, "width": 63, "height": 124, "id": 21}
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Interactions",
+      "type": "objectgroup",
+      "draworder": "topdown",
+      "opacity": 1,
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "objects": [
+        {"name": "stream-stone-count", "x": 79, "y": 95, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 22},
+        {"name": "stream-reed-count", "x": 155, "y": 93, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 23},
+        {"name": "stream-ripple-order", "x": 324, "y": 93, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 24},
+        {"name": "stream-water-shapes", "x": 378, "y": 149, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 25},
+        {"name": "stream-pebble-sort", "x": 134, "y": 252, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 26},
+        {"name": "stream-wave-line", "x": 321, "y": 224, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 27},
+        {"name": "stream-bridge-arches", "x": 375, "y": 271, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 28},
+        {"name": "back-to-clearing", "x": 57, "y": 146, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 29}
+      ]
+    },
+    {
+      "id": 4,
+      "name": "SpawnPoints",
+      "type": "objectgroup",
+      "draworder": "topdown",
+      "opacity": 1,
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "objects": [
+        {"name": "from-clearing", "x": 73, "y": 146, "width": 0, "height": 0, "point": true, "id": 30}
+      ]
+    }
+  ]
+}

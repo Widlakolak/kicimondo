@@ -1,0 +1,102 @@
+{
+  "type": "map",
+  "version": "1.10",
+  "tiledversion": "1.11.0",
+  "orientation": "orthogonal",
+  "renderorder": "right-down",
+  "infinite": false,
+  "width": 30,
+  "height": 20,
+  "tilewidth": 16,
+  "tileheight": 16,
+  "nextlayerid": 5,
+  "nextobjectid": 48,
+  "tilesets": [],
+  "layers": [
+    {
+      "id": 1,
+      "name": "Furniture",
+      "type": "objectgroup",
+      "draworder": "topdown",
+      "opacity": 1,
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "objects": [
+        {"name": "orchard-apple-basket", "x": 55, "y": 63, "width": 53, "height": 27, "properties": [{"name": "art", "type": "string", "value": "orchard-basket"}, {"name": "solid", "type": "bool", "value": true}], "id": 1},
+        {"name": "orchard-pear-crate", "x": 171, "y": 65, "width": 49, "height": 24, "properties": [{"name": "art", "type": "string", "value": "orchard-crate"}, {"name": "solid", "type": "bool", "value": true}], "id": 2},
+        {"name": "orchard-fruit-sort", "x": 286, "y": 61, "width": 55, "height": 26, "properties": [{"name": "art", "type": "string", "value": "fruit-trays"}, {"name": "solid", "type": "bool", "value": true}], "id": 3},
+        {"name": "orchard-tree-cards", "x": 387, "y": 64, "width": 49, "height": 25, "properties": [{"name": "art", "type": "string", "value": "leaf-display"}, {"name": "solid", "type": "bool", "value": true}], "id": 4},
+        {"name": "orchard-fruit-cycle", "x": 88, "y": 153, "width": 56, "height": 30, "properties": [{"name": "art", "type": "string", "value": "nature-book"}, {"name": "solid", "type": "bool", "value": true}], "id": 5},
+        {"name": "orchard-fruit-sign", "x": 200, "y": 149, "width": 53, "height": 35, "properties": [{"name": "art", "type": "string", "value": "nature-sign"}, {"name": "solid", "type": "bool", "value": true}], "id": 6},
+        {"name": "orchard-rain-barrel", "x": 331, "y": 154, "width": 38, "height": 34, "properties": [{"name": "art", "type": "string", "value": "rain-barrel"}, {"name": "solid", "type": "bool", "value": true}], "id": 7},
+        {"name": "orchard-crate-labels", "x": 59, "y": 238, "width": 50, "height": 26, "properties": [{"name": "art", "type": "string", "value": "label-crates"}, {"name": "solid", "type": "bool", "value": true}], "id": 8},
+        {"name": "orchard-watering-curve", "x": 166, "y": 232, "width": 62, "height": 28, "properties": [{"name": "art", "type": "string", "value": "ribbon-bench"}, {"name": "solid", "type": "bool", "value": true}], "id": 9},
+        {"name": "orchard-post-ribbon", "x": 308, "y": 235, "width": 58, "height": 32, "properties": [{"name": "art", "type": "string", "value": "ribbon-post"}, {"name": "solid", "type": "bool", "value": true}], "id": 10},
+        {"name": "to-garden", "x": 12, "y": 134, "width": 39, "height": 29, "properties": [{"name": "art", "type": "string", "value": "trail-post"}], "id": 11},
+        {"name": "to-meadow", "x": 428, "y": 190, "width": 39, "height": 29, "properties": [{"name": "art", "type": "string", "value": "trail-post"}], "id": 12},
+        {"name": "apple-canopy", "x": 39, "y": 20, "width": 44, "height": 34, "properties": [{"name": "art", "type": "string", "value": "apple-canopy"}, {"name": "solid", "type": "bool", "value": true}], "id": 13},
+        {"name": "pear-canopy", "x": 156, "y": 19, "width": 45, "height": 34, "properties": [{"name": "art", "type": "string", "value": "pear-canopy"}, {"name": "solid", "type": "bool", "value": true}], "id": 14},
+        {"name": "plum-canopy", "x": 370, "y": 20, "width": 49, "height": 35, "properties": [{"name": "art", "type": "string", "value": "plum-canopy"}, {"name": "solid", "type": "bool", "value": true}], "id": 15},
+        {"name": "entrance-apple-tree", "x": 24, "y": 94, "width": 33, "height": 31, "properties": [{"name": "art", "type": "string", "value": "apple-canopy"}, {"name": "solid", "type": "bool", "value": true}], "id": 47},
+        {"name": "south-tree", "x": 409, "y": 239, "width": 46, "height": 37, "properties": [{"name": "art", "type": "string", "value": "apple-canopy"}, {"name": "solid", "type": "bool", "value": true}], "id": 16},
+        {"name": "south-fence", "x": 127, "y": 292, "width": 191, "height": 12, "properties": [{"name": "art", "type": "string", "value": "out-fence"}], "id": 17},
+        {"name": "north-fence", "x": 236, "y": 25, "width": 105, "height": 10, "properties": [{"name": "art", "type": "string", "value": "out-fence"}, {"name": "solid", "type": "bool", "value": true}], "id": 18}
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Collisions",
+      "type": "objectgroup",
+      "draworder": "topdown",
+      "opacity": 1,
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "objects": [
+        {"name": "north-wall", "x": 0, "y": 0, "width": 480, "height": 16, "id": 19},
+        {"name": "south-wall", "x": 0, "y": 304, "width": 480, "height": 16, "id": 20},
+        {"name": "west-wall", "x": 0, "y": 16, "width": 16, "height": 288, "id": 21},
+        {"name": "east-wall", "x": 464, "y": 16, "width": 16, "height": 288, "id": 22}
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Interactions",
+      "type": "objectgroup",
+      "draworder": "topdown",
+      "opacity": 1,
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "objects": [
+        {"name": "orchard-apple-basket", "x": 81, "y": 102, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 23},
+        {"name": "orchard-pear-crate", "x": 195, "y": 101, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 24},
+        {"name": "orchard-fruit-sort", "x": 313, "y": 99, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 25},
+        {"name": "orchard-tree-cards", "x": 411, "y": 101, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 26},
+        {"name": "orchard-fruit-cycle", "x": 116, "y": 195, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 27},
+        {"name": "orchard-fruit-sign", "x": 226, "y": 196, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 28},
+        {"name": "orchard-rain-barrel", "x": 350, "y": 200, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 29},
+        {"name": "orchard-crate-labels", "x": 84, "y": 276, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 30},
+        {"name": "orchard-watering-curve", "x": 197, "y": 272, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 31},
+        {"name": "orchard-post-ribbon", "x": 337, "y": 279, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 32},
+        {"name": "to-garden", "x": 55, "y": 150, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 33},
+        {"name": "to-meadow", "x": 423, "y": 205, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 34}
+      ]
+    },
+    {
+      "id": 4,
+      "name": "SpawnPoints",
+      "type": "objectgroup",
+      "draworder": "topdown",
+      "opacity": 1,
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "objects": [
+        {"name": "from-garden", "x": 72, "y": 150, "width": 0, "height": 0, "point": true, "id": 35},
+        {"name": "from-meadow", "x": 405, "y": 205, "width": 0, "height": 0, "point": true, "id": 36}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "type": "map",
+  "version": "1.10",
+  "tiledversion": "1.11.0",
+  "orientation": "orthogonal",
+  "renderorder": "right-down",
+  "infinite": false,
+  "width": 26,
+  "height": 21,
+  "tilewidth": 16,
+  "tileheight": 16,
+  "nextlayerid": 5,
+  "nextobjectid": 34,
+  "tilesets": [],
+  "layers": [
+    {
+      "id": 1,
+      "name": "Furniture",
+      "type": "objectgroup",
+      "draworder": "topdown",
+      "opacity": 1,
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "objects": [
+        {"name": "forest-trail-squirrel-riddle", "x": 60, "y": 65, "width": 37, "height": 32, "properties": [{"name": "art", "type": "string", "value": "wood-squirrel"}, {"name": "solid", "type": "bool", "value": true}], "id": 1},
+        {"name": "forest-trail-hedgehog-riddle", "x": 295, "y": 69, "width": 36, "height": 27, "properties": [{"name": "art", "type": "string", "value": "wood-hedgehog"}, {"name": "solid", "type": "bool", "value": true}], "id": 2},
+        {"name": "forest-trail-tracks", "x": 156, "y": 69, "width": 49, "height": 31, "properties": [{"name": "art", "type": "string", "value": "track-post"}, {"name": "solid", "type": "bool", "value": true}], "id": 3},
+        {"name": "forest-trail-pinecones", "x": 45, "y": 152, "width": 49, "height": 25, "properties": [{"name": "art", "type": "string", "value": "cone-basket"}, {"name": "solid", "type": "bool", "value": true}], "id": 4},
+        {"name": "forest-trail-sign-order", "x": 135, "y": 154, "width": 48, "height": 30, "properties": [{"name": "art", "type": "string", "value": "nature-sign"}, {"name": "solid", "type": "bool", "value": true}], "id": 5},
+        {"name": "forest-trail-pine-counter", "x": 274, "y": 161, "width": 53, "height": 26, "properties": [{"name": "art", "type": "string", "value": "pine-tray"}, {"name": "solid", "type": "bool", "value": true}], "id": 6},
+        {"name": "forest-trail-shady-bends", "x": 89, "y": 245, "width": 59, "height": 30, "properties": [{"name": "art", "type": "string", "value": "ribbon-post"}, {"name": "solid", "type": "bool", "value": true}], "id": 7},
+        {"name": "forest-trail-stone-loop", "x": 269, "y": 251, "width": 55, "height": 27, "properties": [{"name": "art", "type": "string", "value": "painted-rock"}, {"name": "solid", "type": "bool", "value": true}], "id": 8},
+        {"name": "back-to-meadow", "x": 15, "y": 274, "width": 39, "height": 28, "properties": [{"name": "art", "type": "string", "value": "trail-post"}], "id": 9},
+        {"name": "to-clearing", "x": 354, "y": 43, "width": 50, "height": 29, "properties": [{"name": "art", "type": "string", "value": "trail-post"}], "id": 10},
+        {"name": "bent-oak", "x": 98, "y": 20, "width": 61, "height": 38, "properties": [{"name": "art", "type": "string", "value": "oak-canopy"}, {"name": "solid", "type": "bool", "value": true}], "id": 11},
+        {"name": "pine-a", "x": 198, "y": 22, "width": 50, "height": 48, "properties": [{"name": "art", "type": "string", "value": "pine-canopy"}, {"name": "solid", "type": "bool", "value": true}], "id": 12},
+        {"name": "pine-b", "x": 346, "y": 146, "width": 52, "height": 47, "properties": [{"name": "art", "type": "string", "value": "pine-canopy"}, {"name": "solid", "type": "bool", "value": true}], "id": 13},
+        {"name": "pine-c", "x": 365, "y": 208, "width": 42, "height": 46, "properties": [{"name": "art", "type": "string", "value": "pine-canopy"}, {"name": "solid", "type": "bool", "value": true}], "id": 14},
+        {"name": "pine-d", "x": 29, "y": 193, "width": 40, "height": 43, "properties": [{"name": "art", "type": "string", "value": "pine-canopy"}, {"name": "solid", "type": "bool", "value": true}], "id": 15},
+        {"name": "rock", "x": 198, "y": 176, "width": 32, "height": 26, "properties": [{"name": "art", "type": "string", "value": "out-rock"}, {"name": "solid", "type": "bool", "value": true}], "id": 16},
+        {"name": "south-oak", "x": 173, "y": 265, "width": 56, "height": 39, "properties": [{"name": "art", "type": "string", "value": "oak-canopy"}, {"name": "solid", "type": "bool", "value": true}], "id": 17}
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Collisions",
+      "type": "objectgroup",
+      "draworder": "topdown",
+      "opacity": 1,
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "objects": [
+        {"name": "north-wall", "x": 0, "y": 0, "width": 416, "height": 16, "id": 18},
+        {"name": "south-wall", "x": 0, "y": 320, "width": 416, "height": 16, "id": 19},
+        {"name": "west-wall", "x": 0, "y": 16, "width": 16, "height": 304, "id": 20},
+        {"name": "east-wall", "x": 400, "y": 16, "width": 16, "height": 304, "id": 21}
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Interactions",
+      "type": "objectgroup",
+      "draworder": "topdown",
+      "opacity": 1,
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "objects": [
+        {"name": "forest-trail-squirrel-riddle", "x": 78, "y": 109, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 22},
+        {"name": "forest-trail-hedgehog-riddle", "x": 313, "y": 108, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 23},
+        {"name": "forest-trail-tracks", "x": 180, "y": 112, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 24},
+        {"name": "forest-trail-pinecones", "x": 69, "y": 189, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 25},
+        {"name": "forest-trail-sign-order", "x": 159, "y": 196, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 26},
+        {"name": "forest-trail-pine-counter", "x": 300, "y": 199, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 27},
+        {"name": "forest-trail-shady-bends", "x": 118, "y": 287, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 28},
+        {"name": "forest-trail-stone-loop", "x": 296, "y": 290, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 29},
+        {"name": "back-to-meadow", "x": 61, "y": 286, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 30},
+        {"name": "to-clearing", "x": 376, "y": 84, "width": 0, "height": 0, "point": true, "properties": [{"name": "radius", "type": "int", "value": 19}], "id": 31}
+      ]
+    },
+    {
+      "id": 4,
+      "name": "SpawnPoints",
+      "type": "objectgroup",
+      "draworder": "topdown",
+      "opacity": 1,
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "objects": [
+        {"name": "from-meadow", "x": 80, "y": 285, "width": 0, "height": 0, "point": true, "id": 32},
+        {"name": "from-clearing", "x": 377, "y": 104, "width": 0, "height": 0, "point": true, "id": 33}
+      ]
+    }
+  ]
+}

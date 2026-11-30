@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import type { Challenge as Definition } from '../content/pack'
+import type { Challenge as Definition, PictureId } from '../content/pack'
 import { MatchPairs } from './MatchPairs'
 import { MathChoice } from './MathChoice'
 import { SortOrder } from './SortOrder'
@@ -10,10 +10,11 @@ import { TraceChallenge } from './TraceChallenge'
 
 export type ActivityDefinition = Definition | { type: 'HANDWRITING'; guide: StrokeGuide }
 
-export function Challenge({ definition, busy, suspended, onComplete, onExit }: {
+export function Challenge({ definition, busy, suspended, speaker, onComplete, onExit }: {
   definition: ActivityDefinition
   busy: boolean
   suspended?: boolean
+  speaker?: { portrait: PictureId; question: string }
   onExit?: () => void
   onComplete: (method: PracticeMethod, usedHint: boolean) => void
 }) {
@@ -28,6 +29,6 @@ export function Challenge({ definition, busy, suspended, onComplete, onExit }: {
       hintText={pl.trace.demo} notebook targets={definition.guide.strokes.length > 1 ? definition.guide.strokes.length : 5} {...trace} />
     case 'MATH_CHOICE': return <MathChoice challenge={definition} {...props} />
     case 'SORT_ORDER': return <SortOrder challenge={definition} {...props} />
-    case 'MATCH_PAIRS': return <MatchPairs challenge={definition} {...props} />
+    case 'MATCH_PAIRS': return <MatchPairs challenge={definition} speaker={speaker} {...props} />
   }
 }

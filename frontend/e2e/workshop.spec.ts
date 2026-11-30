@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page, type TestInfo } from '@playwright/test'
 import { loadMaps } from '../src/content/loadMaps'
 import { challenges, quests, transitions, type Challenge, type LocationId, type Quest, type TraceChallenge, type Transition } from '../src/content/pack'
+import { outdoorAnimals } from '../src/content/outdoorChallenges'
 import { mathQuestions } from '../src/core/education'
 import { routeTo } from '../src/core/navigation'
 import { canStand, type Point } from '../src/core/room'
@@ -62,6 +63,8 @@ async function walk(page: Page, room: LocationId, target: Point, interaction?: s
   const map = maps[room]
   const furniture = map.furniture.find(({ id }) => id === interaction)
   const solids = solidsFor(map)
+  // Decorative floor objects like rugs and the bridge accept floor taps.
+  const interactables = map.furniture.filter(({ id }) => map.anchors.some((anchor) => anchor.id === id))
   for (let attempt = 0; attempt < 12; attempt++) {
     const { position, resident } = await stage(page).evaluate(({ dataset }) => ({
       position: { x: Number(dataset.x), y: Number(dataset.y) },
@@ -85,7 +88,7 @@ async function walk(page: Page, room: LocationId, target: Point, interaction?: s
         const point = { x: previous.x + (x - previous.x) * step / steps, y: previous.y + (y - previous.y) * step / steps }
         if (!canStand(point, solids) ||
           (Math.abs(point.x - resident.x) < 14 && point.y >= resident.y - 18 && point.y <= resident.y + 6) ||
-          map.furniture.some(({ box }) =>
+          interactables.some(({ box }) =>
           point.x >= box.x - 1 && point.x <= box.x + box.width + 1 &&
           point.y >= box.y - 1 && point.y <= box.y + box.height + 1)) continue
         floor.push(point)
@@ -96,7 +99,7 @@ async function walk(page: Page, room: LocationId, target: Point, interaction?: s
     if (interaction && Math.hypot(position.x - target.x, position.y - target.y) <=
         map.anchors.find(({ id }) => id === interaction)!.radius - 3 &&
         !candidates.length) return
-    expect(await tapVisible(page, [...candidates, ...floor.reverse()]), `Visible floor in ${room}`).toBe(true)
+    expect(await tapVisible(page, [...candidates, ...floor.reverse()]), `Visible floor toward ${interaction ?? JSON.stringify(target)} in ${room}`).toBe(true)
     await expect.poll(() => stage(page).evaluate(({ dataset }, start) =>
       dataset.destination === 'walking' || Math.hypot(Number(dataset.x) - start.x, Number(dataset.y) - start.y) > 2,
     position), { message: `Move toward ${interaction ?? 'the tapped floor'} in ${room}` }).toBe(true)
@@ -141,7 +144,7 @@ async function solve(page: Page, context: BrowserContext, quest: Quest) {
   const button = (name: string) => dialog.getByRole('button', { name, exact: true })
   switch (challenge.type) {
     case 'TRACE_PATH':
-      if (quest.introduced === 5) await followTrace(page, context, challenge)
+      if (quest.introduced >= 5) await followTrace(page, context, challenge)
       else {
         await button(pl.trace.alternative).click()
         for (let n = 1; n <= challenge.targets.length; n++) await button(pl.trace.target(n)).press('Enter')
@@ -170,9 +173,11 @@ async function solve(page: Page, context: BrowserContext, quest: Quest) {
       if (challenge.mode === 'sequence') {
         for (const id of challenge.order) await button(pl.sort.items[id]).press('Enter')
       } else {
+        const items = dialog.getByRole('group', { name: pl.sort.choices, exact: true })
+        const groups = dialog.getByRole('group', { name: pl.sort.destinations, exact: true })
         for (const { id } of challenge.items) {
-          await button(pl.sort.items[id]).click()
-          await button(pl.sort.groups[challenge.assignments[id]!]).click()
+          await items.getByRole('button', { name: pl.sort.items[id], exact: true }).click()
+          await groups.getByRole('button', { name: pl.sort.groups[challenge.assignments[id]!], exact: true }).click()
         }
       }
   }
@@ -181,8 +186,8 @@ async function solve(page: Page, context: BrowserContext, quest: Quest) {
 
 test.use({ hasTouch: true, reducedMotion: 'reduce', viewport: { width: 960, height: 600 } })
 
-test('earns all 50 stars offline and crafts every workshop object through the world', async ({ page, context }, info) => {
-  test.setTimeout(420_000)
+test('earns 50 stars through the workshop and explores all 100 stars offline through the world', async ({ page, context }, info) => {
+  test.setTimeout(900_000)
   await page.goto('/')
   await expect(page.getByText(pl.offline.ready, { exact: true })).toBeVisible()
   await enterRoom(page)
@@ -200,7 +205,26 @@ test('earns all 50 stars offline and crafts every workshop object through the wo
   }
   async function finish(quest: Quest) {
     await travel(quest.location)
+    if (quest.id === 'clearing-owl-riddle') await page.setViewportSize(compact)
     await inspect(page, room, quest.interaction)
+    if (Object.hasOwn(outdoorAnimals, quest.id)) {
+      const words = pl.animals[quest.id as keyof typeof pl.animals]
+      const dialog = page.getByRole('dialog')
+      await expect(dialog).toContainText(words.greeting)
+      const hint = dialog.getByRole('button', { name: pl.trace.hint, exact: true })
+      const cancel = dialog.getByRole('button', { name: pl.cancel, exact: true })
+      await expect(hint).toBeInViewport({ ratio: 1 })
+      await expect(cancel).toBeInViewport({ ratio: 1 })
+      const [hintBox, cancelBox] = await Promise.all([hint.boundingBox(), cancel.boundingBox()])
+      expect(hintBox!.y + hintBox!.height).toBeLessThanOrEqual(cancelBox!.y)
+      expect(hintBox!.height).toBeGreaterThanOrEqual(48)
+      expect(cancelBox!.height).toBeGreaterThanOrEqual(48)
+      await capture(page, info, 'forest-' + quest.id)
+    }
+    if (quest.id === 'orchard-watering-curve') {
+      await expect(page.getByRole('img', { name: pl.trace.board })).toBeVisible()
+      await capture(page, info, 'forest-wide-trace')
+    }
     if (room === 'workshop') {
       await expect(page.locator('[data-kit-status="available"]')).toContainText(pl.crafting.have)
       if (quest.interaction === 'cardboard-hideout') await capture(page, info, 'kit-ready')
@@ -217,7 +241,23 @@ test('earns all 50 stars offline and crafts every workshop object through the wo
     await solve(page, context, quest)
     await expect(stars(page)).toHaveText(String(++points))
     if (points === 32) await expect(reward(page)).toContainText(pl.play.unlocked.basement)
+    if (points === 40) await expect(reward(page)).toContainText(pl.play.unlocked.orchard)
+    if (points === 64) await expect(reward(page)).toContainText(pl.play.unlocked['forest-trail'])
     await close(page)
+    if (quest.id === 'clearing-owl-riddle') await page.setViewportSize({ width: 844, height: 390 })
+    if (points === 39) {
+      await travel('garden')
+      await inspect(page, 'garden', 'orchard-gate')
+      await expect(page.getByRole('dialog', { name: pl.orchardGate.title })).toContainText(pl.play.missing(1))
+      await capture(page, info, 'forest-orchard-locked')
+      await close(page)
+    }
+    if (points === 40) {
+      await travel('orchard')
+      await expect(stars(page)).toHaveText('40')
+      await capture(page, info, 'forest-orchard-open')
+      await travel('garden')
+    }
   }
 
   const original = quests.filter(({ introduced }) => introduced < 5)
@@ -299,8 +339,8 @@ test('earns all 50 stars offline and crafts every workshop object through the wo
   for (const quest of outside.slice(7)) await finish(quest)
   expect(points).toBe(50)
   const completed = await saveRecord(page)
-  expect(completed.contentVersion).toBe(5)
-  expect(new Set(completed.completed)).toEqual(new Set(quests.map(({ id }) => id)))
+  expect(completed.contentVersion).toBe(6)
+  expect(new Set(completed.completed)).toEqual(new Set(quests.filter(({ introduced }) => introduced <= 5).map(({ id }) => id)))
   expect(new Set(completed.rewards.map(({ id }) => id)).size).toBe(50)
 
   await travel('workshop')
@@ -351,4 +391,72 @@ test('earns all 50 stars offline and crafts every workshop object through the wo
   await capture(page, info, 'fullscreen-hidden')
   await page.getByRole('button', { name: pl.play.exitFullscreen }).tap()
   await expect(page.getByRole('button', { name: pl.interact })).toBeInViewport({ ratio: 1 })
+
+  const localTasks = (location: LocationId) => quests.filter((quest) => quest.location === location)
+  await travel('orchard')
+  await expect(stage(page)).toHaveAttribute('data-quests', /orchard-watering-curve/)
+  await capture(page, info, 'forest-orchard')
+  for (const quest of localTasks('orchard')) await finish(quest)
+  await expect(stage(page)).toHaveAttribute('data-exit', 'to-meadow')
+  await travel('meadow')
+  await capture(page, info, 'forest-meadow')
+  const meadow = localTasks('meadow')
+  for (const quest of meadow.slice(0, 3)) await finish(quest)
+  await inspect(page, 'meadow', 'forest-gate')
+  await expect(page.getByRole('dialog', { name: pl.forestGate.title })).toContainText(pl.play.missing(1))
+  await expect(stars(page)).toHaveText('63')
+  await capture(page, info, 'forest-gate-locked')
+  await close(page)
+  await finish(meadow[3])
+  expect((await saveRecord(page)).completed.filter((id) => meadow.some((quest) => quest.id === id))).toHaveLength(4)
+  await walk(page, 'meadow', maps.meadow.anchors.find(({ id }) => id === 'forest-gate')!, 'forest-gate')
+  await capture(page, info, 'forest-gate-open')
+  await travel('forest-trail')
+  await expect(stars(page)).toHaveText('64')
+
+  for (const outdoor of ['forest-trail', 'clearing', 'stream', 'grove'] as const) {
+    await travel(outdoor)
+    await capture(page, info, `forest-${outdoor}`)
+    for (const quest of localTasks(outdoor)) await finish(quest)
+  }
+  expect(points).toBe(94)
+  await travel('meadow')
+  for (const quest of meadow.slice(4)) await finish(quest)
+
+  const ledger = await saveRecord(page)
+  expect(new Set(ledger.completed)).toEqual(new Set(quests.map(({ id }) => id)))
+  expect(new Set(ledger.rewards.map(({ id }) => id)).size).toBe(100)
+  expect(ledger.restored).toContainEqual({ location: 'stream', object: 'stream-bridge-arches' })
+
+  await inspect(page, 'meadow', 'meadow-rabbit-riddle')
+  await expect(page.getByRole('dialog', { name: pl.animals['meadow-rabbit-riddle'].name })).toContainText(pl.animals['meadow-rabbit-riddle'].thanks)
+  await close(page)
+
+  await page.reload()
+  await page.getByRole('button', { name: pl.continue, exact: true }).click()
+  await expect(stars(page)).toHaveText('100')
+  await expect(stage(page)).toHaveAttribute('data-quests', '')
+  const savedCanvas = await canvas(page).elementHandle()
+  for (const [width, height] of [[640, 360], [844, 390], [960, 600], [1920, 1200], [1920, 1080]]) {
+    await page.setViewportSize({ width, height })
+    await expect(page.getByRole('button', { name: pl.interact })).toBeInViewport({ ratio: 1 })
+    expect(await savedCanvas!.evaluate((element) => element === document.querySelector('.stage canvas'))).toBe(true)
+    await capture(page, info, `forest-meadow-${width}x${height}`)
+  }
+  await page.setViewportSize({ width: 360, height: 640 })
+  await expect(page.getByText(pl.play.rotate, { exact: true })).toBeVisible()
+  await page.setViewportSize({ width: 844, height: 390 })
+  await expect(page.getByText(pl.play.rotate, { exact: true })).toBeHidden()
+  await travel('stream')
+  await page.getByRole('button', { name: pl.play.fullscreen, exact: true }).click()
+  await page.getByRole('button', { name: pl.play.hideControls, exact: true }).tap()
+  await expect(page.getByRole('group', { name: pl.controls })).toHaveCount(0)
+  const startX = Number(await stage(page).getAttribute('data-camera-x'))
+  await walk(page, 'stream', { x: 363, y: 148 })
+  expect(Number(await stage(page).getAttribute('data-camera-x'))).toBeGreaterThan(startX)
+  await capture(page, info, 'forest-fullscreen-crossing')
+  await page.getByRole('button', { name: pl.play.exitFullscreen }).tap()
+  await travel('garden')
+  await expect(stars(page)).toHaveText('100')
+
 })

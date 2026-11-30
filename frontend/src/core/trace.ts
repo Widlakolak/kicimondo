@@ -13,7 +13,7 @@ export type StrokeGuide = {
 }
 
 export function worldGuide(challenge: TraceChallenge): StrokeGuide {
-  return { strokes: [challenge.path], bounds: { x: 0, y: 0, width: 1, height: 1 },
+  return { strokes: [challenge.path], bounds: { x: 0, y: 0, width: challenge.width ?? 1, height: 1 },
     tolerance: challenge.tolerance, coverage: challenge.coverage }
 }
 

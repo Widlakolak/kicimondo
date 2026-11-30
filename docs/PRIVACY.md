@@ -8,7 +8,7 @@ Local progress stays on the device. The adult menu requires two confirmations to
 
 The optional practice summary stores a capped count and the last five completed results per skill on this device. A result has a level, completion method and hint flag. Drawing coordinates, timestamps, nicknames, persistent identifiers and individual answers are absent from the summary and its adult-triggered JSON export. The same menu offers a confirmed summary clear. Restarting the adventure clears practice history with the game reset. The practice feature makes no network requests.
 
-The content update menu requests only the configured pack ID, game content version and locale. Downloads send no game nickname, progress, challenge answers, trust or discoveries. The optional pack cache is separate from the gameplay save.
+The content update menu requests only the configured pack ID, game content version and locale. Downloads send no game nickname, progress, challenge answers, trust or discoveries. The optional pack cache is separate from the gameplay save. The orchard, forest and animal activities use the same local progress and practice storage. Their assets are bundled with the game.
 
 The adult Android download link opens GitHub only when selected. GitHub may ask the adult to sign in. No game data is included in the link.
 

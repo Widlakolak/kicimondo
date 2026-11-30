@@ -46,7 +46,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: stage-09-visual-review
-          path: frontend/test-results/workshop-*/visual-*.png
+          path: |
+            frontend/test-results/workshop-*/visual-*.png
+            !frontend/test-results/workshop-*/visual-forest-*.png
           if-no-files-found: error
       - name: Upload clarity and audio screenshots
         uses: actions/upload-artifact@v4
@@ -59,6 +61,14 @@ jobs:
         with:
           name: stage-10-visual-review
           path: frontend/test-results/practice-*/visual-*.png
+          if-no-files-found: error
+      - name: Upload forest gameplay screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage-11-visual-review
+          path: |
+            frontend/test-results/workshop-*/visual-forest-*.png
+            frontend/test-results/forest-*/visual-*.png
           if-no-files-found: error
       - name: Upload Playwright failure diagnostics
         if: ${{ failure() && steps.playwright.outcome == 'failure' }}

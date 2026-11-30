@@ -1,3 +1,4 @@
+import { outdoorInteractions, outdoorPl, outdoorText } from './outdoorPl.ts'
 import { practiceChallengesPl, practicePl } from './practicePl.ts'
 import { gardenPl } from './gardenPl.ts'
 import { workshopPl } from './workshopPl.ts'
@@ -43,6 +44,7 @@ export const pl = {
   locations: {
     ...housePl.locations,
     ...workshopPl.locations,
+    ...outdoorPl.locations,
     garden: gardenPl.location,
     bedroom: { title: 'Twój pokój', map: 'Widok pokoju z góry' },
     landing: { title: 'Półpiętro', map: 'Widok półpiętra z góry' },
@@ -56,7 +58,8 @@ export const pl = {
     skip: 'Pomiń podpowiedź', explain: 'Zrób zadanie. Zdobądź gwiazdkę. Odkrywaj świat.',
     missing: starRequirement,
     unlocked: { landing: 'Nowy pokój otwarty!', hall: 'Parter otwarty!', garden: 'Ogród otwarty! Poznaj nowe kotki!',
-      basement: 'Piwnica otwarta! Odkryj koci warsztat!' },
+      basement: 'Piwnica otwarta! Odkryj koci warsztat!', orchard: 'Sad otwarty! Odkryj też łąkę.',
+      'forest-trail': 'Las otwarty! Ruszaj leśną ścieżką.' },
   },
   offline: {
     ready: 'Gra gotowa do działania bez internetu.',
@@ -90,6 +93,8 @@ export const pl = {
     ...housePl.interactions,
     ...gardenPl.interactions,
     ...workshopPl.interactions,
+    ...outdoorPl.exits,
+    ...outdoorInteractions,
     'water-bowl': { prompt: 'Obok stoi pusta miska na wodę.' },
     'cat-bed': { prompt: 'Obok jest legowisko do przygotowania.' },
     'scattered-clothes': {
@@ -104,10 +109,11 @@ export const pl = {
     },
   },
   dialogue: housePl.dialogue,
+  animals: outdoorPl.animals,
   sort: {
     ...housePl.sort,
-    items: { ...housePl.sort.items, ...gardenPl.items, ...workshopPl.items },
-    groups: { ...housePl.sort.groups, ...gardenPl.groups, ...workshopPl.groups },
+    items: { ...housePl.sort.items, ...gardenPl.items, ...workshopPl.items, ...outdoorPl.items },
+    groups: { ...housePl.sort.groups, ...gardenPl.groups, ...workshopPl.groups, ...outdoorPl.groups },
   },
   kicipedia: { ...gardenPl.collection, profiles: { ...gardenPl.collection.profiles, sparkle: workshopPl.sparkle } },
   attractions: {
@@ -120,6 +126,8 @@ export const pl = {
     title: 'Schody do piwnicy',
     progress: (points: number, goal: number) => starRequirement(goal - points),
   },
+  orchardGate: { title: 'Brama do sadu', progress: (points: number, goal: number) => starRequirement(goal - points) },
+  forestGate: { title: 'Brama do lasu', progress: (points: number, goal: number) => starRequirement(goal - points) },
   gardenGate: {
     title: 'Brama do ogrodu',
     progress: (points: number, goal: number) => starRequirement(goal - points),
@@ -137,6 +145,7 @@ export const pl = {
     ...housePl.challenges,
     ...gardenPl.challenges,
     ...workshopPl.challenges,
+    ...outdoorText,
     clothesTrace: {
       title: 'Rozrzucone ubrania',
       instructions: 'Przeciągnij ubrania do kosza.',
@@ -161,6 +170,7 @@ export const pl = {
     count: 'Ile widzisz kropli?',
     counters: {
       ...workshopPl.counters,
+      ...outdoorPl.counters,
       towel: { count: 'Ile widzisz ręczników?', item: 'Ręcznik', crossed: 'Przekreślony ręcznik' },
       board: { count: 'Ile widzisz deseczek?', item: 'Deseczka', crossed: 'Przekreślona deseczka' },
       flower: { count: 'Ile widzisz kwiatów?', item: 'Kwiat', crossed: 'Przekreślony kwiat' },
@@ -177,8 +187,9 @@ export const pl = {
     crossedDrop: 'Przekreślona kropla',
   },
   match: {
-    words: { ...housePl.words, ...gardenPl.words, ...workshopPl.items, blanket: 'Koc', pillow: 'Poduszka', basket: 'Koszyk' },
-    pictures: { ...housePl.pictures, ...gardenPl.pictures, ...workshopPl.pictures, blanket: 'Obrazek: koc', pillow: 'Obrazek: poduszka', basket: 'Obrazek: koszyk' },
+    words: { ...housePl.words, ...gardenPl.words, ...workshopPl.items, ...outdoorPl.items, apple: gardenPl.items.apple, pear: gardenPl.items.pear, blanket: 'Koc', pillow: 'Poduszka', basket: 'Koszyk' },
+    pictures: { ...housePl.pictures, ...gardenPl.pictures, ...workshopPl.pictures, ...outdoorPl.pictures,
+      apple: 'Obrazek: jabłko', pear: 'Obrazek: gruszka', blanket: 'Obrazek: koc', pillow: 'Obrazek: poduszka', basket: 'Obrazek: koszyk' },
     wordGroup: 'Słowa',
     cueGroup: 'Obrazki do dopasowania',
     chooseCue: 'Najpierw wybierz obrazek z górnego rzędu.',

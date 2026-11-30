@@ -21,8 +21,8 @@ it('earns 50 distinct stars through the basement with three accessible tasks sti
   expect(obtainableQuests(quests, outside).size).toBe(35)
   expect(obtainableQuests(quests, reachableLocations(32)).size).toBe(50)
   expect(reachableLocations(32).size).toBe(12)
-  expect(new Set(quests.map(({ id }) => id)).size).toBe(50)
-  expect(new Set(quests.map(({ reward }) => reward.id)).size).toBe(50)
+  expect(new Set(quests.filter(({ introduced }) => introduced <= 5).map(({ id }) => id)).size).toBe(50)
+  expect(new Set(quests.filter(({ introduced }) => introduced <= 5).map(({ reward }) => reward.id)).size).toBe(50)
   let save = travel(earn(oldGame(), (quest) => newHouse.slice(0, 6).includes(quest)), 'hall')
   expect(pointsOf(save)).toBe(31)
   expect(applyCommand(save, stairs)).toBe(save)
@@ -32,7 +32,7 @@ it('earns 50 distinct stars through the basement with three accessible tasks sti
   save = applyCommand(save, stairs)!
   expect(save.checkpoint).toEqual({ location: 'basement', spawn: 'from-hall' })
   expect(pointsOf(save)).toBe(32)
-  save = earn(save, ({ location }) => !outside.has(location))
+  save = earn(save, ({ location, introduced }) => introduced <= 5 && !outside.has(location))
   expect(pointsOf(save)).toBe(47)
   expect(travel(save, 'hall').checkpoint.spawn).toBe('from-basement')
   save = earn(save, (quest) => newHouse.slice(7).includes(quest))
@@ -72,7 +72,7 @@ it('preserves the complete Stage 08.1 ledger and rejects later rewards in a lega
   previous = applyCommand(previous, { type: 'pet', cat: 'puszek' })!
   const raw = { ...previous, contentVersion: 4 }
   const migrated = decodeSave(raw, maps)!
-  expect(migrated).toEqual({ ...previous, contentVersion: 5, trust: expect.arrayContaining(previous.trust) })
+  expect(migrated).toEqual({ ...previous, contentVersion: 6, trust: expect.arrayContaining(previous.trust) })
   expect(pointsOf(migrated)).toBe(25)
   expect(trustOf(migrated, 'puszek')).toBe(2)
   expect(decodeSave({ ...earn(previous, (quest) => quest === newHouse[0]), contentVersion: 4 }, maps)).toBeNull()

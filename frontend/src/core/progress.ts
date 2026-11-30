@@ -107,7 +107,7 @@ function record(value: unknown): Record<string, unknown> | null {
 function saveContentVersion(value: Record<string, unknown>): Quest['introduced'] | null {
   if (value.schemaVersion === 1 && value.contentVersion === 1) return 1
   if (value.schemaVersion === 2 && (value.contentVersion === 2 || value.contentVersion === 3)) return value.contentVersion
-  if (value.schemaVersion === 3 && (value.contentVersion === 4 || value.contentVersion === 5)) return value.contentVersion
+  if (value.schemaVersion === 3 && (value.contentVersion === 4 || value.contentVersion === 5 || value.contentVersion === 6)) return value.contentVersion
   return null
 }
 
@@ -115,7 +115,7 @@ export function isIncompatibleSave(raw: unknown): boolean {
   const data = record(raw)
   if (!data || saveContentVersion(data)) return false
   return (typeof data.schemaVersion === 'number' && ![1, 2, 3].includes(data.schemaVersion)) ||
-    (typeof data.contentVersion === 'number' && ![1, 2, 3, 4, 5].includes(data.contentVersion)) ||
+    (typeof data.contentVersion === 'number' && ![1, 2, 3, 4, 5, 6].includes(data.contentVersion)) ||
     (typeof data.schemaVersion === 'number' && typeof data.contentVersion === 'number')
 }
 
@@ -140,7 +140,8 @@ export function decodeSave(raw: unknown, maps: Record<Checkpoint['location'], Lo
 
   const completedIds: unknown[] = data.completed
   const completed = quests.filter(({ id, introduced }) => introduced <= version && completedIds.includes(id))
-  const routes = transitions.filter(({ target }) => locations[target.location].introduced <= version)
+  const routes = transitions.filter(({ location, target }) =>
+    locations[location].introduced <= version && locations[target.location].introduced <= version)
   const reachable = reachableLocations((visited) => obtainableQuests(completed, visited).size, routes)
   if (obtainableQuests(completed, reachable).size !== completedIds.length) return null
   const rewards = completed.map(({ reward }) => reward)
@@ -172,8 +173,12 @@ export function decodeSave(raw: unknown, maps: Record<Checkpoint['location'], Lo
   const saved = record(data.checkpoint)
   const location = saved?.location
   const spawn = saved?.spawn
-  const checkpoint = isLocation(location) && reachable.has(location)
-    ? { location, spawn: typeof spawn === 'string' && maps[location].spawns.has(spawn) ? spawn : locations[location].entry }
-    : start
+  let checkpoint = start
+  if (isLocation(location) && reachable.has(location)) {
+    const entry = locations[location].entry
+    const validArrival = routes.some((edge) => edge.target.location === location && edge.target.spawn === spawn &&
+      reachable.has(edge.location) && edge.minimumPoints <= rewards.length)
+    checkpoint = { location, spawn: typeof spawn === 'string' && validArrival && maps[location].spawns.has(spawn) ? spawn : entry }
+  }
   return { ...newSave(profile), checkpoint, completed: completed.map(({ id }) => id), rewards, hidden, restored, trust, discovered }
 }

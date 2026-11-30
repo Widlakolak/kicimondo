@@ -1,3 +1,5 @@
+import { outdoorAnimals } from './content/outdoorChallenges'
+import { isOutdoor } from './content/outdoorRoutes'
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react'
 import type { Guidance } from './App'
 import type { SaveReceipt } from './storage/saveRepository'
@@ -79,10 +81,16 @@ type Overlay =
   | { type: 'locked'; edge: Transition }
   | { type: 'recipe'; quest: Quest; recipe: NonNullable<ReturnType<typeof recipeFor>> }
   | { type: 'dialogue'; dialogue: Dialogue }
+  | { type: 'animal'; animal: AnimalId }
   | { type: 'pause' }
   | { type: 'practice'; fromPause: boolean; quest?: string }
   | { type: 'kicipedia'; selected: CatId | null; fromPause: boolean }
   | { type: 'success'; quest: Quest; durable: boolean; unlocked: string[] }
+
+type AnimalId = keyof typeof outdoorAnimals
+function isAnimal(id: string): id is AnimalId {
+  return Object.prototype.hasOwnProperty.call(outdoorAnimals, id)
+}
 
 const interactionText = (id: string): { prompt: string; unlocked?: string } => pl.interactions[id as keyof typeof pl.interactions]
 
@@ -116,6 +124,8 @@ function worldState(save: Save, materialGoal: string | null): WorldState {
       ...edges.map(({ interaction }) => interaction),
       ...dialogues.filter((dialogue) => dialogue.location === location).map(({ interaction }) => interaction),
       ...tasks, ...waiting, ...built,
+      ...quests.filter((quest) => quest.location === location && isAnimal(quest.id) &&
+        save.completed.includes(quest.id)).map(({ interaction }) => interaction),
     ],
   }
 }
@@ -281,6 +291,8 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
       const recipe = recipeFor(quest.id)
       if (recipe) setOpen({ type: 'recipe', quest, recipe })
       else startQuest(quest)
+    } else if (isAnimal(id) && save.completed.includes(id)) {
+      setOpen({ type: 'animal', animal: id })
     } else if (dialogue) {
       setOpen({ type: 'dialogue', dialogue })
     } else if (edge && !meetsGate(points, edge.minimumPoints)) {
@@ -388,6 +400,8 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
     ? transitions.find((edge) => edge.location === location && edge.interaction === active && edge.kind)
     : null
   const lockText = (edge: Transition) => {
+    if (edge.kind === 'orchard-gate') return pl.orchardGate
+    if (edge.kind === 'forest-gate') return pl.forestGate
     if (edge.kind === 'basement-stair') return pl.basementStairs
     return edge.kind === 'gate' ? pl.gardenGate : pl.stairs
   }
@@ -399,6 +413,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
   const prompt = (lockedEdge && lockText(lockedEdge).progress(points, lockedEdge.minimumPoints)) ||
     (catPrompt ?? materialPrompt ?? (unlocked ? interaction?.unlocked : null) ?? interaction?.prompt)
   const shownGuidance = guidance !== 'task' && !prompt && !open ? guidance : null
+  const animal = open?.type === 'animal' ? open.animal : open?.type === 'quest' && isAnimal(open.quest.id) ? open.quest.id : null
   const recipeView = open?.type === 'recipe' ? {
     status: kitStatus(open.recipe, save.completed),
     source: quests.find(({ id }) => id === open.recipe.source)!,
@@ -480,7 +495,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
         <button type="button" className="secondary" onClick={onMenu}>{pl.pause.menu}</button>
       </div>}
       <dialog
-        className={open?.type === 'practice' ? 'trace-dialog practice-dialog' : open?.type === 'kicipedia' ? 'quest-dialog collection-dialog' : tracing ? 'quest-dialog trace-dialog' : open?.type === 'quest' ? 'quest-dialog' : undefined}
+        className={open?.type === 'practice' ? 'trace-dialog practice-dialog' : open?.type === 'kicipedia' ? 'quest-dialog collection-dialog' : tracing ? 'quest-dialog trace-dialog' : open?.type === 'quest' ? (isOutdoor(location) ? 'quest-dialog outdoor-quest' : 'quest-dialog') : undefined}
         ref={dialog}
         aria-labelledby="interaction-title"
         aria-describedby="interaction-body"
@@ -505,6 +520,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
             {guidance === 'task' && <p className="tutorial-task"><PawIcon /> {pl.play.task}</p>}
           </div>
           <Challenge definition={open.definition} busy={busy} suspended={portrait || !nativeActive}
+            speaker={animal ? { portrait: outdoorAnimals[animal], question: pl.animals[animal].greeting } : undefined}
             onExit={tracing ? closeOverlay : undefined} onComplete={() => {
             void complete(open.quest)
           }} />
@@ -551,6 +567,12 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
             {conversation.hint && <p>{conversation.hint}</p>}
             <p>{conversation.progression}</p>
           </div>
+        </>}
+        {open?.type === 'animal' && <>
+          <h2 id="interaction-title">{pl.animals[open.animal].name}</h2>
+          <p id="interaction-body" className="animal-dialogue">
+            <Picture id={outdoorAnimals[open.animal]} /> {pl.animals[open.animal].thanks}
+          </p>
         </>}
         {open?.type === 'locked' && <>
           <h2 id="interaction-title">{open.edge.kind ? lockText(open.edge).title : pl.lockedDoor.title}</h2>

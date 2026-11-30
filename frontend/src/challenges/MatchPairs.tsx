@@ -1,13 +1,14 @@
 import { useState } from 'react'
-import type { MatchChallenge } from '../content/pack'
+import type { MatchChallenge, PictureId } from '../content/pack'
 import { matchPair } from '../core/education'
 import { pl } from '../i18n/pl'
 
 import { Picture } from './Picture'
 
-export function MatchPairs({ challenge, busy, onComplete, onHint }: {
+export function MatchPairs({ challenge, busy, speaker, onComplete, onHint }: {
   challenge: MatchChallenge
   busy: boolean
+  speaker?: { portrait: PictureId; question: string }
   onComplete: () => void
   onHint: () => void
 }) {
@@ -22,7 +23,10 @@ export function MatchPairs({ challenge, busy, onComplete, onHint }: {
 
   return (
     <div className="challenge">
-      <p id="interaction-body">{text.instructions}</p>
+      <p id="interaction-body" className={speaker ? 'animal-dialogue' : undefined}>
+        {speaker && <Picture id={speaker.portrait} />}
+        {speaker?.question ?? text.instructions}
+      </p>
       <div className="activity-choices matching" role="group" aria-label={picturesOnly ? words.cueGroup : words.wordGroup}>
         {challenge.pairs.map(({ id, word, cue }) => {
           const done = matched.includes(id)

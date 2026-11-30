@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { loadMaps } from './loadMaps'
-import { locationIds, quests, transitions } from './pack'
+import { locationIds, locations, quests, transitions } from './pack'
 import { nextQuestExit, reachableLocations } from './routes'
 import { validateContent, validSort } from './validate'
 import { houseChallenges } from './houseChallenges'
@@ -52,13 +52,13 @@ it('provides nine pre-gate rewards, three optional floor rewards, and routes hom
   expect(before.has('hall')).toBe(false)
   expect(before.size).toBe(5)
   expect(quests.filter((quest) => quest.introduced <= 3 && before.has(quest.location))).toHaveLength(9)
-  expect(after.size).toBe(locationIds.length - 4)
+  expect(after.size).toBe(locationIds.filter((id) => locations[id].introduced <= 3).length)
   expect(quests.filter((quest) => quest.introduced <= 3 && !before.has(quest.location))).toHaveLength(3)
   expect(quests.filter((quest) => quest.introduced <= 3).reduce((total, { reward }) => total + reward.points, 0)).toBe(12)
   for (const edge of transitions) {
     const back = transitions.find((candidate) => candidate.location === edge.target.location &&
       candidate.target.location === edge.location)!
-    const earliest = [0, 1, 8, 16, 32].find((budget) =>
+    const earliest = [0, 1, 8, 16, 32, 40, 64].find((budget) =>
       reachableLocations(budget).has(edge.location) && budget >= edge.minimumPoints)!
     expect(back.minimumPoints).toBeLessThanOrEqual(earliest)
     expect(maps[edge.target.location].spawns.has(edge.target.spawn)).toBe(true)
