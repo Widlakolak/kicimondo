@@ -17,8 +17,9 @@ Stage 04 and Stage 05 are merged with green CI. Stage 05 owner gameplay review a
 | 09 | [Basement and cat workshop](stages/09-basement-workshop.md) | Merged in PR #10. 50 PS, basement at 32 PS, three new rooms, six recipes and Iskierka. Owner gameplay and physical device checks pending. |
 | 09.1 | [Clarity, calm music and basement hotfix](stages/09-1-clarity-audio-hotfix.md) | Merged in PR #11 with green CI. Paw markers, crisp canvas scaling, optional music and resize-safe routes. Tablet acceptance pending. |
 | 10 | [Kocie zeszyty: handwriting and reusable practice](stages/10-education-practice.md) | 30 patterns, 10 digits, 8 introductory letters, large board, forgiving/strict modes, repeatable exercises without stars, local skill summary and export. Merged in PR #12 with green PR CI. Physical device and owner checks remain pending. |
-| 11 | [Forest exploration](stages/11-forest.md) | 100 PS across 18 maps, orchard at 40 PS, forest at 64 PS, 12 outdoor traces and four fictional animal riddles. Owner and physical-device checks pending. |
-| 12 | Android release readiness | Device matrix, accessibility, privacy, licenses, signed AAB, Play policy and closed testing |
+| 11 | [Forest exploration](stages/11-forest.md) | Merged in PR #13; 100 PS across 18 maps, orchard at 40 PS, forest at 64 PS, 12 outdoor traces and four fictional animal riddles. PR CI passed; post-merge Frontend failed on the stream-pebble-sort route (run 46382995977). Owner and physical-device checks pending. |
+| 11.1 | Forest movement hotfix | Investigate stream-pebble-sort failure on main; preserve full 100-star tour and all existing gameplay. |
+| Next (proposed) | Cat companion design | Design and owner approval before implementation; companion choice, following, riddle assistance and nonviolent special moves. |
 | 13+ | Village, academy, further world | 128/256+ PS, cat pupils, optional building freedom, later sync if justified |
 
 Stages 00–03 target a small family playtest, not a store-ready product. Stages 04 and 08 provide early mobile and web validation. The garden is the first full habitat loop. Public release depends on the quality and review of content, not merely a stage number.
@@ -26,6 +27,8 @@ Stages 00–03 target a small family playtest, not a store-ready product. Stages
 For each stage, create a short specification before implementation: objective, scope, out of scope, design constraints, acceptance tests, commands and manual verification. A stage may be split if too large. Record changes in docs/stages/ and keep README status current. Do not advance without owner approval.
 
 ## Deferred
+
+Public Android store release and commercial feasibility are deferred by the owner. Continue family APK builds and device testing; revisit signed AAB, device matrix, accessibility, privacy, licenses, current store policies and closed testing before any public release. A paid game or optional parent-purchased expansions may be evaluated later, with no advertising, tracking, child-directed sales pressure or payment system in the family build. No monetization model or publication date has been selected.
 
 Favourite-cat companions for expeditions, animal riddles and nonviolent special moves based on tracing are future design ideas, not Stage 11 scope. See the README's Future ideas section.
 
