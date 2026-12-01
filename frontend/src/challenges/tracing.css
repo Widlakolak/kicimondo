@@ -56,9 +56,10 @@ dialog.trace-dialog, .gameplay dialog.trace-dialog {
 .trace-tools .trace-exit { margin-left: auto; }
 .trace-sequence .sequence { align-content: center; justify-content: center; }
 .trace-sequence .sequence button { min-height: 48px; }
-.trace-dialog .rotate-dialog { display: grid; place-content: center; flex: 1; }
 @media (orientation: portrait) {
-  .trace-dialog .trace-sheet { display: none; }
+  .trace-sheet .trace-board { display: flex; align-items: center; justify-content: center; }
+  .trace-sheet .trace-board svg { flex: none; height: auto; max-height: 100%; }
+  .trace-tools { flex-wrap: wrap; }
 }
 .trace-heading { display: flex; align-items: baseline; gap: .3rem .75rem; flex-wrap: wrap; }
 .gameplay dialog.trace-dialog .tutorial-task { margin: 0; font-size: .95rem; }

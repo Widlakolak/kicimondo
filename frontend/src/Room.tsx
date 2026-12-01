@@ -24,8 +24,6 @@ import { pawPixels } from './game/taskMarkers'
 import { pl } from './i18n/pl'
 import { GameButton } from './platform/GameButton'
 import { suppressCompatibilityClick } from './platform/touchInteraction'
-import { RotateDevice } from './platform/RotateDevice'
-import { lockLandscape, usePortrait } from './platform/landscape'
 import './gameplay.css'
 import { nextQuestExit } from './content/routes'
 import { challengeAttempt, type EducationalPack } from './content/remote/pack'
@@ -179,7 +177,6 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
   const root = useRef<HTMLElement>(null)
   const [expanded, setExpanded] = useState(false)
   const [fullscreen, setFullscreen] = useState(false)
-  const portrait = usePortrait()
   const worldPress = useRef<{ id: number; client: Point; world: Point; revision: number } | null>(null)
   const host = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -197,7 +194,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
 
   const syncVisibility = useEffectEvent(() => {
     const backgrounded = document.hidden || !nativeActive
-    input.setBackgrounded(backgrounded || portrait)
+    input.setBackgrounded(backgrounded)
     engine.current?.setBackgrounded(backgrounded)
   })
   const openPause = (focus: Element | null) => {
@@ -285,7 +282,6 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
     if (document.fullscreenEnabled && root.current?.requestFullscreen) {
       try {
         await root.current.requestFullscreen()
-        lockLandscape()
       } catch { /* The expanded layout still fills the browser viewport. */ }
     }
   }
@@ -369,7 +365,10 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
     engine.current = created
 
     const clear = () => input.clear()
-    const cancelTap = () => { worldPress.current = null }
+    const cancelPointerGestures = () => {
+      worldPress.current = null
+      input.releasePointers()
+    }
     const visibility = () => syncVisibility()
     const hide = () => {
       input.setBackgrounded(true)
@@ -389,7 +388,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
     window.addEventListener('keydown', keydown)
     window.addEventListener('keyup', keyup)
     window.addEventListener('blur', clear)
-    window.addEventListener('resize', cancelTap)
+    window.addEventListener('resize', cancelPointerGestures)
     window.addEventListener('pagehide', hide)
     window.addEventListener('pageshow', visibility)
     document.addEventListener('visibilitychange', visibility)
@@ -397,7 +396,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
       window.removeEventListener('keydown', keydown)
       window.removeEventListener('keyup', keyup)
       window.removeEventListener('blur', clear)
-      window.removeEventListener('resize', cancelTap)
+      window.removeEventListener('resize', cancelPointerGestures)
       window.removeEventListener('pagehide', hide)
       window.removeEventListener('pageshow', visibility)
       document.removeEventListener('visibilitychange', visibility)
@@ -408,7 +407,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
     }
   }, [input, location, profile.avatar, spawn])
 
-  useEffect(() => { syncVisibility() }, [nativeActive, portrait])
+  useEffect(() => { syncVisibility() }, [nativeActive])
 
   useEffect(() => {
     engine.current?.setWorld(worldState(save, materialGoal))
@@ -528,7 +527,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
   const taskCount = <p className="task-count">{pl.play.tasks} <b>{world.quests.length}</b></p>
 
   return (
-    <section ref={root} className={`room${expanded ? ' expanded' : ''}${portrait ? ' portrait' : ''}`}
+    <section ref={root} className={`room${expanded ? ' expanded' : ''}`}
       aria-labelledby="room-title">
       <div className="world" ref={host} role="img" aria-label={text.map}
         onPointerDown={(event) => {
@@ -603,10 +602,6 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
             onClick={() => input.requestInteraction()}>{pl.interact}</button>
         </div>}
       </aside>
-      {portrait && !open && <div className="rotate" role="status">
-        <RotateDevice />
-        <button type="button" className="secondary" onClick={onMenu}>{pl.pause.menu}</button>
-      </div>}
       <dialog
         className={open?.type === 'practice' ? 'trace-dialog practice-dialog' : open?.type === 'kicipedia' ? 'quest-dialog collection-dialog' : tracing ? 'quest-dialog trace-dialog' : open?.type === 'quest' ? (isOutdoor(location) ? 'quest-dialog outdoor-quest' : 'quest-dialog') : undefined}
         ref={dialog}
@@ -623,16 +618,15 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
           backOverlay()
         }}
       >
-        {portrait && open && open.type !== 'practice' && <div className="rotate-dialog"><RotateDevice /></div>}
         {open?.type === 'practice' && <PracticeArea completed={save.completed} initialQuest={open.quest}
-          pack={educationalPack} portrait={portrait} nativeActive={nativeActive} access={practiceAccess}
+          pack={educationalPack} nativeActive={nativeActive} access={practiceAccess}
           backRef={practiceBack} onExit={closeOverlay} />}
         {open?.type === 'quest' && <>
           <div className={tracing ? 'trace-heading' : undefined}>
             <h2 id="interaction-title">{pl.challenges[challenges[open.quest.challenge].text].title}</h2>
             {guidance === 'task' && <p className="tutorial-task"><PawIcon /> {pl.play.task}</p>}
           </div>
-          <Challenge definition={open.definition} busy={busy} suspended={portrait || !nativeActive}
+          <Challenge definition={open.definition} busy={busy} suspended={!nativeActive}
             speaker={animal ? { portrait: outdoorAnimals[animal], question: pl.animals[animal].greeting } : undefined}
             onExit={tracing ? closeOverlay : undefined} onComplete={() => {
             void complete(open.quest)
@@ -697,7 +691,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
             {pl.cat.names[open.assignment.cat]} · {trainingPl.exercises[open.exercise.id]}
           </h2></div>
           <Challenge key={open.attempt} definition={{ type: 'HANDWRITING', guide: open.exercise.guide }}
-            busy={busy} suspended={portrait || !nativeActive} onExit={closeOverlay} onComplete={() => { void completeTraining(open) }} />
+            busy={busy} suspended={!nativeActive} onExit={closeOverlay} onComplete={() => { void completeTraining(open) }} />
         </>}
         {open?.type === 'invite' && invitedCat && <>
           <h2 id="interaction-title" ref={modalHeading} tabIndex={-1}>{pl.companions.invite}</h2>

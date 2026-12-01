@@ -268,19 +268,19 @@ test('switches all six cats, visits every location and crosses the stream both w
     await followerNear(page, 'amber')
     const canvas = await stage(page).locator('canvas').elementHandle()
     const fullscreen = () => page.evaluate(() => document.fullscreenElement?.matches('.room') ?? false)
-    const expectLandscapeHud = async () => {
+    const expectHud = async () => {
       await expect(page.getByText(status('amber'), { exact: true })).toBeInViewport({ ratio: 1 })
       await expect(button(page, pl.pause.title)).toBeInViewport({ ratio: 1 })
       expect(await canvas!.evaluate((node) => node === document.querySelector('.stage canvas'))).toBe(true)
     }
     for (const [width, height] of [[640, 360], [844, 390], [960, 600], [1920, 1200], [1920, 1080]]) {
       await page.setViewportSize({ width, height })
-      await expectLandscapeHud()
+      await expectHud()
       await capture(page, info, `companion-stream-${width}x${height}`)
     }
     const landscape = { width: 844, height: 390 }
     await page.setViewportSize(landscape)
-    await expectLandscapeHud()
+    await expectHud()
     await button(page, pl.play.fullscreen).tap()
     await expect.poll(fullscreen).toBe(true)
     await button(page, pl.play.hideControls).tap()
@@ -300,12 +300,14 @@ test('switches all six cats, visits every location and crosses the stream both w
       await expect.poll(metrics).toEqual([width, height, deviceScaleFactor])
     }
     await rotate(landscape.height, landscape.width)
-    await expect(page.locator('.rotate')).toBeVisible()
+    await expectHud()
+    await expect(stage(page).locator('canvas')).toBeInViewport({ ratio: 1 })
     expect(await fullscreen()).toBe(true)
-    await frozen(page)
+    await walk(page, 'stream', { x: 336, y: 160 })
+    await expect(stage(page)).toHaveAttribute('data-companion', 'amber')
+    await capture(page, info, 'companion-bridge-portrait-fullscreen')
     await rotate(landscape.width, landscape.height)
-    await expect(page.locator('.rotate')).toHaveCount(0)
-    await expectLandscapeHud()
+    await expectHud()
     expect(await fullscreen()).toBe(true)
     await expect(button(page, pl.interact)).toHaveCount(0)
     await inspect(page, 'stream', 'stream-pebble-sort', true)

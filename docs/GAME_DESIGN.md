@@ -85,9 +85,9 @@ The academy is a location and a separate development loop. The player helps cat 
 
 ## Visual direction
 
-Original cozy pixel art uses 16 px world tiles and nearest-neighbour scaling. Play in landscape with a following camera. Smaller landscape frames crop the world to keep sprites legible. Portrait shows a rotation cue and pauses the current activity until the screen returns to landscape. Draw HUD and dialogue text at screen resolution with legible sans-serif type.
+Original cozy pixel art uses 16 px world tiles and nearest-neighbour scaling. The following camera crops smaller frames to keep sprites legible. Browsers and installed web apps support both orientations. Android starts in landscape. Draw HUD and dialogue text at screen resolution with legible sans-serif type.
 
-The first-minute cues take a new player from choosing a character to tapping the floor, following a paw badge and exploring the unlocked landing. A new player can skip the cues. Floor taps route around obstacles. Distant object taps approach the correct furniture, then a second tap opens its activity. Players can also use the direction pad or keyboard. The regular view puts controls beside the game frame. Fullscreen floats the HUD and lets the player hide the controls.
+The first-minute cues take a new player from choosing a character to tapping the floor, following a paw badge and exploring the unlocked landing. A new player can skip the cues. Floor taps route around obstacles. Distant object taps approach the correct furniture, then a second tap opens its activity. Players can also use the direction pad or keyboard. The regular view puts controls beside the game frame in landscape and below it in portrait. Fullscreen floats the HUD and lets the player hide the controls.
 
 Paw badges and corner outlines identify actionable tasks. Parcel badges identify recipes waiting for a material. Off-screen arrows point toward a remaining task or a reachable exit to a room with tasks. Completed tasks lose their markers. The HUD shows **Gwiazdki samodzielności** and a star counter. The first success that crosses each threshold names the newly open area.
 

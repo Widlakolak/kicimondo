@@ -4,7 +4,7 @@ Kicimondo is a 2D adventure game for children in the first years of primary scho
 
 ## Status
 
-Play in landscape with a camera that follows your character. Tap the floor to walk. Cat paws and bright corners mark unfinished activities. Tap a nearby marked object to try it. Fullscreen has optional on-screen arrows. The short introduction shows new players where to start. The pause menu has an optional music toggle. Music starts off and plays from a bundled loop after interaction.
+Play in portrait or landscape in a browser or installed web app. The Android APK opens in landscape. The camera follows your character. Tap the floor to walk. Cat paws and bright corners mark unfinished activities. Tap a nearby marked object to try it. Fullscreen has optional on-screen arrows. The short introduction shows new players where to start. The pause menu has an optional music toggle. Music starts off and plays from a bundled loop after interaction.
 
 Meet Bursztynek, the resident cat. Reveal a path to put away the clothes, count drops for the water bowl and match words to pictures to prepare the cat bed. Bursztynek roams, uses restored spots and shows when he is ready for petting. The first independence star opens the upstairs landing.
 

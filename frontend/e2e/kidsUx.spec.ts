@@ -2,7 +2,7 @@ import { expect, test, type BrowserContext, type Page, type TestInfo } from '@pl
 import { challenges, type TraceChallenge } from '../src/content/pack'
 import type { Point } from '../src/core/room'
 import { earn, fromHouse, travel } from './gardenFixtures'
-import { buttonAlternative, enterRoom, expectRoomReady, holdKey, pixelAt, reach, saveRecord, stage, walkToClothes, worldClient, writeSave } from './roomHelpers'
+import { buttonAlternative, enterRoom, expectRoomReady, holdKey, pixelAt, portraitViewports, reach, saveRecord, stage, walkToClothes, worldClient, writeSave } from './roomHelpers'
 
 const landscape = { width: 640, height: 360 }
 const clothes = 'Rozrzucone ubrania'
@@ -79,8 +79,9 @@ async function expectDockControls(page: Page) {
   const action = (await page.getByRole('button', { name: 'Sprawdź' }).boundingBox())!
   expect(action.y).toBeGreaterThanOrEqual(arrows.y + arrows.height)
   expect(action.y - arrows.y - arrows.height).toBeLessThan(8)
+  const { width, height } = page.viewportSize()!
   expect(await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight]))
-    .toEqual([landscape.width, landscape.height])
+    .toEqual([width, height])
 }
 
 test.describe('direct touch in the game world', () => {
@@ -218,7 +219,7 @@ test.describe('direct touch in the game world', () => {
     expect(save.rewards).toHaveLength(17)
   })
 
-  test('rejects furniture targets, overrides a route with a keyboard and pauses on rotation', async ({ page }, info) => {
+  test('rejects furniture, preserves a route on rotation and cancels an unfinished tap', async ({ page, context }, info) => {
     await page.addInitScript(() => {
       Object.defineProperty(Document.prototype, 'fullscreenEnabled', { get: () => false })
       Object.defineProperty(screen.orientation, 'lock', { value: () => {
@@ -228,7 +229,7 @@ test.describe('direct touch in the game world', () => {
     })
     await page.goto('/')
     await enterRoom(page)
-    await expect(page.locator('html')).toHaveAttribute('data-lock-attempt', 'landscape')
+    await expect(page.locator('html')).not.toHaveAttribute('data-lock-attempt')
     await tapWorld(page, { x: 35, y: 58 })
     await expect(stage(page)).toHaveAttribute('data-destination', 'blocked')
     await expect(stage(page)).toHaveAttribute('data-x', '106')
@@ -239,14 +240,26 @@ test.describe('direct touch in the game world', () => {
     await expect(stage(page)).not.toHaveAttribute('data-destination', 'walking')
     await tapWorld(page, { x: 190, y: 109 })
     await expect(stage(page)).toHaveAttribute('data-destination', 'walking')
-    await page.setViewportSize({ width: 360, height: 640 })
-    await expect(page.getByText('Obróć ekran')).toBeVisible()
-    await capture(page, info, 'portrait-rotation')
+    const portrait = portraitViewports[0]
+    await page.setViewportSize(portrait)
+    await expectDockControls(page)
+    await expect(stage(page)).toHaveAttribute('data-x', '190')
     await expect(stage(page)).not.toHaveAttribute('data-destination', 'walking')
+    await capture(page, info, 'portrait-touch-route')
+
+    const device = await context.newCDPSession(page)
+    const point = await worldClient(page, { x: 214, y: 108 })
+    await device.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] })
     await page.setViewportSize(landscape)
+    await device.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await device.detach()
+    await expect(stage(page)).not.toHaveAttribute('data-destination')
+    await expect(stage(page)).toHaveAttribute('data-x', '190')
+
+    await page.setViewportSize(portrait)
     await page.getByRole('button', { name: 'Powiększ grę' }).tap()
     await expect(page.getByRole('button', { name: 'Zmniejsz grę' })).toBeInViewport()
-    await expect.poll(async () => (await page.locator('.world').boundingBox())?.width).toBe(landscape.width)
+    await expect.poll(async () => (await page.locator('.world').boundingBox())?.width).toBe(portrait.width)
     await page.getByRole('button', { name: 'Ukryj strzałki' }).tap()
     await expect(page.getByRole('button', { name: 'W górę' })).toHaveCount(0)
     await page.getByRole('button', { name: 'Pauza', exact: true }).tap()
@@ -255,6 +268,30 @@ test.describe('direct touch in the game world', () => {
     await page.getByRole('button', { name: 'Zmniejsz grę' }).tap()
     await expect(page.getByRole('button', { name: 'W górę' })).toBeInViewport()
   })
+
+  test('resumes offline in a portrait standalone web window', async ({ page, context }) => {
+    await page.setViewportSize(portraitViewports[1])
+    await page.addInitScript(() => {
+      const match = window.matchMedia.bind(window)
+      window.matchMedia = (query) => {
+        const result = match(query)
+        if (query === '(display-mode: standalone)') Object.defineProperty(result, 'matches', { value: true })
+        return result
+      }
+    })
+    await page.goto('/')
+    await expect(page.getByText('Gra gotowa do działania bez internetu.')).toBeVisible()
+    await page.getByText('Dla dorosłych', { exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Zainstaluj grę' })).toHaveCount(0)
+    await enterRoom(page)
+    await context.setOffline(true)
+    await page.reload()
+    await resume(page)
+    await expect(world(page)).toBeInViewport({ ratio: 1 })
+    await tapWorld(page, { x: 144, y: 135 })
+    await expect(stage(page)).toHaveAttribute('data-x', '144')
+    await expect(stage(page)).not.toHaveAttribute('data-destination', 'walking')
+  })
 })
 
 test('offers manual PWA installation, uses a browser offer when available and hides it after installation', async ({ page }) => {
@@ -262,7 +299,14 @@ test('offers manual PWA installation, uses a browser offer when available and hi
     if (event.isTrusted) event.stopImmediatePropagation()
   }, true))
   await page.goto('/')
+  const manifest = await page.request.get('/manifest.webmanifest')
+  expect(manifest.ok()).toBe(true)
+  const webManifest = await manifest.json()
+  expect(webManifest).toMatchObject({ display: 'standalone' })
+  expect(webManifest.orientation).toBeUndefined()
   await page.getByText('Dla dorosłych', { exact: true }).click()
+  await expect(page.getByRole('link', { name: 'Pobierz APK (Android)' })).toHaveCount(0)
+  await expect(page.locator('.adult-options a[href*="/actions/"]')).toHaveCount(0)
   const install = page.getByRole('button', { name: 'Zainstaluj grę' })
   await install.click()
   await expect(page.getByText('Otwórz menu przeglądarki', { exact: false })).toBeVisible()
@@ -279,6 +323,56 @@ test('offers manual PWA installation, uses a browser offer when available and hi
   await expect(page.locator('html')).toHaveAttribute('data-install-prompt', 'shown')
   await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')))
   await expect(install).toHaveCount(0)
+})
+
+test('plays in a portrait desktop window with a stable canvas, mouse, keys and fullscreen', async ({ page }, info) => {
+  await page.setViewportSize(portraitViewports[0])
+  await page.addInitScript(() => {
+    Object.defineProperty(screen.orientation, 'lock', { value: () => {
+      document.documentElement.dataset.lockAttempt = 'true'
+      return Promise.resolve()
+    } })
+  })
+  await page.goto('/')
+  await enterRoom(page)
+  await world(page).evaluate((canvas) => canvas.setAttribute('data-test-scene', 'original'))
+  for (const viewport of portraitViewports) {
+    await page.setViewportSize(viewport)
+    await expectDockControls(page)
+    await expect(world(page)).toBeInViewport({ ratio: 1 })
+    await expect(world(page)).toHaveAttribute('data-test-scene', 'original')
+    const field = (await page.locator('.world').boundingBox())!
+    const dock = (await page.locator('.game-dock').boundingBox())!
+    expect(field.height).toBeGreaterThan(viewport.height * .45)
+    expect(field.y + field.height).toBeLessThan(dock.y)
+    await capture(page, info, `portrait-${viewport.width}x${viewport.height}`)
+  }
+
+  await page.setViewportSize(portraitViewports[0])
+  // The scene fits its canvas asynchronously after the CSS viewport changes.
+  await expect(world(page)).toBeInViewport({ ratio: 1 })
+  const floor = await worldClient(page, { x: 144, y: 135 })
+  await page.mouse.click(floor.x, floor.y)
+  await expect(stage(page)).toHaveAttribute('data-x', '144')
+  await expect(stage(page)).not.toHaveAttribute('data-destination', 'walking')
+  await page.getByRole('button', { name: 'Pełny ekran', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Wyjdź z pełnego ekranu' })).toBeInViewport({ ratio: 1 })
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement?.matches('.room'))).toBe(true)
+  await capture(page, info, 'portrait-desktop-fullscreen')
+  await page.getByRole('button', { name: 'Wyjdź z pełnego ekranu' }).click()
+  await expect(page.getByRole('button', { name: 'Pełny ekran', exact: true })).toBeInViewport({ ratio: 1 })
+  await expect(world(page)).toBeInViewport({ ratio: 1 })
+  await expect(world(page)).toHaveAttribute('data-test-scene', 'original')
+  await walkToClothes(page)
+  await expect(board(page)).toBeInViewport({ ratio: 1 })
+  await buttonAlternative(page)
+  await close(page)
+  await expectRoomReady(page)
+  await page.reload()
+  await resume(page)
+  await expect(points(page)).toHaveText('1')
+  await expect(world(page)).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('html')).not.toHaveAttribute('data-lock-attempt')
 })
 
 test('keeps the same canvas through the landscape matrix and offers browser fullscreen on purpose', async ({ page }, info) => {
@@ -327,7 +421,7 @@ test('reset cancels at both steps, rolls back failure, blocks an old tab and all
 
   await adultMenu(page)
   const reset = page.getByRole('button', { name: 'Zacznij od nowa', exact: true })
-  await expect(page.getByRole('link', { name: 'Pobierz APK (Android)' })).toHaveAttribute('href', /frontend.yml\?query=branch%3Amain/)
+  await expect(page.getByRole('button', { name: 'Zainstaluj grę' })).toBeVisible()
   await reset.click()
   await page.getByRole('button', { name: 'Anuluj' }).click()
   expect(await saveRecord(page)).toEqual(before)

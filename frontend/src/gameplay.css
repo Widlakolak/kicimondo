@@ -132,12 +132,6 @@
   padding: .3rem .5rem; background: #302a35ec; border-radius: .5rem;
 }
 
-.portrait .world, .portrait .game-dock { visibility: hidden; }
-.rotate, .rotate-dialog { display: grid; justify-items: center; align-content: center; gap: .75rem; font-size: 1.45rem; }
-.rotate { position: absolute; inset: 0; background: #302a35; }
-.rotate-dialog { padding: 1rem; }
-.portrait dialog [id="interaction-title"], .portrait dialog [id="interaction-body"] { position: absolute; clip-path: inset(50%); }
-.portrait dialog > :not(.rotate-dialog):not(:last-child) { display: none; }
 .task-count { margin: .2rem 0 0; font-size: .88rem; }
 .task-count b { color: #ffdf87; font-size: 1.2rem; }
 .expanded .task-count { grid-column: 1; grid-row: 2; font-size: .75rem; }
@@ -231,8 +225,6 @@
   .cat-collection .unknown-cat p { grid-column: 1 / -1; }
 }
 
-.portrait dialog.trace-dialog > .trace-sheet { display: none; }
-
 .animal-dialogue {
   display: flex;
   align-items: center;
@@ -271,4 +263,41 @@
 @media (orientation: landscape) and (max-height: 440px) {
   .gameplay .outdoor-quest .picture-choice { padding: .3rem .65rem; min-height: 48px; }
   .gameplay .outdoor-quest .picture-choice svg { width: 2.25rem; height: 2.25rem; }
+}
+
+@media (orientation: portrait) {
+  .gameplay .room:not(.expanded) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .room:not(.expanded) .game-dock {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    gap: .35rem .65rem;
+  }
+  .room:not(.expanded) .room-header {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .15rem .5rem;
+  }
+  .room:not(.expanded) .room-heading { justify-content: flex-start; }
+  .room:not(.expanded) .room-actions { grid-column: 2; grid-row: 1 / 3; margin-top: 0; }
+  .room:not(.expanded) .companion-status { grid-column: 1 / -1; }
+  .room:not(.expanded) .room-status { max-height: 9.5rem; }
+  .gameplay .dpad { --control-size: clamp(48px, 12vw, 64px); }
+  .gameplay .room:not(.expanded) .interact { min-width: 100%; }
+  .expanded .onboarding {
+    top: auto;
+    bottom: .35rem;
+    bottom: max(.35rem, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 520px) {
+  .gameplay dialog { overflow-wrap: anywhere; }
+  .cat-collection { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cat-details { grid-template-columns: minmax(0, 1fr); }
+  .skill-grid button { max-width: 100%; }
 }

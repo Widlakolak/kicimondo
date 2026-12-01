@@ -27,8 +27,6 @@ export const pl = {
     stale: 'Gra została rozpoczęta od nowa w innej karcie. Wczytano aktualny zapis.',
     install: 'Zainstaluj grę',
     installManual: 'Otwórz menu przeglądarki i wybierz „Dodaj do ekranu głównego” lub „Zainstaluj aplikację”.',
-    apk: 'Pobierz APK (Android)',
-    apkHelp: 'Otwórz najnowszy udany przebieg gałęzi main. GitHub może wymagać logowania. Rozpakuj ZIP i potwierdź instalację w Androidzie. Zapisy przeglądarki i aplikacji są osobne.',
   },
   title: 'Kicimondo',
   welcome: 'Witaj w Kicimondo!',
@@ -51,7 +49,7 @@ export const pl = {
   },
   pointsLabel: 'Gwiazdki samodzielności',
   play: {
-    rotate: 'Obróć ekran', fullscreen: 'Pełny ekran', expand: 'Powiększ grę', collapse: 'Zmniejsz grę',
+    fullscreen: 'Pełny ekran', expand: 'Powiększ grę', collapse: 'Zmniejsz grę',
     exitFullscreen: 'Wyjdź z pełnego ekranu', showControls: 'Pokaż strzałki', hideControls: 'Ukryj strzałki',
     tasks: 'Zadania tutaj', next: 'Idź do kolejnego pokoju', finished: 'Brawo! Odkrywaj dalej!',
     floor: 'Dotknij podłogi', paw: 'Znajdź łapkę', task: 'Zrób zadanie', explore: 'Odkrywaj dalej!',

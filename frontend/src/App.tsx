@@ -8,7 +8,6 @@ import { isTrainingCommand } from './core/training'
 import { createSaveRepository, StaleSaveError, type SaveReceipt } from './storage/saveRepository'
 import { minimizeAndroid, watchAndroid } from './platform/android'
 import { InstallOptions, useInstallOptions } from './platform/InstallOptions'
-import { lockLandscape, usePortrait } from './platform/landscape'
 import { OfflineStatus } from './platform/OfflineStatus'
 import { configuredContentEndpoint, downloadPack } from './content/remote/download'
 import type { VerifiedPack } from './content/remote/pack'
@@ -119,7 +118,6 @@ export function App() {
   const [summaryOpen, setSummaryOpen] = useState(false)
   const practiceDialog = useRef<HTMLDialogElement>(null)
   const practiceBack = useRef<(() => void) | null>(null)
-  const portrait = usePortrait()
   const practiceAccess = { store: repository, generation: record.generation }
   const [adultNotice, setAdultNotice] = useState('')
   const confirmation = useRef<HTMLDialogElement>(null)
@@ -226,7 +224,6 @@ export function App() {
       setRecord(current.current)
       setResetStep(0)
       setGuidance('floor')
-      lockLandscape()
       setScreen('room')
     } catch (error) {
       if (error instanceof StaleSaveError) await refreshStaleSave()
@@ -301,7 +298,6 @@ export function App() {
                 <div className="profile-actions">
                   <button className="primary" disabled={busy} onClick={(event) => {
                     allowFromGesture(event.nativeEvent.isTrusted)
-                    lockLandscape()
                     setScreen('room')
                   }}>{pl.continue} <span aria-hidden="true">→</span></button>
                   <button className="secondary" disabled={busy} onClick={() => setScreen('edit')}>{pl.edit}</button>
@@ -321,7 +317,6 @@ export function App() {
             ) : (
               <ProfileForm initial={profile} busy={busy} onSave={async (profile, trusted) => {
                 allowFromGesture(trusted, false)
-                lockLandscape()
                 const first = !current.current.save
                 if ((await commit({ type: 'profile', profile }))?.save) {
                   if (first) setGuidance('floor')
@@ -330,7 +325,7 @@ export function App() {
               }} onCancel={profile ? () => setScreen('welcome') : undefined} />
             )}
             {(!profile || screen === 'welcome') && <button type="button" className="secondary welcome-practice"
-              onClick={() => { lockLandscape(); setPracticeOpen(true) }}>{pl.practice.enter}</button>}
+              onClick={() => setPracticeOpen(true)}>{pl.practice.enter}</button>}
             {practiceOpen && <dialog className="trace-dialog practice-dialog" ref={practiceDialog} aria-labelledby="interaction-title"
               onKeyDown={(event) => {
                 if (event.key !== 'Escape') return
@@ -338,7 +333,7 @@ export function App() {
                 if (!event.repeat) practiceBack.current?.()
               }}
               onCancel={(event) => { event.preventDefault(); practiceBack.current?.() }}>
-              <PracticeArea completed={save?.completed ?? []} pack={selectedPack?.pack ?? null} portrait={portrait}
+              <PracticeArea completed={save?.completed ?? []} pack={selectedPack?.pack ?? null}
                 nativeActive={nativeActive} access={practiceAccess} backRef={practiceBack} onExit={() => setPracticeOpen(false)} />
             </dialog>}
             {summaryOpen && <PracticeSummary access={practiceAccess} onExit={() => setSummaryOpen(false)} />}

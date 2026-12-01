@@ -4,18 +4,22 @@ export type Viewport = Pick<Box, 'width' | 'height'>
 
 // Fit a low-resolution canvas at a whole number of physical pixels per world pixel.
 export function pixelCanvas(surface: Box, deviceRatio: number) {
-  const pixelWidth = Math.floor(surface.width * deviceRatio)
-  const pixelHeight = Math.floor(surface.height * deviceRatio)
+  // Fit between the inward pixel edges so a fractional CSS border cannot clip the canvas.
+  const pixelLeft = Math.ceil(surface.x * deviceRatio)
+  const pixelTop = Math.ceil(surface.y * deviceRatio)
+  const pixelWidth = Math.max(0, Math.floor((surface.x + surface.width) * deviceRatio) - pixelLeft)
+  const pixelHeight = Math.max(0, Math.floor((surface.y + surface.height) * deviceRatio) - pixelTop)
   const ideal = Math.max(1.35 * deviceRatio, pixelHeight / 216, pixelWidth / 480)
   const pixelsPerWorldPixel = Math.max(Math.ceil(1.35 * deviceRatio), Math.round(ideal),
     Math.ceil(pixelWidth / 512), Math.ceil(pixelHeight / 256))
   const scale = pixelsPerWorldPixel / deviceRatio
   const width = Math.max(1, Math.floor(pixelWidth / pixelsPerWorldPixel))
   const height = Math.max(1, Math.floor(pixelHeight / pixelsPerWorldPixel))
-  const align = (start: number, available: number, shown: number) =>
-    Math.round((start + (available - shown) / 2) * deviceRatio) / deviceRatio - start
+  const align = (start: number, pixelStart: number, available: number, shown: number) =>
+    (pixelStart + Math.round((available - shown) / 2)) / deviceRatio - start
   return { width, height, scale,
-    left: align(surface.x, surface.width, width * scale), top: align(surface.y, surface.height, height * scale) }
+    left: align(surface.x, pixelLeft, pixelWidth, width * pixelsPerWorldPixel),
+    top: align(surface.y, pixelTop, pixelHeight, height * pixelsPerWorldPixel) }
 }
 
 function scrollAxis(position: number, extent: number, visible: number, current?: number) {

@@ -10,8 +10,6 @@ The optional practice summary stores a capped count and the last five completed 
 
 The content update menu requests only the configured pack ID, game content version and locale. Downloads send no game nickname, progress, challenge answers, trust or discoveries. The optional pack cache is separate from the gameplay save. The orchard, forest and animal activities use the same local progress and practice storage. Their assets are bundled with the game.
 
-The adult Android download link opens GitHub only when selected. GitHub may ask the adult to sign in. No game data is included in the link.
-
 A hosted website and its infrastructure may still process technical request data (IP addresses, server logs, Cloudflare traffic). Review actual logging, retention, access control, providers and legal responsibilities before public hosting. Do not claim that no data is collected until the real implementation and infrastructure have been audited.
 
 The QNAP frontend disables its access log. Nginx errors, the outer reverse proxy and Cloudflare may still record technical request data. The template rotates local container logs. Before enabling the approved hostname, review access, retention and caching with the owner. The public frontend allows content pack reads. PostgreSQL, operational endpoints and imports stay on private interfaces. Logical backups store educational packs and release metadata. Browser and Android progress remain on each device.
