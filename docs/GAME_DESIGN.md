@@ -71,7 +71,7 @@ Cats choose activities (idle, walk, drink, play, rest), can approach or move awa
 
 Kicipedia shows silhouettes and habitat hints for unknown cats. Walking near a cat while it is present unlocks its portrait, personality, favourites, trust and a short fictional description. Discoveries persist. A visitor gains trust once when its habitat is ready and once for its first accepted greeting. Neither event earns PS. Allow optional nicknames later.
 
-The approved [cat companion design](COMPANIONS.md) adds an optional adventure loop: discover and befriend cats, choose a companion at home, train skills through tracing, find hidden activities, and rest at home when curiosity runs out. The owner approved discovery and two trust events, curiosity capacity 100, cost 20 per new expedition task, no time drain, and an explicit choice to stay alone or follow the cat home automatically, with an optional skip after choosing to follow. Stage 12 implements friendship, invitations, selection and following. Stage 13 derives levels from lifetime stars and adds skill cards and four optional tracing stations. A cat at a station stays there while a different cat can accompany the player. Field abilities, secrets, curiosity and the spa are planned. No hostile encounters or combat.
+Towarzysz może ćwiczyć umiejętności w domu i wydobywać sekretne zadania na wyprawie. Wskazówka pokazuje brakujący poziom albo umiejętność. Po wydobyciu zadanie można rozwiązać również w samotności. Ciekawość, powrót i spa pozostają zaplanowane. [Projekt mechaniki towarzyszy](COMPANIONS.md)
 
 ## Rewards and building
 
@@ -85,9 +85,9 @@ The academy is a location and a separate development loop. The player helps cat 
 
 ## Visual direction
 
-Original cozy pixel art uses 16 px world tiles and nearest-neighbour scaling. The following camera crops smaller frames to keep sprites legible. Browsers and installed web apps support both orientations. Android starts in landscape. Draw HUD and dialogue text at screen resolution with legible sans-serif type.
+Grafika wykorzystuje logiczne kafle 16 px i skalowanie najbliższego sąsiada. W wąskim oknie kamera widzi mniejszą część mapy. Plansza zachowuje proporcje. Pole gry pozostaje poziome, a panel jest obok mapy. W wysokim oknie dostępne miejsce nad i pod grą pozostaje wolne.
 
-The first-minute cues take a new player from choosing a character to tapping the floor, following a paw badge and exploring the unlocked landing. A new player can skip the cues. Floor taps route around obstacles. Distant object taps approach the correct furniture, then a second tap opens its activity. Players can also use the direction pad or keyboard. The regular view puts controls beside the game frame in landscape and below it in portrait. Fullscreen floats the HUD and lets the player hide the controls.
+Początkowe podpowiedzi pokazują wybór postaci, dojście do łapki i przejście na piętro. Można je pominąć. Dotknięcie podłogi prowadzi wokół przeszkód. Dalszy obiekt wymaga podejścia i ponownej interakcji. Do sterowania służą też klawiatura i przyciski ekranowe. Pełny ekran umieszcza panel nad planszą i pozwala ukryć strzałki.
 
 Paw badges and corner outlines identify actionable tasks. Parcel badges identify recipes waiting for a material. Off-screen arrows point toward a remaining task or a reachable exit to a room with tasks. Completed tasks lose their markers. The HUD shows **Gwiazdki samodzielności** and a star counter. The first success that crosses each threshold names the newly open area.
 

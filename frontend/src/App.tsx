@@ -5,6 +5,8 @@ import { pl } from './i18n/pl'
 import { applyCommand, pointsOf, type Save, type SaveCommand } from './core/progress'
 import { isCompanionCommand } from './core/companions'
 import { isTrainingCommand } from './core/training'
+import { isSecretCommand } from './core/secrets'
+import { secretById } from './content/secretCatalog'
 import { createSaveRepository, StaleSaveError, type SaveReceipt } from './storage/saveRepository'
 import { minimizeAndroid, watchAndroid } from './platform/android'
 import { InstallOptions, useInstallOptions } from './platform/InstallOptions'
@@ -169,7 +171,8 @@ export function App() {
     const operation = saveQueue.current.then(async () => {
       const before = current.current
       if (before.generation !== expected) return null
-      const requiresDurableSave = isCompanionCommand(command) || isTrainingCommand(command)
+      const requiresDurableSave = isCompanionCommand(command) || isTrainingCommand(command) || isSecretCommand(command) ||
+        (command.type === 'complete' && Boolean(secretById(command.quest)))
       const temporary = () => {
         const next = applyCommand(before.save, command)
         return { save: next, applied: next !== before.save,

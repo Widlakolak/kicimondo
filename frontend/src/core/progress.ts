@@ -1,10 +1,12 @@
-import { cats, contentVersion, isLocation, locationIds, locations, quests, start, transitions, type Checkpoint, type Quest } from '../content/pack'
+import { cats, contentVersion, isLocation, locationIds, locations, quests, start, transitions, type Checkpoint, type Quest, type Transition } from '../content/pack'
 import { kitStatus, obtainableQuests, recipeFor } from '../content/crafting'
 import type { CatId } from '../content/catCatalog'
+import { secretById } from '../content/secretCatalog'
 import { recordDiscovery } from './discovery'
 import { eligibleCats } from './habitat'
 import { applyCompanionCommand, decodeCompanions, emptyCompanions, isCompanionCommand, type CompanionCommand, type Companions } from './companions'
-import { applyTraining, decodeTraining, emptyTraining, isTrainingCommand, type Training, type TrainingCommand, type TrainingContext } from './training'
+import { applyTraining, decodeTraining, emptyTraining, hasHistoricalFieldSkill, isTrainingCommand, type Training, type TrainingCommand, type TrainingContext } from './training'
+import { applySecret, decodeSecrets, emptySecrets, hasRevealed, isSecretCommand, type Secrets, type SecretCommand } from './secrets'
 import { reachableLocations } from '../content/routes'
 import { parseProfile, type Profile } from './profile'
 import type { LocationMap } from './tiledMap'
@@ -13,7 +15,7 @@ type WorldObject = { location: Checkpoint['location']; object: string }
 type TrustEvent = { cat: string; id: string }
 
 export type Save = {
-  schemaVersion: 5
+  schemaVersion: 6
   contentVersion: number
   profile: Profile
   checkpoint: Checkpoint
@@ -25,11 +27,13 @@ export type Save = {
   discovered: CatId[]
   companions: Companions
   training: Training
+  secrets: Secrets
 }
 
 export type SaveCommand =
   | CompanionCommand
   | TrainingCommand
+  | SecretCommand
   | { type: 'profile'; profile: Profile }
   | { type: 'complete'; quest: string }
   | { type: 'pet'; cat: string }
@@ -37,8 +41,8 @@ export type SaveCommand =
   | { type: 'transition'; location: Checkpoint['location']; interaction: string }
 
 export function newSave(profile: Profile): Save {
-  return { schemaVersion: 5, contentVersion, profile, checkpoint: start, completed: [], rewards: [],
-    hidden: [], restored: [], trust: [], discovered: [], companions: emptyCompanions(), training: emptyTraining() }
+  return { schemaVersion: 6, contentVersion, profile, checkpoint: start, completed: [], rewards: [],
+    hidden: [], restored: [], trust: [], discovered: [], companions: emptyCompanions(), training: emptyTraining(), secrets: emptySecrets() }
 }
 
 export const pointsOf = (save: Save) => save.rewards.reduce((points, reward) => points + reward.points, 0)
@@ -77,6 +81,10 @@ function firstPet(cat: string): TrustEvent {
 export function applyCommand(save: Save | null, command: SaveCommand): Save | null {
   if (command.type === 'profile') return save ? { ...save, profile: command.profile } : newSave(command.profile)
   if (!save) return null
+  if (isSecretCommand(command)) {
+    const secrets = applySecret(save.secrets, trainingContext(save), save.training, command)
+    return secrets === save.secrets ? save : { ...save, secrets }
+  }
   if (isTrainingCommand(command)) {
     const result = applyTraining(save.training, trainingContext(save), command)
     return result ? { ...save, ...result } : save
@@ -107,6 +115,7 @@ export function applyCommand(save: Save | null, command: SaveCommand): Save | nu
 
   const quest = quests.find((entry) => entry.id === command.quest && entry.location === save.checkpoint.location)
   if (!quest || save.completed.includes(quest.id) || save.rewards.some(({ id }) => id === quest.reward.id)) return save
+  if (quest.introduced === 7 && !hasRevealed(save.secrets, quest.id)) return save
   const recipe = recipeFor(quest.id)
   if (recipe && kitStatus(recipe, save.completed) !== 'available') return save
   const restored = [...save.restored, ...objectsFor([quest], ['RESTORE_ATTRACTION', 'ORGANIZE_OBJECT'])]
@@ -130,14 +139,15 @@ function saveContentVersion(value: Record<string, unknown>): Quest['introduced']
   if (value.schemaVersion === 2 && (value.contentVersion === 2 || value.contentVersion === 3)) return value.contentVersion
   if (value.schemaVersion === 3 && (value.contentVersion === 4 || value.contentVersion === 5 || value.contentVersion === 6)) return value.contentVersion
   if ((value.schemaVersion === 4 || value.schemaVersion === 5) && value.contentVersion === 6) return 6
+  if (value.schemaVersion === 6 && value.contentVersion === 7) return 7
   return null
 }
 
 export function isIncompatibleSave(raw: unknown): boolean {
   const data = record(raw)
   if (!data || saveContentVersion(data)) return false
-  return (typeof data.schemaVersion === 'number' && ![1, 2, 3, 4, 5].includes(data.schemaVersion)) ||
-    (typeof data.contentVersion === 'number' && ![1, 2, 3, 4, 5, 6].includes(data.contentVersion)) ||
+  return (typeof data.schemaVersion === 'number' && ![1, 2, 3, 4, 5, 6].includes(data.schemaVersion)) ||
+    (typeof data.contentVersion === 'number' && ![1, 2, 3, 4, 5, 6, 7].includes(data.contentVersion)) ||
     (typeof data.schemaVersion === 'number' && typeof data.contentVersion === 'number')
 }
 
@@ -148,6 +158,36 @@ function sameEntries(stored: unknown, expected: readonly Record<string, string |
     const candidate = record(value)
     return Object.entries(entry).every(([key, field]) => candidate?.[key] === field)
   }))
+}
+
+function secretsAreAttainable(save: Save, completed: readonly Quest[], routes: readonly Transition[]) {
+  const { noted, revealed } = save.secrets
+  if (!noted.length) return completed.every(({ introduced }) => introduced < 7)
+  const accepted = new Set<string>()
+  while (true) {
+    // Najpierw dolicz tylko nagrody dostępne bez aktualnie sprawdzanego odkrycia.
+    const candidates = completed.filter(({ introduced, id }) => introduced < 7 || accepted.has(id))
+    const reachable = reachableLocations((visited) => obtainableQuests(candidates, visited).size, routes)
+    const reached = obtainableQuests(candidates, reachable)
+    const restored = objectsFor(candidates.filter(({ id }) => reached.has(id)), ['RESTORE_ATTRACTION', 'ORGANIZE_OBJECT'])
+    const trust = restoredTrust(restored)
+    for (const location of reachable) {
+      for (const { id } of eligibleCats(location, restoredIn(restored, location))) {
+        const event = firstPet(id)
+        if (hasEvent(save.trust, event)) trust.push(event)
+      }
+    }
+    const context = { ...trainingContext(save), stars: reached.size, trust, restored }
+    const size = accepted.size
+    for (const { id, cat } of revealed) {
+      const secret = secretById(id)!
+      if (reachable.has(secret.location) && hasHistoricalFieldSkill(cat, secret.skill, context, save.training)) accepted.add(id)
+    }
+    if (size === accepted.size) {
+      return size === revealed.length && reached.size === completed.length &&
+        noted.every((id) => reachable.has(secretById(id)!.location))
+    }
+  }
 }
 
 export function decodeSave(raw: unknown, maps: Record<Checkpoint['location'], LocationMap>): Save | null {
@@ -202,10 +242,14 @@ export function decodeSave(raw: unknown, maps: Record<Checkpoint['location'], Lo
       reachable.has(edge.location) && edge.minimumPoints <= rewards.length)
     checkpoint = { location, spawn: typeof spawn === 'string' && validArrival && maps[location].spawns.has(spawn) ? spawn : entry }
   }
-  const companions = stored.schemaVersion === 4 || stored.schemaVersion === 5 ?
+  const companions = stored.schemaVersion === 4 || stored.schemaVersion === 5 || stored.schemaVersion === 6 ?
     decodeCompanions(stored.companions, { restored, trust, discovered }) : emptyCompanions()
   if (!companions) return null
-  const save = { ...newSave(profile), checkpoint, completed: completed.map(({ id }) => id), rewards, hidden, restored, trust, discovered, companions }
-  const training = stored.schemaVersion === 5 ? decodeTraining(stored.training, trainingContext(save)) : emptyTraining()
-  return training ? { ...save, training } : null
+  const secrets = version === 7 ? decodeSecrets(stored.secrets) : emptySecrets()
+  if (!secrets) return null
+  const save = { ...newSave(profile), checkpoint, completed: completed.map(({ id }) => id), rewards, hidden, restored, trust, discovered, companions, secrets }
+  const training = stored.schemaVersion === 5 || stored.schemaVersion === 6 ? decodeTraining(stored.training, trainingContext(save)) : emptyTraining()
+  if (!training) return null
+  const migrated = { ...save, training }
+  return secretsAreAttainable(migrated, completed, routes) ? migrated : null
 }

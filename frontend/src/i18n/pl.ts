@@ -3,6 +3,7 @@ import { practiceChallengesPl, practicePl } from './practicePl.ts'
 import { gardenPl } from './gardenPl.ts'
 import { workshopPl } from './workshopPl.ts'
 import { housePl } from './housePl.ts'
+import { secretActivitiesPl } from './secretsPl.ts'
 
 const starRequirement = (n: number) => n === 1 ? 'Brakuje 1 gwiazdki.' : `Brakuje ${n} gwiazdek.`
 
@@ -159,6 +160,7 @@ export const pl = {
   },
   practice: practicePl,
   challenges: {
+    ...secretActivitiesPl,
     ...practiceChallengesPl,
     ...housePl.challenges,
     ...gardenPl.challenges,

@@ -303,7 +303,7 @@ test('offers manual PWA installation, uses a browser offer when available and hi
   expect(manifest.ok()).toBe(true)
   const webManifest = await manifest.json()
   expect(webManifest).toMatchObject({ display: 'standalone' })
-  expect(webManifest.orientation).toBeUndefined()
+  expect(webManifest.orientation).toBe('landscape')
   await page.getByText('Dla dorosłych', { exact: true }).click()
   await expect(page.getByRole('link', { name: 'Pobierz APK (Android)' })).toHaveCount(0)
   await expect(page.locator('.adult-options a[href*="/actions/"]')).toHaveCount(0)
@@ -343,13 +343,17 @@ test('plays in a portrait desktop window with a stable canvas, mouse, keys and f
     await expect(world(page)).toHaveAttribute('data-test-scene', 'original')
     const field = (await page.locator('.world').boundingBox())!
     const dock = (await page.locator('.game-dock').boundingBox())!
-    expect(field.height).toBeGreaterThan(viewport.height * .45)
-    expect(field.y + field.height).toBeLessThan(dock.y)
+    const surface = (await page.locator('.room-surface').boundingBox())!
+    expect(surface.width).toBeGreaterThan(surface.height)
+    expect(field.x + field.width).toBeLessThan(dock.x)
+    expect(field.y).toBeCloseTo(dock.y, 0)
+    expect(surface.y).toBeCloseTo((viewport.height - surface.height) / 2, 0)
+    await expect(page.getByText('Obróć ekran', { exact: true })).toHaveCount(0)
     await capture(page, info, `portrait-${viewport.width}x${viewport.height}`)
   }
 
   await page.setViewportSize(portraitViewports[0])
-  // The scene fits its canvas asynchronously after the CSS viewport changes.
+  // Po zmianie rozmiaru scena dopasowuje płótno asynchronicznie.
   await expect(world(page)).toBeInViewport({ ratio: 1 })
   const floor = await worldClient(page, { x: 144, y: 135 })
   await page.mouse.click(floor.x, floor.y)

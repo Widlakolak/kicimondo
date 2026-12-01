@@ -4,7 +4,7 @@ import { validatePractice } from './practice.ts'
 import { validateHandwriting } from './handwriting.ts'
 import { clearCatRoute } from '../core/cat.ts'
 import { mathQuestions } from '../core/education.ts'
-import { canStand, nearbyInteraction, type Point } from '../core/room.ts'
+import { canStand, nearbyInteraction, type Box, type Point } from '../core/room.ts'
 import { organizedArt, solidsFor, type LocationMap } from '../core/tiledMap.ts'
 import { pl } from '../i18n/pl.ts'
 import { obtainableQuests, recipes } from './crafting.ts'
@@ -15,9 +15,12 @@ import { skillIds, skills, trainingTraits } from './trainingCatalog.ts'
 import { trainingPl } from '../i18n/trainingPl.ts'
 import { starsForLevel } from '../core/playerLevel.ts'
 import { reachableLocations } from './routes.ts'
-import { cats, challenges, dialogues, locationIds, locations, mathOperations, pictureIds, quests, transitions, type Challenge, type LocationId, type SortChallenge } from './pack.ts'
+import { fieldSecrets, secretsIn } from './secretCatalog.ts'
+import { secretsPl } from '../i18n/secretsPl.ts'
+import { cats, challenges, dialogues, locationIds, locations, mathOperations, originalQuests, pictureIds, quests, transitions, type Challenge, type LocationId, type SortChallenge } from './pack.ts'
 
 const unique = (ids: readonly string[]) => new Set(ids).size === ids.length
+const boxesOverlap = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 
 export function validSort(challenge: SortChallenge): boolean {
   const ids = challenge.items.map(({ id }) => id)
@@ -108,6 +111,11 @@ export function validateContent(maps: Record<LocationId, LocationMap>) {
   require(stable(quests.map((quest) => quest.id)), 'invalid or duplicate quest ID')
   require(stable(quests.map((quest) => quest.reward.id)), 'invalid or duplicate reward ID')
   require(stable(cats.map(({ id }) => id)), 'invalid or duplicate cat ID')
+  require(fieldSecrets.length === 8 && skillIds.every((skill) => {
+    const uses = fieldSecrets.filter((secret) => secret.skill === skill)
+    return uses.length === 2 && uses[0].variant !== uses[1].variant
+  }) && fieldSecrets.every(({ id, location }) => Object.hasOwn(secretsPl.clues, id) &&
+    quests.some((quest) => quest.id === id && quest.introduced === 7 && quest.location === location)), 'invalid secrets roster')
   const trainingExercises = skillIds.flatMap((skill) => skills[skill].exercises)
   require(trainingExercises.length === 12 && stable(trainingExercises.map(({ id }) => id)) &&
     unique(trainingExercises.map(({ guide }) => JSON.stringify(guide.strokes))), 'invalid training exercise roster')
@@ -171,7 +179,7 @@ export function validateContent(maps: Record<LocationId, LocationMap>) {
     'invalid animal riddle ' + id)
   }
   for (const location of Object.keys(outdoorLocations)) {
-    const outdoor = quests.filter((quest) => quest.location === location)
+    const outdoor = originalQuests.filter((quest) => quest.location === location)
     require(outdoor.every(({ introduced }) => introduced === 6) &&
       outdoor.filter(({ challenge }) => challenges[challenge].type === 'TRACE_PATH').length >= 2,
     'expected at least two new tracing activities in ' + location)
@@ -228,6 +236,23 @@ export function validateContent(maps: Record<LocationId, LocationMap>) {
       require(reachable(anchor) && nearbyInteraction(anchor, map.anchors) === anchor.id,
         'unreachable or overlapping anchor ' + id + '/' + anchor.id)
     }
+    const secrets = secretsIn(id)
+    for (const secret of secrets) {
+      const { anchor, box, target } = secret
+      require(reachable(anchor) && companionSpawn(anchor, map, solids, []) &&
+        [...map.spawns.values()].every((spawn) => routeTo(spawn, anchor, map, solids) && routeTo(anchor, spawn, map, solids)) &&
+        [...map.anchors, ...secrets.filter((other) => other !== secret).map((other) => other.anchor)].every((other) =>
+          Math.hypot(anchor.x - other.x, anchor.y - other.y) > anchor.radius + other.radius) &&
+        map.furniture.every(({ box: prop }) => !boxesOverlap(box, prop)) &&
+        !solids.some((solid) => boxesOverlap(box, solid)) &&
+        target.x >= 16 && target.x <= map.width - 16 && target.y >= 16 && target.y <= map.height - 16 &&
+        Math.hypot(target.x - anchor.x, target.y - anchor.y) <= 68,
+      'unsafe field anchor or target for ' + secret.id)
+      if (secret.skill === 'swim') require(id === 'stream' && map.walls.some((wall) =>
+        target.x - 14 >= wall.x && target.x + 14 <= wall.x + wall.width &&
+        target.y - 7 >= wall.y && target.y + 8 <= wall.y + wall.height &&
+        (secret.variant === 0 ? anchor.x < wall.x : anchor.x > wall.x + wall.width)), 'islet outside water: ' + secret.id)
+    }
     for (const cat of cats.filter(({ location }) => location === id)) {
       require(reachable(cat.greet) && reachable(cat.rest) &&
         cat.attractions.every(({ position }) => reachable(position)), 'inaccessible cat encounter for ' + cat.id)
@@ -235,7 +260,7 @@ export function validateContent(maps: Record<LocationId, LocationMap>) {
     for (const spot of attractions.filter(({ location }) => location === id)) {
       require(reachable(spot.position), 'inaccessible activity spot ' + spot.object)
     }
-    const actions = [...quests, ...transitions, ...dialogues].filter((action) => action.location === id)
+    const actions = [...originalQuests, ...transitions, ...dialogues].filter((action) => action.location === id)
     require(actions.length === map.anchors.length && unique(actions.map((action) => action.interaction)),
       'unexpected interactions for ' + id)
     for (const action of actions) {
@@ -271,7 +296,7 @@ export function validateContent(maps: Record<LocationId, LocationMap>) {
   require(quests.filter(({ location }) => location === 'workshop').length === recipes.length, 'missing workshop recipe')
 
   // Each gate can count only quests and their prerequisites reachable from the starting room.
-  const availablePoints = (reachable: ReadonlySet<LocationId>) => obtainableQuests(quests, reachable).size
+  const availablePoints = (reachable: ReadonlySet<LocationId>) => obtainableQuests(originalQuests, reachable).size
   const gates = transitions.filter(({ minimumPoints }) => minimumPoints > 0)
   const expectedGates = { landing: 1, hall: 8, garden: 16, basement: 32, orchard: 40, 'forest-trail': 64 } as const
   const budgets: Partial<Record<LocationId, number>> = { basement: 35, orchard: 50, 'forest-trail': 70 }
@@ -287,8 +312,9 @@ export function validateContent(maps: Record<LocationId, LocationMap>) {
   const reachable = reachableLocations(availablePoints)
   const gardenGate = reachableLocations(expectedGates.garden)
   require(Object.values(visitorHomes).every(({ location }) => gardenGate.has(location)), 'visitor home locked after garden opens')
-  require(reachable.size === 18 && locationIds.length === 18 && quests.length === 100 &&
-    availablePoints(reachable) === 100 && cats.length === 6, 'expected 18 rooms, 100 obtainable rewards and six cats')
+  require(reachable.size === 18 && locationIds.length === 18 && quests.length === 108 &&
+    availablePoints(reachable) === 100 && obtainableQuests(quests, reachable).size === 108 && cats.length === 6,
+  'expected 18 rooms, 100 solo rewards, eight secrets and six cats')
   for (let budget = 0; budget <= quests.length; budget++) {
     const reachable = reachableLocations(budget)
     for (const edge of transitions) {

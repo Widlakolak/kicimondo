@@ -32,7 +32,7 @@ JUnit 5, Spring Boot tests and Testcontainers PostgreSQL for migrations, reposit
 
 ## Manual checks
 
-Review the running build at 640 × 360, 844 × 390, 960 × 600, 1920 × 1200 and 1920 × 1080 in landscape and at 360 × 640, 390 × 844, 600 × 960 and 1080 × 1920 in portrait. Test the dock, fullscreen with controls shown and hidden, scrolled world and all four exercise types. Resize during movement and during a trace. Check the same scene and saved progress, then continue the activity in the new orientation. Test both landscape directions, app reopening and hardware Back on a physical Android device. Verify that a first-time player can understand the first activity. Ask for voluntary feedback and keep identifying child data out of the evidence.
+Widok gry należy sprawdzić przy 640 × 360, 844 × 390, 960 × 600, 1920 × 1200 i 1920 × 1080, a także w wysokich oknach 360 × 640 i 1080 × 1920. W wysokim oknie panel pozostaje obok mapy. Sprawdzić ruch, pełny ekran z widocznymi i ukrytymi strzałkami, kontynuację ćwiczenia po zmianie rozmiaru, sekrety i stan zapisu. Na fizycznym Androidzie sprawdzić oba kierunki poziome, powrót z tła i Wstecz. Do dokumentacji odbioru nie dodawać danych identyfikujących dziecko.
 
 Use the stage-specific checklist. Label owner acceptance separately from code completion and CI results.
 

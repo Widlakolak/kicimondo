@@ -53,7 +53,7 @@ it('migrates a Stage 05 schema 2/content 3 save including 12 PS and historical t
   const record = stage05Record()
   const migrated = decodeSave(record, maps)!
   expect(migrated).toMatchObject({
-    schemaVersion: 5, contentVersion: 6, profile: record.profile, checkpoint: record.checkpoint,
+    schemaVersion: 6, contentVersion: 7, profile: record.profile, checkpoint: record.checkpoint,
     completed: expect.arrayContaining(record.completed), rewards: expect.arrayContaining(record.rewards),
     hidden: record.hidden, restored: expect.arrayContaining(record.restored), trust: expect.arrayContaining(record.trust),
     discovered: ['amber'],

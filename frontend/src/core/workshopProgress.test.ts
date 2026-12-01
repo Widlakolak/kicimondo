@@ -72,7 +72,7 @@ it('preserves the complete Stage 08.1 ledger and rejects later rewards in a lega
   previous = applyCommand(previous, { type: 'pet', cat: 'puszek' })!
   const raw = { ...previous, schemaVersion: 3, contentVersion: 4 }
   const migrated = decodeSave(raw, maps)!
-  expect(migrated).toEqual({ ...previous, contentVersion: 6, trust: expect.arrayContaining(previous.trust) })
+  expect(migrated).toEqual({ ...previous, contentVersion: 7, trust: expect.arrayContaining(previous.trust) })
   expect(pointsOf(migrated)).toBe(25)
   expect(trustOf(migrated, 'puszek')).toBe(2)
   expect(decodeSave({ ...earn(previous, (quest) => quest === newHouse[0]), schemaVersion: 3, contentVersion: 4 }, maps)).toBeNull()

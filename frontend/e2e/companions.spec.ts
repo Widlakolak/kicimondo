@@ -91,8 +91,10 @@ test('befriends Bursztynek from a fresh game, follows through a door and dismiss
   await expect(collection(page).locator('.unknown-cat').last()).toBeInViewport({ ratio: 1 })
   await capture(page, info, 'companion-unknown-640')
   await closeBook(page)
-  await walk(page, 'bedroom', { x: 124, y: 171 })
+  // Z tego miejsca można przywitać kota przy legowisku i przy pierwszym przystanku.
+  await walk(page, 'bedroom', { x: 136, y: 169 })
   await expect(page.getByText(/Bursztynek jest gotowy/)).toBeVisible()
+  await expect(button(page, pl.interact)).toBeEnabled()
   await button(page, pl.interact).tap()
   await expect.poll(async () => (await saveRecord(page)).trust).toEqual([{ cat: 'amber', id: 'first-pet' }])
   await openBook(page, 'amber')

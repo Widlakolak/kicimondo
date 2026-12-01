@@ -17,3 +17,5 @@ The QNAP frontend disables its access log. Nginx errors, the outer reverse proxy
 Optional accounts and sync are deferred. Before adding them, determine lawful basis, applicable child data rules, parent authorization, retention, deletion, export, access control and incident handling. Collect the minimum needed; keep sync opt-in and preserve local play without it. Prepare a release-specific privacy policy and Google Play declarations based on actual behaviour and dependencies.
 
 No guilt, mandatory streaks, manipulative notifications, reward loss or timed cat care. Cats are fictional and may refuse petting; teach children to ask an adult before approaching unfamiliar animals in real life. No real-world tasks involving tools, heights, animal handling or food preparation without appropriate adult guidance.
+
+Zapis sekretów przechowuje identyfikator wskazówki i identyfikator fikcyjnego kota użytego do jej wydobycia. Technika rysowania, położenie ruchu i przebieg animacji nie są zapisywane. Dane pozostają w zapisie lokalnym.
