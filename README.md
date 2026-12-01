@@ -28,7 +28,7 @@ Stage 12 is merged and release db46a869 is running on QNAP, with all three conta
 
 ## Future ideas
 
-Future stages will let companions use their learned skills to discover hidden activities. Each cat will have 100 curiosity points, spending 20 for a new task completed together on an expedition. When curiosity runs out, the cat will return home. The player can stay and explore alone or choose to follow the cat automatically, with an option to skip the return journey. A future cat spa will help cats recover. There is no combat or enemy system. See the [companion design](docs/COMPANIONS.md).
+The next planned stage will let companions use their learned skills to retrieve hidden educational activities, with eight optional secrets in the existing expedition maps. Each cat will have 100 curiosity points, spending 20 for a new task completed together on an expedition. When curiosity runs out, the cat will return home. The player can stay and explore alone or choose to follow the cat automatically, with an option to skip the return journey. A future cat spa will help cats recover. There is no combat or enemy system. See the [companion design](docs/COMPANIONS.md).
 
 A public Android release is a future option, not the next milestone. For now I am developing and testing the game with my family. If it proves useful to other families, I may explore a paid release or optional paid expansions for parents. No commercial model has been chosen. The family version remains free of ads, tracking and purchases.
 
@@ -91,6 +91,7 @@ The browser suite serves the production build. On Linux, use `npx playwright ins
 - [Stage 11.1](docs/stages/11-1-movement-hotfix.md)
 - [Stage 12](docs/stages/12-cat-companions.md)
 - [Stage 13](docs/stages/13-cat-training.md)
+- [Stage 14](docs/stages/14-world-secrets.md) (planned)
 - [Codex task prompt](docs/CODEX.md)
 
 The game uses Polish text. Code and technical documentation are in English. Names other than Kicimondo and Kicipedia are provisional. No open-source license has been selected.
