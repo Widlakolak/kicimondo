@@ -13,7 +13,7 @@ export function isCompanionCommand(command: { type: string }): command is Compan
   return command.type === 'invite' || command.type === 'select-companion' || command.type === 'dismiss-companion'
 }
 
-type Friendship = {
+export type Friendship = {
   discovered: readonly CatId[]
   trust: readonly { cat: string; id: string }[]
   restored: readonly { location: LocationId; object: string }[]
@@ -31,7 +31,9 @@ export function catAtHome(cat: CatDefinition): CatDefinition {
   return { ...cat, ...visitorHomes[cat.id], requires: undefined, attractions: [] }
 }
 
-export function catAssignment(cat: CatDefinition, { active, invited }: Companions): 'following' | 'visiting' | 'home' {
+export function catAssignment(cat: CatDefinition, { active, invited }: Companions, training: readonly { cat: CatId }[] = []):
+  'training' | 'following' | 'visiting' | 'home' {
+  if (training.some(({ cat: id }) => id === cat.id)) return 'training'
   if (active === cat.id) return 'following'
   return isVisitor(cat.id) && !invited.includes(cat.id) ? 'visiting' : 'home'
 }

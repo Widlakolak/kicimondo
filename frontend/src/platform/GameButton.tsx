@@ -1,23 +1,5 @@
 import { useRef, type ComponentPropsWithoutRef } from 'react'
-
-// Completing a touch action can replace the entire dialog at the same coordinates.
-function suppressCompatibilityClick(x: number, y: number) {
-  const cleanup = () => {
-    window.clearTimeout(expiry)
-    document.removeEventListener('pointerdown', cleanup, true)
-    document.removeEventListener('click', suppress, true)
-  }
-  const suppress = (event: MouseEvent) => {
-    if (event.detail > 0 && Math.hypot(event.clientX - x, event.clientY - y) <= 10) {
-      event.preventDefault()
-      event.stopImmediatePropagation()
-    }
-    cleanup()
-  }
-  const expiry = window.setTimeout(cleanup, 450)
-  document.addEventListener('pointerdown', cleanup, true)
-  document.addEventListener('click', suppress, true)
-}
+import { suppressCompatibilityClick } from './touchInteraction'
 
 export function GameButton({ onActivate, ...props }: ComponentPropsWithoutRef<'button'> & {
   onActivate: (button: HTMLButtonElement, trusted: boolean) => void
@@ -40,8 +22,7 @@ export function GameButton({ onActivate, ...props }: ComponentPropsWithoutRef<'b
       const button = event.currentTarget
       if (button.disabled || Math.hypot(tap.x - event.clientX, tap.y - event.clientY) > 10 ||
           !button.contains(document.elementFromPoint(event.clientX, event.clientY))) return
-      // Chromium can omit the synthesized click after a captured drawing gesture.
-      suppressCompatibilityClick(event.clientX, event.clientY)
+      suppressCompatibilityClick(event.nativeEvent)
       onActivate(button, event.nativeEvent.isTrusted)
     }}
     onClick={(event) => onActivate(event.currentTarget, event.nativeEvent.isTrusted)}

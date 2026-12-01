@@ -4,6 +4,7 @@ import { paintAvatar } from './game/avatarArt'
 import { pl } from './i18n/pl'
 import { applyCommand, pointsOf, type Save, type SaveCommand } from './core/progress'
 import { isCompanionCommand } from './core/companions'
+import { isTrainingCommand } from './core/training'
 import { createSaveRepository, StaleSaveError, type SaveReceipt } from './storage/saveRepository'
 import { minimizeAndroid, watchAndroid } from './platform/android'
 import { InstallOptions, useInstallOptions } from './platform/InstallOptions'
@@ -170,7 +171,7 @@ export function App() {
     const operation = saveQueue.current.then(async () => {
       const before = current.current
       if (before.generation !== expected) return null
-      const companionChange = isCompanionCommand(command)
+      const requiresDurableSave = isCompanionCommand(command) || isTrainingCommand(command)
       const temporary = () => {
         const next = applyCommand(before.save, command)
         return { save: next, applied: next !== before.save,
@@ -179,7 +180,7 @@ export function App() {
       let receipt: SaveReceipt
       let status: Notice = before.status
       if (status === 'invalid' || status === 'unavailable') {
-        if (companionChange) return null
+        if (requiresDurableSave) return null
         receipt = temporary()
       } else {
         try {
@@ -190,7 +191,7 @@ export function App() {
             await refreshStaleSave()
             return null
           }
-          if (companionChange) return null
+          if (requiresDurableSave) return null
           receipt = temporary()
           status = 'unavailable'
         }

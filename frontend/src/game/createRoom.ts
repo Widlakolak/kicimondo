@@ -19,6 +19,9 @@ import { cameraScroll, canvasToWorld, pixelCanvas, type Viewport } from '../core
 import type { Box, Point } from '../core/room'
 import { clearSegment, routeTo } from '../core/navigation'
 import { paintTaskFrame, paintTaskMarker, taskMarkerPosition, taskMarkerRadius } from './taskMarkers'
+import { skillIds, skills } from '../content/trainingCatalog'
+import type { TrainingAssignment } from '../core/training'
+import { paintTrainingStation } from './trainingArt'
 export type WorldState = {
   hidden: readonly string[]
   openDoors: readonly string[]
@@ -31,6 +34,7 @@ export type WorldState = {
   exit: string | null
   discovered: readonly CatId[]
   companions: Companions
+  training: readonly TrainingAssignment[]
   invitable: readonly CatId[]
 }
 
@@ -67,11 +71,15 @@ export function createRoom(
   }
   let scene: LocationScene | null = null
   const ready = (locationScene: LocationScene) => { scene = locationScene }
+  const skill = skillIds.find((id) => skills[id].station.location === checkpoint.location)
+  const station = skill && skills[skill].station
+  const anchors = station ? [...map.anchors, station.anchor] : map.anchors
   const targets = map.anchors.map((anchor) => {
     const quest = quests.find(({ location, interaction }) => location === checkpoint.location && interaction === anchor.id)
     const prop = map.furniture.find(({ id }) => id === (quest?.effects[0]?.object ?? anchor.id))
     return { id: anchor.id, box: prop?.box ?? { x: anchor.x - 6, y: anchor.y - 6, width: 12, height: 12 } }
   })
+  if (station) targets.push({ id: station.anchor.id, box: station.box })
   let world = initialWorld
   const population = new CatPopulation(checkpoint.location)
   const observed = new Set(initialWorld.discovered)
@@ -86,6 +94,7 @@ export function createRoom(
     private readonly catSprites = new Map<CatId, { graphic: Phaser.GameObjects.Graphics; frame: string }>()
     private drawnRoster: readonly CatId[] | null = null
     private companion: { definition: CatDefinition; follower: CompanionFollower } | null = null
+    private trainingCat: CatDefinition | undefined
     private lastSpawnAttempt: Point | null = null
     private catCue: CatCue | null = null
     private marker!: Phaser.GameObjects.Graphics
@@ -161,8 +170,11 @@ export function createRoom(
         if (!world.hidden.includes(id)) paintFurniture(paint, art, box, world.openDoors.includes(id) || world.restored.includes(id))
       }
       this.solids = solidsFor(map, world.hidden)
-      this.anchors = map.anchors.filter(({ id }) => world.active.includes(id))
-      population.setWorld(world.restored, world.companions)
+      this.anchors = anchors.filter(({ id }) => world.active.includes(id))
+      const assignment = world.training.find((entry) => entry.skill === skill)
+      this.trainingCat = cats.find(({ id }) => id === assignment?.cat)
+      if (skill && station) paintTrainingStation(paint, skill, station.box, !!assignment)
+      population.setWorld(world.restored, world.companions, world.training)
       if (this.companion?.definition.id !== world.companions.active) {
         this.companion = null
         this.lastSpawnAttempt = null
@@ -176,7 +188,9 @@ export function createRoom(
       const active = world.companions.active
       if (this.companion || !active || this.lastSpawnAttempt === this.position) return
       this.lastSpawnAttempt = this.position
-      const position = companionSpawn(this.position, map, this.solids, Array.from(population.members, ({ state }) => state.position))
+      const occupied = Array.from(population.members, ({ state }) => state.position)
+      if (station && this.trainingCat) occupied.push(station.cat)
+      const position = companionSpawn(this.position, map, this.solids, occupied)
       if (position) this.companion = { definition: cats.find(({ id }) => id === active)!, follower: new CompanionFollower(position, map) }
     }
 
@@ -188,6 +202,13 @@ export function createRoom(
             clearSegment(this.position, state.position, this.solids)) return true
       }
       return false
+    }
+
+    canTrainNearby(assignment: TrainingAssignment) {
+      return station && assignment.skill === skill && world.training.some(({ cat, token }) =>
+        cat === assignment.cat && token === assignment.token) &&
+        Math.hypot(this.position.x - station.anchor.x, this.position.y - station.anchor.y) <= station.anchor.radius &&
+        clearSegment(this.position, station.anchor, this.solids)
     }
 
     private meetCat(cat: CatEntity) {
@@ -438,7 +459,7 @@ export function createRoom(
       const roster = population.visitorIds
       const active = this.companion?.definition.id
       for (const [id, sprite] of this.catSprites) {
-        if (id === active || population.has(id)) continue
+        if (id === active || id === this.trainingCat?.id || population.has(id)) continue
         sprite.graphic.destroy()
         this.catSprites.delete(id)
       }
@@ -451,6 +472,10 @@ export function createRoom(
         this.renderCat(entity)
         resident ||= !entity.definition.requires
       }
+      if (this.trainingCat && station) {
+        this.drawCat(this.trainingCat, station.cat, 'resting', 1, 0)
+        this.catData('trainingCat', this.trainingCat.id)
+      } else if (parent.dataset.trainingCat) delete parent.dataset.trainingCat
       if (this.companion) {
         const { definition, follower } = this.companion
         const { position: { x, y }, facing, elapsed } = follower
@@ -563,6 +588,7 @@ export function createRoom(
     },
     tapWorld(point: Point) { scene?.tap(point) },
     canInviteNearby(id: CatId) { return scene?.canInviteNearby(id) ?? false },
+    canTrainNearby(assignment: TrainingAssignment) { return scene?.canTrainNearby(assignment) ?? false },
     petInvitable(id: CatId) { return scene?.canInviteNearby(id) && population.pet(id) },
     setWorld(next: WorldState) {
       for (const id of next.discovered) observed.add(id)
@@ -570,7 +596,9 @@ export function createRoom(
           !same(world.openDoors, next.openDoors) || !same(world.active, next.active) ||
           !same(world.quests, next.quests) || !same(world.waiting, next.waiting) ||
           world.exit !== next.exit || world.goal !== next.goal || !same(world.invitable, next.invitable) ||
-          world.companions.active !== next.companions.active || !same(world.companions.invited, next.companions.invited)) world = next
+          world.companions.active !== next.companions.active || !same(world.companions.invited, next.companions.invited) ||
+          world.training.length !== next.training.length || world.training.some(({ token, cat, skill }, index) =>
+            token !== next.training[index].token || cat !== next.training[index].cat || skill !== next.training[index].skill)) world = next
     },
     setBackgrounded(backgrounded: boolean) {
       if (backgrounded) game.pause()

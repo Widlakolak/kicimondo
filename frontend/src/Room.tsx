@@ -5,6 +5,11 @@ import type { Guidance } from './App'
 import type { SaveReceipt } from './storage/saveRepository'
 import { PracticeArea, type PracticeAccess } from './practice/PracticeArea'
 import { CatPortrait, Kicipedia } from './Kicipedia'
+import { TrainingSkills, type AssignTraining } from './TrainingSkills'
+import { skills } from './content/trainingCatalog'
+import { playerLevel, nextAttainableLevel } from './core/playerLevel'
+import { skillProgress, type TrainingAssignment, type TrainingCommand } from './core/training'
+import { trainingPl } from './i18n/trainingPl'
 import { isVisitor, type CatId, type VisitorId } from './content/catCatalog'
 import { assignedHome, canInvite, catAssignment, type CompanionCommand } from './core/companions'
 import { kitStatus, recipeFor } from './content/crafting'
@@ -18,6 +23,7 @@ import { RoomInput } from './game/RoomInput'
 import { pawPixels } from './game/taskMarkers'
 import { pl } from './i18n/pl'
 import { GameButton } from './platform/GameButton'
+import { suppressCompatibilityClick } from './platform/touchInteraction'
 import { RotateDevice } from './platform/RotateDevice'
 import { lockLandscape, usePortrait } from './platform/landscape'
 import './gameplay.css'
@@ -85,9 +91,12 @@ type Overlay =
   | { type: 'animal'; animal: AnimalId }
   | { type: 'pause' }
   | { type: 'practice'; fromPause: boolean; quest?: string }
-  | { type: 'kicipedia'; selected: CatId | null; fromPause: boolean }
+  | { type: 'kicipedia'; selected: CatId | null; fromPause: boolean; skills?: boolean; pending?: AssignTraining }
   | { type: 'invite'; cat: VisitorId }
-  | { type: 'success'; quest: Quest; durable: boolean; unlocked: string[] }
+  | { type: 'success'; quest: Quest; durable: boolean; unlocked: string[]; newLevel: number | null }
+  | { type: 'training-station'; assignment: TrainingAssignment }
+  | { type: 'training-exercise'; assignment: TrainingAssignment; exercise: (typeof skills.jump.exercises)[number]; attempt: number }
+  | { type: 'training-result'; assignment: TrainingAssignment; mastered: boolean }
 
 type AnimalId = keyof typeof outdoorAnimals
 function isAnimal(id: string): id is AnimalId {
@@ -119,6 +128,7 @@ function worldState(save: Save, materialGoal: string | null): WorldState {
     hidden,
     discovered: save.discovered,
     companions: save.companions,
+    training: save.training.assignments,
     invitable: location === 'garden' ? cats.map(({ id }) => id).filter((id): id is VisitorId =>
       isVisitor(id) && !save.companions.invited.includes(id) && canInvite(id, save)) : [],
     restored: save.restored.filter((effect) => effect.location === location).map(({ object }) => object),
@@ -126,6 +136,8 @@ function worldState(save: Save, materialGoal: string | null): WorldState {
     quests: tasks, waiting, goal, exit,
     doors: edges.map(({ interaction }) => interaction),
     active: [
+      ...save.training.assignments.filter(({ skill }) => skills[skill].station.location === location)
+        .map(({ skill }) => skills[skill].station.anchor.id),
       ...edges.map(({ interaction }) => interaction),
       ...dialogues.filter((dialogue) => dialogue.location === location).map(({ interaction }) => interaction),
       ...tasks, ...waiting, ...built,
@@ -157,7 +169,11 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
   const { location, spawn } = checkpoint
   const text = pl.locations[location]
   const points = pointsOf(save)
-  const resident = cats.find((cat) => assignedHome(cat) === location && catAssignment(cat, save.companions) === 'home')
+  const level = playerLevel(points)
+  const nextLevel = nextAttainableLevel(points, quests.length)
+  const levelHint = nextLevel === undefined ? trainingPl.maxLevel : trainingPl.nextLevel(nextLevel - points)
+  const resident = cats.find((cat) => assignedHome(cat) === location &&
+    catAssignment(cat, save.companions, save.training.assignments) === 'home')
   const catName = resident ? pl.cat.names[resident.id] : null
   const companion = cats.find(({ id }) => save.companions.active === id)
   const root = useRef<HTMLElement>(null)
@@ -177,6 +193,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
   const practiceBack = useRef<(() => void) | null>(null)
   const [open, setOpen] = useState<Overlay | null>(null)
   const [companionError, setCompanionError] = useState(false)
+  const trainingAttempt = useRef(0)
 
   const syncVisibility = useEffectEvent(() => {
     const backgrounded = document.hidden || !nativeActive
@@ -200,6 +217,11 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
     const overlay = dialog.current
     if (busy || !overlay?.open) return
     if (open?.type === 'kicipedia') {
+      if (open.pending || open.skills) {
+        setCompanionError(false)
+        setOpen({ ...open, pending: undefined, skills: Boolean(open.pending) })
+        return
+      }
       if (open.selected) {
         setCompanionError(false)
         setOpen({ ...open, selected: null })
@@ -215,6 +237,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
       return
     }
     overlay.close()
+    trainingAttempt.current++
     setOpen(null)
     if (open?.type === 'quest' && guidance === 'task') setGuidance('paw')
     const focus = previousFocus.current
@@ -285,6 +308,13 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
 
   const initialWorld = useEffectEvent(() => worldState(save, materialGoal))
   const onInteraction = useEffectEvent(async (id: InteractionId) => {
+    const training = save.training.assignments.find(({ skill }) => skills[skill].station.anchor.id === id)
+    if (training && engine.current?.canTrainNearby(training)) {
+      previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      setCompanionError(false)
+      setOpen({ type: 'training-station', assignment: training })
+      return
+    }
     if (isVisitor(id) && engine.current?.canInviteNearby(id)) {
       previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
       setCompanionError(false)
@@ -401,6 +431,42 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
     else if (command.type === 'invite') setOpen({ type: 'kicipedia', selected: command.cat, fromPause: false })
   }
 
+  async function manageTraining(command: TrainingCommand) {
+    if (busy) return
+    setCompanionError(false)
+    if (command.type === 'assign-training' && command.expectedActive === command.cat && !command.confirmDismissal &&
+        open?.type === 'kicipedia') {
+      setOpen({ ...open, pending: command })
+      return
+    }
+    const receipt = await commit(command)
+    if (!receipt?.durable || !receipt.applied) setCompanionError(true)
+    else if (open?.type === 'kicipedia') setOpen({ ...open, pending: undefined })
+    else if (open?.type === 'training-station') closeOverlay()
+  }
+
+  function startTraining(assignment: TrainingAssignment) {
+    const exercise = skillProgress(assignment.cat, assignment.skill, save.training.evidence).next
+    if (exercise && engine.current?.canTrainNearby(assignment)) {
+      setCompanionError(false)
+      setOpen({ type: 'training-exercise', assignment, exercise, attempt: ++trainingAttempt.current })
+    }
+  }
+
+  async function completeTraining(overlay: Extract<Overlay, { type: 'training-exercise' }>) {
+    const { assignment, exercise, attempt } = overlay
+    if (busy || trainingAttempt.current !== attempt || !engine.current?.canTrainNearby(assignment)) return
+    trainingAttempt.current++
+    const receipt = await commit({ type: 'complete-training', location, ...assignment, exercise: exercise.id })
+    if (!receipt?.durable || !receipt.applied || !receipt.save) {
+      setCompanionError(true)
+      setOpen({ type: 'training-station', assignment })
+      return
+    }
+    setOpen({ type: 'training-result', assignment,
+      mastered: skillProgress(assignment.cat, assignment.skill, receipt.save.training.evidence).mastered })
+  }
+
   async function complete(quest: Quest) {
     if (busy) return
     const result = await commit({ type: 'complete', quest: quest.id })
@@ -414,7 +480,8 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
       .filter(({ minimumPoints }) => minimumPoints > result.previousPoints && minimumPoints <= total)
       .map(({ target }) => areas[target.location as keyof typeof areas])
       .filter((message): message is NonNullable<typeof message> => Boolean(message))
-    setOpen({ type: 'success', quest, durable: result.durable, unlocked: [...new Set(unlocked)] })
+    setOpen({ type: 'success', quest, durable: result.durable, unlocked: [...new Set(unlocked)],
+      newLevel: result.durable && playerLevel(total) > playerLevel(result.previousPoints) ? playerLevel(total) : null })
   }
 
   const world = worldState(save, materialGoal)
@@ -424,6 +491,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
   const nearbyCat = target.cue ? cats.find(({ id }) => id === target.id) : null
   const catPrompt = target.cue && nearbyCat ? (target.cue === 'invite' ? pl.companions.invitePrompt(pl.cat.names[nearbyCat.id]) :
     pl.cat[target.cue](pl.cat.names[nearbyCat.id], nearbyCat.female)) : null
+  const nearbyTraining = save.training.assignments.find(({ skill }) => skills[skill].station.anchor.id === active)
   const lockedEdge = active && !unlocked
     ? transitions.find((edge) => edge.location === location && edge.interaction === active && edge.kind)
     : null
@@ -439,7 +507,8 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
   const materialPrompt = recipeStatus === 'built' ? pl.crafting.ready :
     recipe && recipeStatus === 'waiting' ? pl.crafting.find + ': ' + pl.kits[recipe.kit] : null
   const prompt = (lockedEdge && lockText(lockedEdge).progress(points, lockedEdge.minimumPoints)) ||
-    (catPrompt ?? materialPrompt ?? (unlocked ? interaction?.unlocked : null) ?? interaction?.prompt)
+    (catPrompt ?? (nearbyTraining && trainingPl.occupied(pl.cat.names[nearbyTraining.cat])) ?? materialPrompt ??
+      (unlocked ? interaction?.unlocked : null) ?? interaction?.prompt)
   const shownGuidance = guidance !== 'task' && !prompt && !open ? guidance : null
   const animal = open?.type === 'animal' ? open.animal : open?.type === 'quest' && isAnimal(open.quest.id) ? open.quest.id : null
   const recipeView = open?.type === 'recipe' ? {
@@ -450,8 +519,13 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
   const invitedCat = open?.type === 'invite' ? cats.find(({ id }) => id === open.cat) : null
   const fullscreenLabel = expanded ? (fullscreen ? pl.play.exitFullscreen : pl.play.collapse) :
     document.fullscreenEnabled ? pl.play.fullscreen : pl.play.expand
-  const tracing = open?.type === 'quest' && open.definition.type === 'TRACE_PATH'
+  const training = open && 'assignment' in open ? open.assignment : null
+  const trainingCat = training && cats.find(({ id }) => id === training.cat)
+  const trainingProgress = training && skillProgress(training.cat, training.skill, save.training.evidence)
+  const trainingActive = training && save.training.assignments.some(({ token }) => token === training.token)
+  const tracing = open?.type === 'training-exercise' || (open?.type === 'quest' && open.definition.type === 'TRACE_PATH')
   const controlsLabel = controls ? pl.play.hideControls : pl.play.showControls
+  const taskCount = <p className="task-count">{pl.play.tasks} <b>{world.quests.length}</b></p>
 
   return (
     <section ref={root} className={`room${expanded ? ' expanded' : ''}${portrait ? ' portrait' : ''}`}
@@ -471,6 +545,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
           if (press?.id !== event.pointerId) return
           worldPress.current = null
           if (press.revision === input.revision && Math.hypot(press.client.x - event.clientX, press.client.y - event.clientY) <= 12) {
+            if (event.pointerType === 'touch') suppressCompatibilityClick(event.nativeEvent)
             engine.current?.tapWorld(press.world)
           }
         }}
@@ -499,7 +574,8 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
               aria-label={controlsLabel} title={controlsLabel}
               onActivate={() => { input.clear(); setControls(!controls) }}><HudIcon name="controls" /></GameButton>}
           </div>
-          <p className="task-count">{pl.play.tasks} <b>{world.quests.length}</b></p>
+          {expanded && taskCount}
+          <div className="player-level"><strong>{trainingPl.level(level)}</strong>{' '}<span>{levelHint}</span></div>
           {companion && <div className="companion-status" title={pl.companions.together(pl.cat.names[companion.id])}>
             <CatPortrait cat={companion} known /><span>{pl.companions.together(pl.cat.names[companion.id])}</span>
           </div>}
@@ -515,6 +591,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
             <strong>{pl.play[shownGuidance]}</strong>
             <button className="secondary" aria-label={pl.play.skip} onClick={() => setGuidance(null)}>×</button>
           </div>}
+          {!expanded && taskCount}
         </div>
         {(!expanded || controls) && <div className="controls" aria-label={pl.controls} role="group">
           <div className="dpad">
@@ -594,8 +671,33 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
         </>}
         {open?.type === 'kicipedia' && <>
           <h2 id="interaction-title" ref={modalHeading} tabIndex={-1}>{pl.kicipedia.title}</h2>
-          <Kicipedia save={save} selected={open.selected} select={(id) => { setCompanionError(false); setOpen({ ...open, selected: id }) }}
-            busy={busy} error={companionError} manage={(command) => { void manageCompanion(command) }} />
+          {open.skills && open.selected && save.discovered.includes(open.selected) ?
+            <TrainingSkills save={save} cat={open.selected} pending={open.pending} busy={busy} error={companionError}
+              clearPending={closeOverlay} manage={(command) => { void manageTraining(command) }} /> :
+            <Kicipedia save={save} selected={open.selected} select={(id) => { setCompanionError(false); setOpen({ ...open, selected: id }) }}
+              openSkills={() => { setCompanionError(false); setOpen({ ...open, skills: true }) }}
+              busy={busy} error={companionError} manage={(command) => { void manageCompanion(command) }} />}
+        </>}
+        {training && trainingCat && trainingProgress && open?.type !== 'training-exercise' && <>
+          <h2 id="interaction-title" ref={modalHeading} tabIndex={-1}>
+            {open?.type === 'training-result' ? trainingPl.success : trainingPl.heading} · {trainingPl.names[training.skill]}
+          </h2>
+          <div id="interaction-body" className="cat-profile-heading">
+            <CatPortrait cat={trainingCat} known />
+            <div><strong>{pl.cat.names[training.cat]}</strong>
+              <p>{trainingPl.progress(trainingProgress.completed, trainingProgress.required)}</p>
+              {open?.type === 'training-result' && open.mastered && <p>{trainingPl.learned(pl.cat.names[training.cat])}</p>}
+              {training.skill === 'swim' && <p>{trainingPl.water}</p>}
+              {companionError && <p role="status">{trainingPl.failed}</p>}
+            </div>
+          </div>
+        </>}
+        {open?.type === 'training-exercise' && <>
+          <div className="trace-heading"><h2 id="interaction-title">
+            {pl.cat.names[open.assignment.cat]} · {trainingPl.exercises[open.exercise.id]}
+          </h2></div>
+          <Challenge key={open.attempt} definition={{ type: 'HANDWRITING', guide: open.exercise.guide }}
+            busy={busy} suspended={portrait || !nativeActive} onExit={closeOverlay} onComplete={() => { void completeTraining(open) }} />
         </>}
         {open?.type === 'invite' && invitedCat && <>
           <h2 id="interaction-title" ref={modalHeading} tabIndex={-1}>{pl.companions.invite}</h2>
@@ -629,10 +731,15 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
           <p id="interaction-body">{pl.challenges[challenges[open.quest.challenge].text].success}</p>
           {open.durable && <p className="quest-reward"><span aria-hidden="true">★</span> +{open.quest.reward.points}</p>}
           {open.durable && open.unlocked.map((message) => <p key={message} className="unlocked">→ {message}</p>)}
+          {open.newLevel !== null && <p className="unlocked" role="status">{trainingPl.levelUp(open.newLevel)}</p>}
           {guidance === 'explore' && <p>{pl.play.explain}</p>}
           {notice && <p className="notice" role="status">{notice}</p>}
         </>}
-        {!tracing && open?.type !== 'practice' && <div className={open?.type === 'recipe' || open?.type === 'invite' ? 'dialog-footer recipe-actions' : 'dialog-footer'}>
+        {!tracing && open?.type !== 'practice' && <div className={open?.type === 'recipe' || open?.type === 'invite' || training ? 'dialog-footer recipe-actions' : 'dialog-footer'}>
+          {training && trainingActive && trainingProgress?.next && <GameButton className="primary" disabled={busy}
+            onActivate={() => startTraining(training)}>{open?.type === 'training-result' ? trainingPl.next : trainingPl.start}</GameButton>}
+          {training && trainingActive && open?.type === 'training-station' && <GameButton className="secondary" disabled={busy}
+            onActivate={() => { void manageTraining({ type: 'cancel-training', location, ...training }) }}>{trainingPl.cancel}</GameButton>}
           {open?.type === 'invite' && <GameButton className="primary" disabled={busy}
             onActivate={() => { void manageCompanion({ type: 'invite', location, cat: open.cat }) }}>
             {pl.companions.invite}

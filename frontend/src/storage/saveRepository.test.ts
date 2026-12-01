@@ -174,7 +174,7 @@ it('migrates a Stage 02 record in place on the next write and preserves its land
   await writeRaw(indexed, stage02)
   expect(await repository.load()).toEqual({
     status: 'ready', generation: 0,
-    save: { ...stage02, schemaVersion: 4, contentVersion: 6, restored: [], trust: [], discovered: [],
+    save: { ...stage02, training: { revision: 0, assignments: [], evidence: [] }, schemaVersion: 5, contentVersion: 6, restored: [], trust: [], discovered: [],
       companions: { invited: [], active: null } },
   })
   await repository.commit({ type: 'transition', location: 'landing', interaction: 'bedroom-door' })
@@ -182,7 +182,7 @@ it('migrates a Stage 02 record in place on the next write and preserves its land
   const other = createSaveRepository(() => indexed, () => ({ getItem: () => null }))
   await Promise.all([repository.commit(water), other.commit(water)])
   expect((await repository.load()).save).toMatchObject({
-    schemaVersion: 4, contentVersion: 6, profile,
+    schemaVersion: 5, contentVersion: 6, profile,
     checkpoint: { location: 'bedroom', spawn: 'from-landing' },
     completed: [quests[0].id, water.quest],
     hidden: stage02.hidden,
@@ -396,14 +396,14 @@ it('migrates a Stage 11.1 checkpoint with all 100 rewards, cat discoveries, reci
   previous = travel(previous, 'stream')
   await writeRaw(indexed, schema3Record(previous, 6))
   const loaded = await repository.load()
-  expect(loaded.save).toMatchObject({ ...previous, schemaVersion: 4, completed: expect.arrayContaining(previous.completed),
+  expect(loaded.save).toMatchObject({ ...previous, schemaVersion: 5, completed: expect.arrayContaining(previous.completed),
     rewards: expect.arrayContaining(previous.rewards), restored: expect.arrayContaining(previous.restored),
     trust: expect.arrayContaining(previous.trust), companions: { invited: [], active: null } })
   expect(pointsOf(loaded.save!)).toBe(100)
   expect(loaded.save?.discovered).toHaveLength(6)
   expect(await repository.readPractice(0)).toEqual(history)
   await repository.commit({ type: 'transition', location: 'stream', interaction: 'back-to-clearing' })
-  expect((await repository.load()).save?.schemaVersion).toBe(4)
+  expect((await repository.load()).save?.schemaVersion).toBe(5)
   await writeRaw(indexed, { ...loaded.save, companions: { invited: [], active: 'puszek' } })
   expect(await repository.load()).toMatchObject({ status: 'recovered', save: { checkpoint: previous.checkpoint } })
 })
@@ -433,4 +433,36 @@ it('serializes invitations, rejects a stale selection, rolls back failure and cl
   await expect(other.commit(invite, 0)).rejects.toBeInstanceOf(StaleSaveError)
   await expect(other.commit(selectAmber, 0)).rejects.toBeInstanceOf(StaleSaveError)
   expect((await repository.load()).save?.companions).toEqual({ active: null, invited: [] })
+})
+
+it('rolls back companion transfer and evidence on write failure, then rejects competing and stale training commands', async () => {
+  const { indexed, repository } = setup()
+  await repository.load()
+  const history = await repository.recordPractice(0, 0, practiceOutcome)
+  let initialSave = applyCommand(newSave(profile), { type: 'pet', cat: 'amber' })!
+  initialSave = travel(earn(initialSave, ({ introduced }) => introduced <= 4), 'playroom')
+  initialSave = applyCommand(initialSave, { type: 'select-companion', cat: 'amber', location: 'playroom', expected: null })!
+  await writeRaw(indexed, { ...initialSave, schemaVersion: 4, training: undefined })
+  expect((await repository.load()).save?.companions.active).toBe('amber')
+  const assign = { type: 'assign-training', cat: 'amber', skill: 'jump', location: 'playroom',
+    expectedActive: 'amber', expectedRevision: 0, confirmDismissal: true } as const
+  await withFailedCurrentWrite(indexed, () => expect(repository.commit(assign)).rejects.toThrow('Full'))
+  expect((await repository.load()).save?.companions.active).toBe('amber')
+  expect((await repository.load()).save?.training.assignments).toEqual([])
+  const other = createSaveRepository(() => indexed)
+  const transfers = await Promise.all([repository.commit(assign), other.commit(assign)])
+  expect(transfers.filter(({ applied }) => applied)).toHaveLength(1)
+  const assigned = (await repository.load()).save!
+  expect(assigned.companions.active).toBeNull()
+  const first = { type: 'complete-training', location: 'playroom', ...assigned.training.assignments[0], exercise: 'jump-01' } as const
+  await withFailedCurrentWrite(indexed, () => expect(repository.commit(first)).rejects.toThrow('Full'))
+  expect((await repository.load()).save?.training).toEqual(assigned.training)
+  const completions = await Promise.all([repository.commit(first), other.commit(first)])
+  expect(completions.filter(({ applied }) => applied)).toHaveLength(1)
+  await repository.commit({ type: 'cancel-training', location: 'playroom', ...assigned.training.assignments[0] })
+  await repository.commit({ ...assign, expectedActive: null, expectedRevision: 1 })
+  expect((await other.commit({ ...first, exercise: 'jump-02' })).applied).toBe(false)
+  expect(await repository.readPractice(0)).toEqual(history)
+  expect((await repository.reset(0)).save?.training).toEqual({ revision: 0, assignments: [], evidence: [] })
+  await expect(other.commit(first, 0)).rejects.toBeInstanceOf(StaleSaveError)
 })

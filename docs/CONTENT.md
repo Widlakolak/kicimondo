@@ -1,8 +1,10 @@
 # Content model
 
-Stage 12 retains world content version 6, 18 editable Tiled maps and educational compatibility version 4. The six-cat catalog adds four fixed indoor homes for invited garden cats. Historical habitat tags and preferences still use their original garden definitions. [Home placements](stages/12-cat-companions.md#home-placements)
+Stage 12 retains world content version 6, 18 editable Tiled maps and educational compatibility version 4. The six-cat catalog defines four fixed indoor homes for invited garden cats. Historical habitat tags and preferences retain their original garden definitions. [Home placements](stages/12-cat-companions.md#home-placements)
 
 Keep stable ASCII IDs separate from Polish and English display strings. Use UTF-8 and locale keys. Runtime content lives in `frontend/src/content/`, with editable sources in `frontend/src/game/maps/` and Polish strings in `frontend/src/i18n/`. The build validates and packages these files. Do not keep hand-edited duplicate exports.
+
+Stage 13 adds a training catalog with stable skill and exercise IDs, authored stroke guides, home station geometry and natural talent and affinity data. Stations use validated non-solid props beside the existing Tiled scenery. They leave maps, rewards, gates and downloadable content intact. [Training placements and exercises](stages/13-cat-training.md#implementation)
 
 ## Content types
 

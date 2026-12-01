@@ -1,45 +1,12 @@
 import { expect, test } from '@playwright/test'
+import { mockAndroidBridge } from './androidBridgeFixture'
 import { applyCommand } from '../src/core/progress'
 import { enterRoom, saveRecord, stage, walkToClothes, writeSave } from './roomHelpers'
 
 test('Android bridge handling cancels an unfinished quest and freezes the canvas while inactive', async ({ page }) => {
-  await page.addInitScript(() => {
-    const listeners = new Map<string, { name: string; callback: (event: object) => void }>()
-    let nextId = 0
-    Object.assign(window, {
-      androidBridge: {},
-      Capacitor: {
-        PluginHeaders: [{
-          name: 'App',
-          methods: [
-            { name: 'addListener', rtype: 'callback' },
-            { name: 'removeListener', rtype: 'promise' },
-            { name: 'getState', rtype: 'promise' },
-            { name: 'minimizeApp', rtype: 'promise' },
-          ],
-        }],
-        nativeCallback(_plugin: string, _method: string, options: { eventName: string }, callback: (event: object) => void) {
-          const id = String(nextId++)
-          listeners.set(id, { name: options.eventName, callback })
-          return id
-        },
-        async nativePromise(_plugin: string, method: string, options?: { callbackId: string }) {
-          if (method === 'removeListener' && options) listeners.delete(options.callbackId)
-          if (method === 'getState') return { isActive: true }
-        },
-      },
-    })
-    window.addEventListener('test-android', ((event: CustomEvent<{ name: string; data: object }>) => {
-      for (const listener of listeners.values()) {
-        if (listener.name === event.detail.name) listener.callback(event.detail.data)
-      }
-    }) as EventListener)
-  })
+  const dispatch = await mockAndroidBridge(page)
   await page.goto('/')
   await enterRoom(page)
-  const dispatch = (name: string, data: object = {}) => page.evaluate((detail) => {
-    window.dispatchEvent(new CustomEvent('test-android', { detail }))
-  }, { name, data })
   await walkToClothes(page)
   await dispatch('backButton')
   await expect(page.getByRole('dialog')).toHaveCount(0)
