@@ -33,6 +33,8 @@ Zapis w schemacie 6 i treść świata w wersji 7 zachowują poprzednie nagrody, 
 
 Gest nie dodaje zaufania, materiałów, wyników treningu ani statystyk ćwiczeń. Polecenia IndexedDB sprawdzają bieżący punkt kontrolny, umiejętność, kota i stan sekretu. Tożsamość próby chroni przed ponownym wywołaniem po zamknięciu gestu. Mechanika działa offline. Ruch kota podczas animacji nie jest zapisywany, a kolizje pozostają na mapie także w trakcie odtwarzania.
 
+Po głaskaniu gość ogrodu otrzymuje zwykły odcinek bezczynności. Zaproszenie pozostaje dostępne do chwili, gdy kot rusza dalej.
+
 ## Korekta po testach użytkownika — układ i instalacja
 
 Gra zachowuje poziomy układ, także w pionowym lub wąskim oknie. Plansza i panel sterowania są obok siebie. W wysokim oknie poziome pole gry jest wyśrodkowane pomiędzy marginesami. Ma minimalną wysokość potrzebną do zachowania dostępnych przycisków. Grafika zachowuje proporcje i wyrównanie do fizycznych pikseli. Zmiana rozmiaru dopasowuje widok bez odtwarzania sceny. Przyciski dialogów zachowują użyteczność w wąskich oknach, a rzeczywisty obrys szlaczka pozostaje widoczny.
@@ -52,7 +54,8 @@ W macierzy przeglądarkowej obowiązują rozmiary 640 × 360, 844 × 390, 960 ×
 - `npm ci --engine-strict`, `npm run lint`, `npm run typecheck`, `npm test` (238 testów), `npm run contracts:check` i `npm run build` przeszły na Linuksie z Node.js 24.13.1 i npm 11.11.0.
 - W Chromium 80.0.3987.0 sprawdzono 390 × 844 przy DPR 2, migrację z 5/6 oraz wydobycie i ponowne otwarcie sekretu offline. Pole gry miało 390 × 320 CSS px, a prowadnica gestu 372 × 155 CSS px. Minifikator zmieniał wcześniejszą postać zapytania `max-aspect-ratio: 1/1` na zapis nierozpoznawany w tym silniku. Zapytanie o orientację określa tylko dopasowanie tego samego pola gry. Próba wykazała również, że przeszkoda przy wskazówce może przecinać prostą drogę od pobliskiego kota. Trasę do początku animacji wyznacza się jednorazowo po zapisaniu wydobycia.
 - `./gradlew --no-daemon --max-workers=2 test bootJar --rerun-tasks` zaliczył dziewięć testów backendu, w tym pięć z PostgreSQL w Testcontainers.
-- `npm run build:android`, `assembleDebug` i `verify-apk.sh` zaliczone. W skompilowanym manifeście sprawdzono `sensorLandscape`, a w metadanych APK identyfikator `io.github.widlakolak.kicimondo`, kod 16, minimum API 24 i target API 36. Odbiór APK, instalacji PWA i aktualizacji z zachowaniem zapisu na fizycznym urządzeniu pozostaje do wykonania.
+- Lokalne obrazy `linux/amd64` i `node scripts/qnapSmoke.mjs` przeszły. Scenariusz obejmował start aplikacji, aktualizację offline, przywracanie danych i powrót do poprzedniego obrazu. Sprawdzono konfigurację limitów pamięci. Lokalny daemon Docker nie egzekwuje limitów cgroups.
+- `npm run build:android`, `assembleDebug` i `verify-apk.sh` zaliczone. W skompilowanym manifeście sprawdzono `sensorLandscape`, a w metadanych APK identyfikator `io.github.widlakolak.kicimondo`, kod 16, minimum API 24 i target API 36. Środowisko testowe nie udostępnia akceleracji KVM. Odbiór APK, instalacji PWA i aktualizacji z zachowaniem zapisu na fizycznym urządzeniu pozostaje do wykonania.
 
 ## Odbiór przez właściciela
 

@@ -56,7 +56,8 @@ export function stepCat(state: CatState, cat: CatDefinition, delta: number, rest
   }
 
   if (state.activity === 'petting') {
-    return elapsed < petDuration ? { ...state, elapsed } : { ...state, activity: 'idle', elapsed: idle }
+    // Po głaskaniu gość pozostaje na miejscu, aby można było odpowiedzieć na zaproszenie.
+    return elapsed < petDuration ? { ...state, elapsed } : { ...state, activity: 'idle', elapsed: cat.requires ? 0 : idle }
   }
   if (elapsed < (state.activity === 'idle' ? idle : restDuration)) return { ...state, elapsed }
   if (cat.roam && state.activity !== 'idle') return { ...state, activity: 'idle', elapsed: 0, spot: null }

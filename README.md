@@ -38,7 +38,7 @@ npm ci --engine-strict
 npm run dev
 ```
 
-Adres lokalnej aplikacji pojawi się w terminalu. Komendy weryfikacji z tego samego katalogu:
+Adres lokalnej aplikacji pojawi się w terminalu. Komendy weryfikacji uruchamia się z tego samego katalogu.
 
 ```sh
 npm run lint
