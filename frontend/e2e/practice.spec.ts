@@ -253,7 +253,12 @@ test('fits a usable portrait notebook guide and resumes a touch trace across res
   const middle = Math.floor(points.length / 2)
   await device.event('touchStart', points[0])
   for (const point of points.slice(1, middle + 1)) await device.event('touchMove', point)
-  await expect(board(page)).toHaveAttribute('data-progress', /^[1-9]\d*$/)
+  const marker = board(page).locator('.trace-checkpoint')
+  // Potwierdzenie CDP może wyprzedzić render ostatniej próbki w przeglądarce.
+  await expect.poll(async () => {
+    const box = await marker.boundingBox()
+    return box ? Math.hypot(box.x + box.width / 2 - points[middle].x, box.y + box.height / 2 - points[middle].y) : Infinity
+  }).toBeLessThan(3)
   const accepted = (await board(page).getAttribute('data-progress'))!
 
   await page.setViewportSize({ width: 844, height: 390 })
@@ -262,7 +267,7 @@ test('fits a usable portrait notebook guide and resumes a touch trace across res
   await device.event('touchCancel')
   await page.setViewportSize(portraitViewports[1])
   await expect(board(page)).toHaveAttribute('data-progress', accepted)
-  const checkpoint = (await board(page).locator('.trace-checkpoint').boundingBox())!
+  const checkpoint = (await marker.boundingBox())!
   const resized = await guidePoints(page)
   await device.event('touchStart', { x: checkpoint.x + checkpoint.width / 2, y: checkpoint.y + checkpoint.height / 2 })
   for (const point of resized.slice(middle)) await device.event('touchMove', point)

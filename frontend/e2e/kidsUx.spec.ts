@@ -348,6 +348,8 @@ test('plays in a portrait desktop window with a stable canvas, mouse, keys and f
     expect(field.x + field.width).toBeLessThan(dock.x)
     expect(field.y).toBeCloseTo(dock.y, 0)
     expect(surface.y).toBeCloseTo((viewport.height - surface.height) / 2, 0)
+    await expect.poll(() => page.locator('.room-status').evaluate((status) =>
+      status.scrollHeight <= status.clientHeight)).toBe(true)
     await expect(page.getByText('Obróć ekran', { exact: true })).toHaveCount(0)
     await capture(page, info, `portrait-${viewport.width}x${viewport.height}`)
   }
