@@ -7,6 +7,7 @@ import { outdoorChallenges } from './outdoorChallenges.ts'
 import { outdoorPictureIds } from './outdoorPictures.ts'
 import { isOutdoor, outdoorLocations, outdoorRoutes } from './outdoorRoutes.ts'
 import { workshopChallenges, workshopPictures } from './workshopChallenges.ts'
+import { fieldSecrets, secretChallenges } from './secretCatalog.ts'
 
 type ChallengeText = {
   skillId: string
@@ -55,13 +56,14 @@ export type SortChallenge = ChallengeText & {
 )
 
 export type Challenge = TraceChallenge | MathChallenge | MatchChallenge | SortChallenge
-export const contentVersion = 6
+export const contentVersion = 7
 
 export const challenges = {
   ...houseChallenges,
   ...gardenChallenges,
   ...workshopChallenges,
   ...outdoorChallenges,
+  ...secretChallenges,
   'clothes-to-basket': {
     type: 'TRACE_PATH',
     skillId: 'hand-eye-coordination',
@@ -133,7 +135,7 @@ export type Quest = {
   interaction: string
   challenge: keyof typeof challenges
   reward: { id: string; points: number }
-  introduced: 1 | 2 | 3 | 4 | 5 | 6
+  introduced: 1 | 2 | 3 | 4 | 5 | 6 | 7
   effects: readonly (
     | { type: 'HIDE_OBJECT'; object: string }
     | { type: 'RESTORE_ATTRACTION'; object: string }
@@ -167,7 +169,7 @@ const outdoorQuests = (Object.keys(outdoorChallenges) as (keyof typeof outdoorCh
     effects: [{ type: 'ORGANIZE_OBJECT', object: id }] }
 })
 
-export const quests: readonly Quest[] = [
+export const originalQuests: readonly Quest[] = [
   {
     id: 'bedroom-clean-clothes',
     introduced: 1,
@@ -244,6 +246,10 @@ export const quests: readonly Quest[] = [
   workshopQuest('workshop', 'play-tunnel', 'build-play-tunnel'),
   ...outdoorQuests,
 ]
+
+export const quests: readonly Quest[] = [...originalQuests, ...fieldSecrets.map(({ id, location }): Quest => ({
+  id, location, interaction: id, challenge: id, introduced: 7, reward: { id: id + '-first', points: 1 }, effects: [],
+}))]
 
 export type Transition = {
   location: LocationId

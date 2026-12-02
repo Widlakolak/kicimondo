@@ -1,6 +1,6 @@
 # Cat companions — approved design
 
-The owner approved the design after Stage 11.1. Stage 12 implements friendship requirements, invitations, home assignments, selection and following. Stage 13 implements player levels, natural talents and training at home. Field skills, secrets and curiosity are planned. The curiosity capacity, cost, trust threshold, depletion trigger and return behaviour are approved. Other numerical details and content assignments are initial balancing proposals.
+Etap 12 wprowadził zaufanie, zaproszenia i podążanie. Etap 13 dodał poziomy, talenty i trening. Etap 14 dodaje zadania z umiejętnościami w terenie. Ciekawość i powrót kota są zaplanowane na osobne etapy.
 
 ## Purpose
 
@@ -40,9 +40,9 @@ There is one active companion at most. A cat has one authoritative assignment: r
 
 Bursztynek naturally purrs, Puszek swims, Łatka climbs and Migotka jumps. Cień and Iskierka have no innate talent in the current skill set. Any cat may learn any of the four skills. Talent takes zero exercises, affinity takes one and ordinary mastery takes three distinct successful exercises in sequence. The [Stage 13 specification](stages/13-cat-training.md) defines initial affinities, one cat per station, 12 patterns and the precise training loop. No chance rolls, waiting hours, paid shortcuts, strict tracing requirement or rewards for training. Use a finite roster of stable exercise IDs; deterministic variants and accessible alternative. Select a cat at home and send it to the relevant unlocked station, then practise together there. Cancel training explicitly or finish mastery to return the cat to its assigned home; successful exercises are retained. The cat cannot be a companion and train simultaneously. Switching assignment is explicit and reversible. Store successful training evidence, not arbitrary skill flags; derive mastery and level gates.
 
-## Secrets (Stage 14 onward)
+## Sekrety w terenie
 
-A suitable companion can notice a clue when near a hidden object. Display an understandable skill symbol/hint when a secret is known or the wrong ability/level is available. The discovery persists. To use the ability, complete a large tracing exercise from its family, using the existing forgiving mode by default and accessible alternative. On success animate the cat at a bounded authored target and reveal/retrieve the hidden activity. The avatar stays on safe walkable ground. No free traversal through water, collision walls or locked gates. The revealed activity remains known even if the cat changes; distinguish discovered from accessed and completed. The initial [Stage 14 specification](stages/14-world-secrets.md) proposes eight optional rewarded activities, two per skill, in existing expedition maps. Each completed activity earns one lifetime star, for 108 total (100 original and 8 optional); retrieval itself earns none. A revealed activity remains accessible at its ground-level clue even when the cat changes or the player explores alone. Existing numerical gates and levels remain unchanged; bonus stars count toward them. No original quest requires a companion. No repeat rewards or curiosity cost for failed/cancelled attempts. Validate all rewards and skill prerequisites against the attainable progression graph. These are Stage 14 planning choices subject to owner review.
+Towarzysz pomaga zauważyć wskazówkę. Po jej zapisaniu odpowiedni kot i poziom pozwalają uruchomić gest z rodziny danej umiejętności. Wydobycie zapisuje się przed animacją. Zadanie przy wskazówce pozostaje dostępne przy innej obsadzie lub w samotnej wyprawie. Osiem zadań daje po jednej gwiazdce za ukończenie. Gest, obserwacja i powtórka nie dają dodatkowych nagród. [Katalog, współrzędne i weryfikacja](stages/14-world-secrets.md)
 
 ## Curiosity (Stage 15)
 

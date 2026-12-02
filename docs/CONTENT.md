@@ -1,6 +1,6 @@
 # Content model
 
-Stage 12 retains world content version 6, 18 editable Tiled maps and educational compatibility version 4. The six-cat catalog defines four fixed indoor homes for invited garden cats. Historical habitat tags and preferences retain their original garden definitions. [Home placements](stages/12-cat-companions.md#home-placements)
+Treść świata w wersji 7 używa 18 edytowalnych map Tiled i katalogu sekretów. Kompatybilność pakietów edukacyjnych pozostaje w wersji 4. Katalog kotów definiuje cztery stałe miejsca zamieszkania zaproszonych kotów. Preferencje gości pozostają zdefiniowane w ogrodzie. [Miejsca kotów](stages/12-cat-companions.md#home-placements)
 
 Keep stable ASCII IDs separate from Polish and English display strings. Use UTF-8 and locale keys. Runtime content lives in `frontend/src/content/`, with editable sources in `frontend/src/game/maps/` and Polish strings in `frontend/src/i18n/`. The build validates and packages these files. Do not keep hand-edited duplicate exports.
 
@@ -93,3 +93,7 @@ Every externally sourced or generated asset needs a provenance entry. Do not inc
 ## Orchard and forest
 
 The six Tiled maps define stable interaction anchors, scenery, collision rectangles and spawn points. Every outdoor quest has an illustrated challenge and an organized-object effect. The four fictional animal riddles use the same quest flow and become short conversations after completion. The [Stage 11 roster](stages/11-forest.md#quest-roster) lists all 50 new quest IDs and scenery changes. Twelve wide single-stroke paths use the same learning and strict tracing modes as the notebook. All new math exercises ship in the client bundle.
+
+## Sekrety
+
+`secretCatalog.ts` definiuje identyfikatory, miejsca, geometrię wskazówek i cele animacji. Każdy wpis odsyła do wariantu ćwiczenia z `trainingCatalog.ts` i do osobnego zadania edukacyjnego. Zadanie wchodzi do tego samego rejestru co zwykłe zadania. Walidator sprawdza osiem nagród i nie wlicza ich do obliczeń dostępności 100 pierwotnych zadań.

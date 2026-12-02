@@ -7,7 +7,7 @@ import { mathQuestions } from '../src/core/education'
 import { newSave } from '../src/core/progress'
 import { pl } from '../src/i18n/pl'
 import { earn, travel } from './gardenFixtures'
-import { buttonAlternative, enterRoom, saveRecord, stage, walkToClothes, writeSave } from './roomHelpers'
+import { buttonAlternative, enterRoom, portraitViewports, saveRecord, stage, walkToClothes, writeSave } from './roomHelpers'
 
 const title = pl.practice.title
 const board = (page: Page) => page.getByRole('img', { name: pl.trace.board })
@@ -192,7 +192,10 @@ test('recovers learning ink outside the SVG and clears every stroke only on a st
   await expect(board(page)).toHaveAttribute('data-stroke', '2')
   await device.event('touchStart', second[0])
   await page.setViewportSize({ width: 390, height: 844 })
-  await expect(page.getByText(pl.play.rotate, { exact: true })).toBeVisible()
+  await expect(board(page)).toBeInViewport({ ratio: 1 })
+  await expect(board(page)).toHaveAttribute('data-stroke', '2')
+  await expect(board(page).locator('.trace-done')).toHaveCount(1)
+  await capture(page, info, 'letter-portrait')
   await device.event('touchCancel')
   await page.setViewportSize({ width: 640, height: 360 })
   await expect(board(page)).toHaveAttribute('data-stroke', '2')
@@ -211,6 +214,66 @@ test('recovers learning ink outside the SVG and clears every stroke only on a st
   await expectTracingLayout(page, 640, 360, false)
   await capture(page, info, 'strict-reset')
   await completeDrawing(page, device, 2)
+  await device.close()
+})
+
+test('fits a usable portrait notebook guide and resumes a touch trace across resize', async ({ page, context }, info) => {
+  await page.setViewportSize(portraitViewports[0])
+  await page.goto('/')
+  await openLibrary(page)
+  await capture(page, info, 'notebook-portrait')
+  await button(page, pl.practice.categories.patterns).tap()
+  await chooseWriting(page, handwriting.find((entry) => entry.id === 'pattern-gentle-wave')!)
+  for (const viewport of portraitViewports) {
+    await page.setViewportSize(viewport)
+    await expect(board(page)).toBeInViewport({ ratio: 1 })
+    const guide = await board(page).evaluate((element) => {
+      const svg = element as unknown as SVGSVGElement
+      const matrix = svg.getScreenCTM()!
+      const bounds = svg.viewBox.baseVal
+      return { width: bounds.width * matrix.a, height: bounds.height * matrix.d, scaleX: matrix.a, scaleY: matrix.d }
+    })
+    expect(guide.width).toBeGreaterThan(viewport.width * .85)
+    expect(guide.height).toBeGreaterThan(120)
+    expect(guide.scaleX).toBeCloseTo(guide.scaleY, 5)
+    for (const control of await page.locator('.trace-tools button').all()) {
+      await expect(control).toBeInViewport({ ratio: 1 })
+      const rect = (await control.boundingBox())!
+      expect(rect.height).toBeGreaterThanOrEqual(48)
+      expect(rect.width).toBeGreaterThanOrEqual(48)
+    }
+    expect(await page.locator('dialog[open]').evaluate((node) =>
+      node.scrollHeight <= node.clientHeight + 1 && node.scrollWidth <= node.clientWidth + 1)).toBe(true)
+    if (viewport.width === 360 || viewport.width === 1080) await capture(page, info, `trace-portrait-${viewport.width}x${viewport.height}`)
+  }
+
+  await page.setViewportSize(portraitViewports[1])
+  const device = await touchDevice(page, context)
+  const points = await guidePoints(page)
+  const middle = Math.floor(points.length / 2)
+  await device.event('touchStart', points[0])
+  for (const point of points.slice(1, middle + 1)) await device.event('touchMove', point)
+  const marker = board(page).locator('.trace-checkpoint')
+  // Potwierdzenie CDP może wyprzedzić render ostatniej próbki w przeglądarce.
+  await expect.poll(async () => {
+    const box = await marker.boundingBox()
+    return box ? Math.hypot(box.x + box.width / 2 - points[middle].x, box.y + box.height / 2 - points[middle].y) : Infinity
+  }).toBeLessThan(3)
+  const accepted = (await board(page).getAttribute('data-progress'))!
+
+  await page.setViewportSize({ width: 844, height: 390 })
+  await expectTracingLayout(page, 844, 390, true)
+  await expect(board(page)).toHaveAttribute('data-progress', accepted)
+  await device.event('touchCancel')
+  await page.setViewportSize(portraitViewports[1])
+  await expect(board(page)).toHaveAttribute('data-progress', accepted)
+  const checkpoint = (await marker.boundingBox())!
+  const resized = await guidePoints(page)
+  await device.event('touchStart', { x: checkpoint.x + checkpoint.width / 2, y: checkpoint.y + checkpoint.height / 2 })
+  for (const point of resized.slice(middle)) await device.event('touchMove', point)
+  await device.event('touchEnd')
+  await expect(reward(page)).toBeVisible()
+  await expect(reward(page).locator('.quest-reward')).toHaveCount(0)
   await device.close()
 })
 

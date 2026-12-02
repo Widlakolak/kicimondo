@@ -41,3 +41,14 @@ it('clears input on backgrounding without lifting an existing pause on return', 
   expect(input.isPaused()).toBe(true)
   expect(input.direction()).toEqual({ x: 0, y: 0 })
 })
+
+it('releases pointer directions on resize while keeping keyboard input and the route revision', () => {
+  const input = new RoomInput()
+  input.hold('KeyW', 'up')
+  input.hold('pointer:1', 'right')
+  input.hold('pointer:2', 'down')
+  const revision = input.revision
+  input.releasePointers()
+  expect(input.direction()).toEqual({ x: 0, y: -1 })
+  expect(input.revision).toBe(revision)
+})

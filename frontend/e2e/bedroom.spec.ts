@@ -169,13 +169,11 @@ test.describe('touch layout and movement', () => {
     for (const viewport of [{ width: 320, height: 640 }, { width: 740, height: 390 }]) {
       await page.setViewportSize(viewport)
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width)
-      if (viewport.width < viewport.height) {
-        await expect(page.getByText('Obróć ekran')).toBeVisible()
-        await expect(page.getByRole('button', { name: 'W lewo' })).toBeHidden()
-      } else {
-        await expect(page.getByRole('button', { name: 'W lewo' })).toBeVisible()
-        await expect(page.getByText('Obróć ekran')).toHaveCount(0)
-      }
+      await expect(page.getByRole('button', { name: 'W lewo' })).toBeInViewport({ ratio: 1 })
+      await expect(stage(page).locator('canvas')).toBeInViewport({ ratio: 1 })
+      const before = await position(page, 'x')
+      await touch('W lewo', 'touchEnd', () => reach(page, 'x', before - 8, -1))
+      await expectStill(page, 'x')
     }
   })
 })

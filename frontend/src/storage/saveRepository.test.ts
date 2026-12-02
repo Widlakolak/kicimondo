@@ -1,4 +1,5 @@
 import { earn, fromHouse, schema3Record, travel } from '../../e2e/gardenFixtures'
+import { expeditionSave } from '../../e2e/secretFixtures'
 import { IDBFactory } from 'fake-indexeddb'
 import { expect, it, vi } from 'vitest'
 import { quests } from '../content/pack'
@@ -7,6 +8,31 @@ import { currentKey, backupKey, databaseName, createSaveRepository, StaleSaveErr
 
 const profile = { avatar: 'girl', nickname: 'Żółwik' } as const
 const command = { type: 'complete', quest: quests[0].id } as const
+
+it('preserves a noted clue on failure, serializes concurrent reveals and rewards, and rejects stale secret writes after reset', async () => {
+  const { indexed, repository } = setup()
+  const other = createSaveRepository(() => indexed)
+  await repository.load()
+  const save = travel(expeditionSave(50), 'meadow')
+  await writeRaw(indexed, { ...save, schemaVersion: 5, contentVersion: 6, secrets: undefined })
+  const note = { type: 'note-secret', id: 'meadow-melody-secret', skill: 'purr', cat: 'amber', location: 'meadow' } as const
+  const reveal = { ...note, type: 'reveal-secret' } as const
+  const complete = { type: 'complete', quest: note.id } as const
+  await repository.commit(note)
+  await withFailedCurrentWrite(indexed, () => expect(repository.commit(reveal)).rejects.toThrow('Full'))
+  expect((await repository.load()).save?.secrets).toEqual({ noted: [note.id], revealed: [] })
+  expect((await repository.commit(complete)).applied).toBe(false)
+  expect((await Promise.all([repository.commit(reveal), other.commit(reveal)])).filter(({ applied }) => applied)).toHaveLength(1)
+  await withFailedCurrentWrite(indexed, () => expect(repository.commit(complete)).rejects.toThrow('Full'))
+  expect(pointsOf((await repository.load()).save!)).toBe(50)
+  expect((await Promise.all([repository.commit(complete), other.commit(complete)])).filter(({ applied }) => applied)).toHaveLength(1)
+  expect(pointsOf((await repository.load()).save!)).toBe(51)
+  await writeRaw(indexed, 'broken secret save')
+  expect(await repository.load()).toMatchObject({ status: 'recovered', save: { secrets: { revealed: [{ id: note.id, cat: 'amber' }] } } })
+  await repository.reset(0)
+  await expect(other.commit(reveal, 0)).rejects.toBeInstanceOf(StaleSaveError)
+  expect((await repository.load()).save?.secrets).toEqual({ noted: [], revealed: [] })
+})
 
 function setup(legacy: string | null = null) {
   const indexed = new IDBFactory()
@@ -174,15 +200,15 @@ it('migrates a Stage 02 record in place on the next write and preserves its land
   await writeRaw(indexed, stage02)
   expect(await repository.load()).toEqual({
     status: 'ready', generation: 0,
-    save: { ...stage02, training: { revision: 0, assignments: [], evidence: [] }, schemaVersion: 5, contentVersion: 6, restored: [], trust: [], discovered: [],
-      companions: { invited: [], active: null } },
+    save: { ...stage02, training: { revision: 0, assignments: [], evidence: [] }, schemaVersion: 6, contentVersion: 7, restored: [], trust: [], discovered: [],
+      companions: { invited: [], active: null }, secrets: { noted: [], revealed: [] } },
   })
   await repository.commit({ type: 'transition', location: 'landing', interaction: 'bedroom-door' })
   const water = { type: 'complete', quest: 'bedroom-fill-water-bowl' } as const
   const other = createSaveRepository(() => indexed, () => ({ getItem: () => null }))
   await Promise.all([repository.commit(water), other.commit(water)])
   expect((await repository.load()).save).toMatchObject({
-    schemaVersion: 5, contentVersion: 6, profile,
+    schemaVersion: 6, contentVersion: 7, profile,
     checkpoint: { location: 'bedroom', spawn: 'from-landing' },
     completed: [quests[0].id, water.quest],
     hidden: stage02.hidden,
@@ -360,7 +386,7 @@ it('preserves Stage 10 history, rejected writes, snapshots and stale-tab protect
   expect(old.discovered).toHaveLength(6)
   await writeRaw(indexed, schema3Record(old, 5))
   const loaded = await repository.load()
-  expect(loaded.save).toMatchObject({ contentVersion: 6, profile: old.profile, checkpoint: old.checkpoint,
+  expect(loaded.save).toMatchObject({ contentVersion: 7, profile: old.profile, checkpoint: old.checkpoint,
     completed: expect.arrayContaining(old.completed), rewards: expect.arrayContaining(old.rewards),
     restored: expect.arrayContaining(old.restored), hidden: old.hidden, trust: expect.arrayContaining(old.trust), discovered: old.discovered })
   expect(loaded.generation).toBe(1)
@@ -374,7 +400,7 @@ it('preserves Stage 10 history, rejected writes, snapshots and stale-tab protect
   expect(rewards.filter(({ applied }) => applied)).toHaveLength(1)
   await writeRaw(indexed, 'broken orchard snapshot')
   expect(await repository.load()).toMatchObject({ status: 'recovered', generation: 1,
-    save: { contentVersion: 6, checkpoint: { location: 'orchard', spawn: 'from-garden' } } })
+    save: { contentVersion: 7, checkpoint: { location: 'orchard', spawn: 'from-garden' } } })
   expect(await repository.readPractice(1)).toEqual(history)
   const reset = await repository.reset(1)
   expect(reset.save).toEqual(newSave(profile))
@@ -396,14 +422,14 @@ it('migrates a Stage 11.1 checkpoint with all 100 rewards, cat discoveries, reci
   previous = travel(previous, 'stream')
   await writeRaw(indexed, schema3Record(previous, 6))
   const loaded = await repository.load()
-  expect(loaded.save).toMatchObject({ ...previous, schemaVersion: 5, completed: expect.arrayContaining(previous.completed),
+  expect(loaded.save).toMatchObject({ ...previous, schemaVersion: 6, completed: expect.arrayContaining(previous.completed),
     rewards: expect.arrayContaining(previous.rewards), restored: expect.arrayContaining(previous.restored),
     trust: expect.arrayContaining(previous.trust), companions: { invited: [], active: null } })
   expect(pointsOf(loaded.save!)).toBe(100)
   expect(loaded.save?.discovered).toHaveLength(6)
   expect(await repository.readPractice(0)).toEqual(history)
   await repository.commit({ type: 'transition', location: 'stream', interaction: 'back-to-clearing' })
-  expect((await repository.load()).save?.schemaVersion).toBe(5)
+  expect((await repository.load()).save?.schemaVersion).toBe(6)
   await writeRaw(indexed, { ...loaded.save, companions: { invited: [], active: 'puszek' } })
   expect(await repository.load()).toMatchObject({ status: 'recovered', save: { checkpoint: previous.checkpoint } })
 })
@@ -442,7 +468,7 @@ it('rolls back companion transfer and evidence on write failure, then rejects co
   let initialSave = applyCommand(newSave(profile), { type: 'pet', cat: 'amber' })!
   initialSave = travel(earn(initialSave, ({ introduced }) => introduced <= 4), 'playroom')
   initialSave = applyCommand(initialSave, { type: 'select-companion', cat: 'amber', location: 'playroom', expected: null })!
-  await writeRaw(indexed, { ...initialSave, schemaVersion: 4, training: undefined })
+  await writeRaw(indexed, { ...initialSave, schemaVersion: 4, contentVersion: 6, training: undefined })
   expect((await repository.load()).save?.companions.active).toBe('amber')
   const assign = { type: 'assign-training', cat: 'amber', skill: 'jump', location: 'playroom',
     expectedActive: 'amber', expectedRevision: 0, confirmDismissal: true } as const

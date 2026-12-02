@@ -6,7 +6,6 @@ import { challengeAttempt, type EducationalPack } from '../content/remote/pack'
 import { suggestedLevel, type PracticeMethod, type PracticeSnapshot } from '../core/practiceHistory'
 import { GameButton } from '../platform/GameButton'
 import { pl } from '../i18n/pl'
-import { RotateDevice } from '../platform/RotateDevice'
 import type { PracticeStore } from '../storage/saveRepository'
 import './practice.css'
 
@@ -52,11 +51,10 @@ function definitionFor(item: PracticeItem, pack: EducationalPack | null): Activi
 
 export type PracticeAccess = { store: PracticeStore; generation: number }
 
-export function PracticeArea({ completed, initialQuest, pack, portrait, nativeActive, access, backRef, onExit }: {
+export function PracticeArea({ completed, initialQuest, pack, nativeActive, access, backRef, onExit }: {
   completed: readonly string[]
   initialQuest?: string
   pack: EducationalPack | null
-  portrait: boolean
   nativeActive: boolean
   access: PracticeAccess
   backRef: RefObject<(() => void) | null>
@@ -145,12 +143,9 @@ export function PracticeArea({ completed, initialQuest, pack, portrait, nativeAc
   const title = session ? (session.finished ? pl.questComplete : session.item.label)
     : category ? text.categories[category] : text.title
 
-  return <div className={`practice-area${portrait ? ' practice-portrait' : ''}`}>
+  return <div className="practice-area">
     <h2 id="interaction-title" tabIndex={-1} ref={heading}>{title}</h2>
-    {portrait && <div className="rotate-dialog" role="status"><RotateDevice />
-      <GameButton className="secondary" onActivate={() => back()}>{text.back}</GameButton>
-    </div>}
-    <div className="practice-landscape">
+    <div className="practice-content">
       {!category && <div className="practice-categories" aria-label={text.title}>
         {categories.map((key) => <GameButton className="practice-card" key={key} onActivate={() => {
           setCategory(key)
@@ -175,7 +170,7 @@ export function PracticeArea({ completed, initialQuest, pack, portrait, nativeAc
         </div> : <p>{category === 'completed' ? text.completedEmpty : text.noLevel}</p>}
       </>}
       {session && !session.finished && <Challenge key={session.token} definition={session.definition} busy={false}
-        suspended={portrait || !nativeActive} onExit={tracing ? () => back() : undefined}
+        suspended={!nativeActive} onExit={tracing ? () => back() : undefined}
         onComplete={(method, hinted) => finish(session.token, method, hinted)} />}
       {session?.finished && <div className="practice-success">
         <Icon category={session.item.skill} />

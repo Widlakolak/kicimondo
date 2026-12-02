@@ -7,6 +7,10 @@ import type { Point } from '../src/core/room'
 export const start = 'Wejdź do pokoju'
 export const roomTitle = 'Twój pokój'
 export const nickname = 'Żółwik'
+export const portraitViewports = [
+  { width: 360, height: 640 }, { width: 390, height: 844 },
+  { width: 600, height: 960 }, { width: 1080, height: 1920 },
+] as const
 export const stage = (page: Page) => page.locator('.world .stage')
 
 export async function worldClient(page: Page, point: Point) {

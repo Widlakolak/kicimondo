@@ -100,7 +100,7 @@ it('validates companion fields against the actual historical trust and habitat l
     { invited: [], active: 'missing' }, { invited: [], active: 'amber' }, { invited: [], active: null, extra: 1 }]) {
     expect(decodeSave({ ...garden, companions }, maps)).toBeNull()
   }
-  const historical = { ...garden, schemaVersion: 3, companions: undefined }
+  const historical = { ...garden, schemaVersion: 3, contentVersion: 6, companions: undefined }
   expect(decodeSave(historical, maps)).toEqual({ ...decodeSave(garden, maps), companions: { invited: [], active: null } })
   expect(decodeSave({ ...garden, contentVersion: 5 }, maps)).toBeNull()
 })

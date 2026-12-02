@@ -7,7 +7,7 @@ import { drawingPoint, TraceAttempt, worldGuide } from '../core/trace'
 import { obtainableQuests } from './crafting'
 import { outdoorLocations } from './outdoorRoutes'
 import { outdoorPaths } from './outdoorPaths'
-import { challenges, locationIds, quests, transitions, type LocationId } from './pack'
+import { challenges, locationIds, originalQuests as quests, transitions, type LocationId } from './pack'
 import { completedPractice } from './practice'
 import { nextQuestExit, reachableLocations } from './routes'
 import { maps } from './world'
@@ -116,15 +116,15 @@ it('uses the large board for twelve distinct, directional outdoor patterns', () 
 it('migrates content 5, rejects mixed-era rewards and unreachable records, and protects future content', () => {
   const all = travel(earn(preForest(), ({ location, introduced }) => introduced === 6 && location !== 'orchard' && location !== 'meadow'), 'stream')
   expect(pointsOf(all)).toBe(100)
-  expect(decodeSave(all, maps)).toMatchObject({ contentVersion: 6, checkpoint: all.checkpoint, rewards: expect.arrayContaining(all.rewards) })
+  expect(decodeSave(all, maps)).toMatchObject({ contentVersion: 7, checkpoint: all.checkpoint, rewards: expect.arrayContaining(all.rewards) })
   expect(decodeSave({ ...all, schemaVersion: 3, contentVersion: 5 }, maps)).toBeNull()
   const old = travel(earn(newSave(profile), ({ introduced }) => introduced <= 5), 'garden')
   expect(decodeSave({ ...old, schemaVersion: 3, contentVersion: 5 }, maps)).toMatchObject({
-    contentVersion: 6, checkpoint: old.checkpoint, rewards: expect.arrayContaining(old.rewards),
+    contentVersion: 7, checkpoint: old.checkpoint, rewards: expect.arrayContaining(old.rewards),
   })
   expect(decodeSave({ ...old, schemaVersion: 3, contentVersion: 5, checkpoint: { location: 'garden', spawn: 'from-orchard' } }, maps)?.checkpoint)
     .toEqual({ location: 'garden', spawn: 'from-hall' })
   const impossible = { ...newSave(profile), completed: ['grove-woodland-book'] }
   expect(decodeSave(impossible, maps)).toBeNull()
-  expect(isIncompatibleSave({ ...all, contentVersion: 7 })).toBe(true)
+  expect(isIncompatibleSave({ ...all, contentVersion: 8 })).toBe(true)
 })

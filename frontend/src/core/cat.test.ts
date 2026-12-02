@@ -47,3 +47,16 @@ it('pauses its clock and refuses petting while busy', () => {
   expect(petCat(petting)).toBe(petting)
   expect(stepCat(petting, cat, 40, [], solids, true)).toBe(petting)
 })
+
+it('keeps a garden visitor receptive after petting so the invitation can be opened', () => {
+  const visitor = cats.find(({ id }) => id === 'puszek')!
+  const garden = solidsFor(maps.garden)
+  const restored = visitor.attractions.map(({ object }) => object)
+  const petting = { ...petCat(startCat(visitor)), elapsed: 1290 }
+  let state = stepCat(petting, visitor, 20, restored, garden, false)
+  for (let frame = 0; frame < 25; frame++) {
+    expect(canPet(state)).toBe(true)
+    expect(state.position).toEqual(visitor.greet)
+    state = stepCat(state, visitor, 40, restored, garden, false)
+  }
+})

@@ -22,6 +22,8 @@ import { paintTaskFrame, paintTaskMarker, taskMarkerPosition, taskMarkerRadius }
 import { skillIds, skills } from '../content/trainingCatalog'
 import type { TrainingAssignment } from '../core/training'
 import { paintTrainingStation } from './trainingArt'
+import { secretsIn, type FieldSecret } from '../content/secretCatalog'
+import { fieldMotionMs, fieldPose, paintSecret, type SecretMark } from './secretArt'
 export type WorldState = {
   hidden: readonly string[]
   openDoors: readonly string[]
@@ -36,6 +38,7 @@ export type WorldState = {
   companions: Companions
   training: readonly TrainingAssignment[]
   invitable: readonly CatId[]
+  secretMarks: readonly SecretMark[]
 }
 
 export type CatCue = 'ready' | 'space' | 'petting' | 'invite'
@@ -70,16 +73,20 @@ export function createRoom(
     canvas.style.top = `${view.top}px`
   }
   let scene: LocationScene | null = null
+  let backgrounded = false
   const ready = (locationScene: LocationScene) => { scene = locationScene }
   const skill = skillIds.find((id) => skills[id].station.location === checkpoint.location)
   const station = skill && skills[skill].station
-  const anchors = station ? [...map.anchors, station.anchor] : map.anchors
+  const localSecrets = secretsIn(checkpoint.location)
+  const anchors = [...map.anchors, ...localSecrets.map(({ anchor }) => anchor)]
+  if (station) anchors.push(station.anchor)
   const targets = map.anchors.map((anchor) => {
     const quest = quests.find(({ location, interaction }) => location === checkpoint.location && interaction === anchor.id)
     const prop = map.furniture.find(({ id }) => id === (quest?.effects[0]?.object ?? anchor.id))
     return { id: anchor.id, box: prop?.box ?? { x: anchor.x - 6, y: anchor.y - 6, width: 12, height: 12 } }
   })
   if (station) targets.push({ id: station.anchor.id, box: station.box })
+  targets.push(...localSecrets.map(({ id, box }) => ({ id, box })))
   let world = initialWorld
   const population = new CatPopulation(checkpoint.location)
   const observed = new Set(initialWorld.discovered)
@@ -94,6 +101,7 @@ export function createRoom(
     private readonly catSprites = new Map<CatId, { graphic: Phaser.GameObjects.Graphics; frame: string }>()
     private drawnRoster: readonly CatId[] | null = null
     private companion: { definition: CatDefinition; follower: CompanionFollower } | null = null
+    private field: { secret: FieldSecret; approach: readonly Point[]; elapsed: number; effect: Phaser.GameObjects.Graphics; done: () => void } | null = null
     private trainingCat: CatDefinition | undefined
     private lastSpawnAttempt: Point | null = null
     private catCue: CatCue | null = null
@@ -162,6 +170,10 @@ export function createRoom(
     }
 
     private drawWorld() {
+      if (this.drawnWorld && !same(this.drawnWorld.secretMarks, world.secretMarks) && localSecrets.some(({ id }) => id === this.nearby)) {
+        this.marker.clear()
+        this.nearby = null
+      }
       this.drawnWorld = world
       const paint = painter(this.backdrop.clear())
       paint(0x4d3947, 0, 0, map.width, map.height)
@@ -169,6 +181,7 @@ export function createRoom(
       for (const { id, art, box } of map.furniture) {
         if (!world.hidden.includes(id)) paintFurniture(paint, art, box, world.openDoors.includes(id) || world.restored.includes(id))
       }
+      localSecrets.forEach((secret, index) => paintSecret(paint, secret, world.secretMarks[index]))
       this.solids = solidsFor(map, world.hidden)
       this.anchors = anchors.filter(({ id }) => world.active.includes(id))
       const assignment = world.training.find((entry) => entry.skill === skill)
@@ -211,6 +224,59 @@ export function createRoom(
         clearSegment(this.position, station.anchor, this.solids)
     }
 
+    nearSecret(secret: FieldSecret) {
+      const { anchor } = secret
+      return checkpoint.location === secret.location && world.active.includes(secret.id) &&
+        Math.hypot(this.position.x - anchor.x, this.position.y - anchor.y) <= anchor.radius &&
+        clearSegment(this.position, anchor, this.solids)
+    }
+
+    hasFieldCompanion(secret: FieldSecret, cat: CatId) {
+      if (!this.nearSecret(secret) || this.companion?.definition.id !== cat || world.companions.active !== cat) return false
+      const { position } = this.companion.follower
+      return Math.hypot(position.x - secret.anchor.x, position.y - secret.anchor.y) <= 52
+    }
+
+    playField(secret: FieldSecret, cat: CatId, done: () => void) {
+      if (reducedMotion.matches || document.hidden || !this.companion || !this.hasFieldCompanion(secret, cat)) return false
+      const origin = this.companion.follower.position
+      const route = routeTo(origin, secret.anchor, map, this.solids)
+      if (!route) return false
+      this.field = { secret, approach: [origin, ...route], elapsed: 0, effect: this.add.graphics().setDepth(1000), done }
+      parent.dataset.fieldSkill = secret.skill
+      return true
+    }
+
+    finishField() {
+      const field = this.field
+      if (!field) return
+      this.field = null
+      field.effect.destroy()
+      delete parent.dataset.fieldSkill
+      this.renderCats()
+      field.done()
+    }
+
+    private animateField(delta: number) {
+      const field = this.field
+      if (!field) return
+      field.elapsed += Math.min(delta, 40)
+      if (!this.companion || reducedMotion.matches || field.elapsed >= fieldMotionMs) {
+        this.finishField()
+        return
+      }
+      const { position, height, wave } = fieldPose(field.secret, field.approach, field.elapsed / fieldMotionMs)
+      const { x, y } = position
+      const west = field.secret.target.x < field.secret.anchor.x
+      const outbound = field.elapsed < fieldMotionMs / 2
+      this.drawCat(this.companion.definition, { x: Math.round(x), y: Math.round(y - height) },
+        field.secret.skill === 'purr' ? 'resting' : 'walking', west === outbound ? -1 : 1,
+        Math.floor(field.elapsed / 110) % 2)
+      field.effect.clear()
+      if (wave) field.effect.lineStyle(1, field.secret.skill === 'swim' ? 0xb5e0dc : 0xffe6a8, .85)
+        .strokeEllipse(x, y, wave * 2, Math.ceil(wave / 2)).strokeEllipse(x, y, wave * 2 + 5, Math.ceil(wave / 2) + 2)
+    }
+
     private meetCat(cat: CatEntity) {
       const { id } = cat.definition
       if (this.canInviteNearby(id)) this.interact(id)
@@ -226,6 +292,8 @@ export function createRoom(
     }
 
     private interact(id: InteractionId) {
+      const secret = localSecrets.find((item) => item.id === id)
+      if (secret && !this.nearSecret(secret)) return
       input.setPaused(true)
       this.clearRoute()
       onInteract(id)
@@ -372,7 +440,9 @@ export function createRoom(
         this.drawGuidance()
       }
       if (this.inputRevision !== input.revision) this.clearRoute()
-      if (input.isPaused() || document.hidden) return
+      if (document.hidden) return
+      if (this.field) this.animateField(delta)
+      if (input.isPaused()) return
       this.animateTaskAccent(delta)
       if (this.feedbackMs > 0) {
         this.feedbackMs -= Math.min(delta, 40)
@@ -413,7 +483,9 @@ export function createRoom(
         this.updateCamera(delta)
         this.drawGuidance()
       }
-      const anchor = nearbyInteraction(next, this.anchors)
+      const candidate = nearbyInteraction(next, this.anchors)
+      const secret = localSecrets.find(({ id }) => id === candidate)
+      const anchor = secret && !this.nearSecret(secret) ? null : candidate
       // Record observations before a simultaneous interaction can change the room.
       this.observeCats(next)
       const requested = input.takeInteraction()
@@ -441,6 +513,10 @@ export function createRoom(
           const { x, y, width } = furniture.box
           const center = Math.round(x + width / 2)
           this.marker.fillStyle(0xffe195).fillTriangle(center - 4, y - 7, center + 4, y - 7, center, y - 2)
+        } else if (secret && anchor && !world.quests.includes(secret.id)) {
+          const { x, y } = secret.anchor
+          this.marker.fillStyle(0x46344a).fillRoundedRect(x - 6, y - 24, 12, 12, 3)
+          this.marker.fillStyle(0xffe0a5).fillRect(x - 1, y - 22, 2, 4).fillRect(x - 1, y - 16, 2, 2)
         }
         onNearby(nearby, cue)
       }
@@ -589,19 +665,27 @@ export function createRoom(
     tapWorld(point: Point) { scene?.tap(point) },
     canInviteNearby(id: CatId) { return scene?.canInviteNearby(id) ?? false },
     canTrainNearby(assignment: TrainingAssignment) { return scene?.canTrainNearby(assignment) ?? false },
+    nearSecret(secret: FieldSecret) { return scene?.nearSecret(secret) ?? false },
+    hasFieldCompanion(secret: FieldSecret, cat: CatId) { return scene?.hasFieldCompanion(secret, cat) ?? false },
+    playField(secret: FieldSecret, cat: CatId, done: () => void) { return !backgrounded && (scene?.playField(secret, cat, done) ?? false) },
+    finishField() { scene?.finishField() },
     petInvitable(id: CatId) { return scene?.canInviteNearby(id) && population.pet(id) },
     setWorld(next: WorldState) {
       for (const id of next.discovered) observed.add(id)
       if (!same(world.hidden, next.hidden) || !same(world.restored, next.restored) ||
           !same(world.openDoors, next.openDoors) || !same(world.active, next.active) ||
           !same(world.quests, next.quests) || !same(world.waiting, next.waiting) ||
-          world.exit !== next.exit || world.goal !== next.goal || !same(world.invitable, next.invitable) ||
+          world.exit !== next.exit || world.goal !== next.goal || !same(world.invitable, next.invitable) || !same(world.secretMarks, next.secretMarks) ||
           world.companions.active !== next.companions.active || !same(world.companions.invited, next.companions.invited) ||
           world.training.length !== next.training.length || world.training.some(({ token, cat, skill }, index) =>
             token !== next.training[index].token || cat !== next.training[index].cat || skill !== next.training[index].skill)) world = next
     },
-    setBackgrounded(backgrounded: boolean) {
-      if (backgrounded) game.pause()
+    setBackgrounded(next: boolean) {
+      backgrounded = next
+      if (backgrounded) {
+        scene?.finishField()
+        game.pause()
+      }
       else game.resume()
     },
     destroy() { observer.disconnect(); scene = null; game.destroy(true) },

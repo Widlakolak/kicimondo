@@ -21,6 +21,12 @@ export class RoomInput {
     if (this.held.delete(source)) this.updateDirection()
   }
 
+  releasePointers() {
+    for (const source of this.held.keys()) {
+      if (source.startsWith('pointer:')) this.release(source)
+    }
+  }
+
   clear() {
     this.revision++
     this.held.clear()

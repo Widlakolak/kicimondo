@@ -24,11 +24,13 @@ The clothes and tunnel use their original paths on a larger board. Twelve outdoo
 
 Cat training uses twelve original wide paths grouped by movement. Start with an angular jump, stairs, soft arcs or a wave. Later exercises add direction changes, stepped heights, loops or repeated waves. The numbered alternative counts toward the same training goal. Training and notebook practice use separate completion paths and training contributes no practice statistics. [Training exercises](stages/13-cat-training.md#implementation)
 
+Gest do wydobycia sekretu używa jednego z dotychczasowych ćwiczeń treningu danej umiejętności. Można narysować szlaczek lub wybrać przyciski w kolejności. Gest zapisuje wydobycie bez zaliczenia treningu i bez wpisu do podsumowania ćwiczeń. Osobne zadanie z kartki można powtarzać w Kocich zeszytach po ukończeniu.
+
 ## Maths and matching
 
 Generate seeded valid questions from bounded operands and a maximum result. No negative subtraction in the first level. Ensure distinct choices, exactly one correct answer and shuffled positions. Render objects clearly and offer a countable visual hint. Matching uses stable item IDs, unambiguous pictures, no duplicated labels and an accessible tap-select/tap-match option instead of drag-only controls. Polish spelling and diacritics must be correct.
 
-Use short landscape overlays with large choices and sans-serif instructions. Maths uses prominent numerals and visual counters. Matching preserves the intended Polish words and provides picture choices and an optional clue. Sorting pairs large illustrations with short labels. Incorrect choices offer another attempt. The first committed completion gives one independence star and updates the world.
+Use responsive overlays with large choices and sans-serif instructions. Maths uses prominent numerals and visual counters. Matching preserves the intended Polish words and provides picture choices and an optional clue. Sorting pairs large illustrations with short labels. Incorrect choices offer another attempt. The first committed completion gives one independence star and updates the world.
 ## Difficulty and reporting
 
 Children pick a level from fixed pools. The notebooks and adult summary offer optional suggestions based on the last three successful sessions and hint use. The summary keeps at most five results per skill and records completion through buttons as a separate method. The model measures coverage of a displayed guide. Teacher review, free-form handwriting assessment and curriculum alignment are outside this release.

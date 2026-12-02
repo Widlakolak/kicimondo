@@ -3,7 +3,7 @@ dialog.practice-dialog, .gameplay dialog.practice-dialog {
   background: #fffaf0;
   color: #302b32;
 }
-.practice-area, .practice-landscape {
+.practice-area, .practice-content {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -11,8 +11,6 @@ dialog.practice-dialog, .gameplay dialog.practice-dialog {
   gap: .15rem;
 }
 .practice-area h2 { outline: none; }
-.practice-portrait .practice-landscape { display: none; }
-.practice-portrait .rotate-dialog { flex-direction: column; }
 .practice-categories, .practice-items {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -57,7 +55,7 @@ dialog.practice-dialog, .gameplay dialog.practice-dialog {
   flex: 1;
 }
 .practice-success svg { width: 4rem; color: #34674d; }
-.practice-landscape > .challenge { overflow: auto; padding: .2rem; }
+.practice-content > .challenge { overflow: auto; padding: .2rem; }
 .practice-area .activity-choices button { min-width: 48px; min-height: 48px; font-size: 1.5rem; }
 .practice-area .illustrated-counter { width: 2.25rem; height: 2.25rem; }
 .practice-area .challenge button { min-height: 48px; }
@@ -77,3 +75,9 @@ dialog.practice-dialog, .gameplay dialog.practice-dialog {
 .practice-clear { border: 1px solid #dcccae; border-radius: .55rem; padding: .5rem; }
 .welcome-practice { margin-top: .65rem; min-height: 48px; }
 .gameplay .dialog-footer > button + button { margin-left: .3rem; }
+
+@media (max-width: 520px) {
+  .practice-categories, .practice-items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .practice-card, .practice-summary { overflow-wrap: anywhere; }
+  .practice-summary th, .practice-summary td { padding-inline: .25rem; }
+}

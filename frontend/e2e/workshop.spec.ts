@@ -1,7 +1,7 @@
-import { expect, test, type BrowserContext, type Page, type TestInfo } from '@playwright/test'
-import { challenges, quests, type Challenge, type LocationId, type Quest, type TraceChallenge } from '../src/content/pack'
+import { expect, test, type Page, type TestInfo } from '@playwright/test'
+import { originalQuests as quests, type LocationId, type Quest } from '../src/content/pack'
 import { outdoorAnimals } from '../src/content/outdoorChallenges'
-import { mathQuestions } from '../src/core/education'
+import { solveQuest } from './questActivity'
 import { pl } from '../src/i18n/pl'
 import { enterRoom, expectRoomReady, pixelAt, saveRecord, stage } from './roomHelpers'
 
@@ -20,71 +20,6 @@ async function capture(page: Page, info: TestInfo, name: string) {
 async function close(page: Page) {
   await page.getByRole('dialog').getByRole('button', { name: /^(Zamknij|Wróć do gry)$/ }).tap()
   await expectRoomReady(page)
-}
-
-async function followTrace(page: Page, context: BrowserContext, challenge: TraceChallenge) {
-  const samples = await page.getByRole('img', { name: pl.trace.board }).evaluate((svg, path) => {
-    const matrix = (svg as unknown as SVGSVGElement).getScreenCTM()!
-    return path.map(({ x, y }) => {
-      const screen = new DOMPoint(x * 100, y * 100).matrixTransform(matrix)
-      return { x: screen.x, y: screen.y }
-    })
-  }, challenge.path)
-  const device = await context.newCDPSession(page)
-  await device.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [samples[0]] })
-  for (const sample of samples.slice(1)) {
-    await device.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [sample] })
-  }
-  await expect(reward(page)).toContainText('+1')
-  await device.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-  await device.detach()
-}
-
-async function solve(page: Page, context: BrowserContext, quest: Quest) {
-  const challenge: Challenge = challenges[quest.challenge]
-  const dialog = page.getByRole('dialog', { name: pl.challenges[challenge.text].title })
-  await expect(dialog).toBeVisible()
-  const button = (name: string) => dialog.getByRole('button', { name, exact: true })
-  switch (challenge.type) {
-    case 'TRACE_PATH':
-      if (quest.introduced >= 5) await followTrace(page, context, challenge)
-      else {
-        await button(pl.trace.alternative).click()
-        for (let n = 1; n <= challenge.targets.length; n++) await button(pl.trace.target(n)).press('Enter')
-      }
-      break
-    case 'MATH_CHOICE': {
-      const questions = mathQuestions(challenge)
-      for (const [index, { answer }] of questions.entries()) {
-        await button(String(answer)).click()
-        if (index < questions.length - 1) await button(pl.math.next).click()
-      }
-      break
-    }
-    case 'MATCH_PAIRS': {
-      const match = pl.match
-      const pictureCues = challenge.pairs.some(({ cue }) => !!cue)
-      const input = dialog.getByRole('group', { name: pictureCues ? match.cueGroup : match.wordGroup, exact: true })
-      const output = dialog.getByRole('group', { name: match.pictureGroup, exact: true })
-      for (const { word, picture, cue } of challenge.pairs) {
-        await input.getByRole('button', { name: cue ? match.pictures[cue] : match.words[word], exact: true }).click()
-        await output.getByRole('button', { name: match.pictures[picture], exact: true }).click()
-      }
-      break
-    }
-    case 'SORT_ORDER':
-      if (challenge.mode === 'sequence') {
-        for (const id of challenge.order) await button(pl.sort.items[id]).press('Enter')
-      } else {
-        const items = dialog.getByRole('group', { name: pl.sort.choices, exact: true })
-        const groups = dialog.getByRole('group', { name: pl.sort.destinations, exact: true })
-        for (const { id } of challenge.items) {
-          await items.getByRole('button', { name: pl.sort.items[id], exact: true }).click()
-          await groups.getByRole('button', { name: pl.sort.groups[challenge.assignments[id]!], exact: true }).click()
-        }
-      }
-  }
-  await expect(reward(page)).toContainText('+1')
 }
 
 test.use({ hasTouch: true, reducedMotion: 'reduce', viewport: { width: 960, height: 600 } })
@@ -141,7 +76,7 @@ test('earns 50 stars through the workshop and explores all 100 stars offline thr
       await page.getByRole('button', { name: pl.sort.groups.dots, exact: true }).click()
       await expect(page.getByRole('dialog')).toContainText(pl.sort.wrongGroup)
     }
-    await solve(page, context, quest)
+    await solveQuest(page, context, quest)
     await expect(stars(page)).toHaveText(String(++points))
     if (points === 32) await expect(reward(page)).toContainText(pl.play.unlocked.basement)
     if (points === 40) await expect(reward(page)).toContainText(pl.play.unlocked.orchard)
@@ -242,7 +177,7 @@ test('earns 50 stars through the workshop and explores all 100 stars offline thr
   for (const quest of outside.slice(7)) await finish(quest)
   expect(points).toBe(50)
   const completed = await saveRecord(page)
-  expect(completed.contentVersion).toBe(6)
+  expect(completed.contentVersion).toBe(7)
   expect(new Set(completed.completed)).toEqual(new Set(quests.filter(({ introduced }) => introduced <= 5).map(({ id }) => id)))
   expect(new Set(completed.rewards.map(({ id }) => id)).size).toBe(50)
 
@@ -272,17 +207,13 @@ test('earns 50 stars through the workshop and explores all 100 stars offline thr
     await capture(page, info, `workshop-${width}x${height}`)
   }
   await page.setViewportSize({ width: 360, height: 640 })
-  await expect(page.getByText(pl.play.rotate, { exact: true })).toBeVisible()
-  const pausedX = await stage(page).getAttribute('data-x')
-  await page.keyboard.down('a')
-  const portraitX = await stage(page).evaluate(async (element) => {
-    for (let frame = 0; frame < 8; frame++) await new Promise(requestAnimationFrame)
-    return element.dataset.x
-  })
-  await page.keyboard.up('a')
-  expect(portraitX).toBe(pausedX)
+  await expect(canvas(page)).toBeInViewport({ ratio: 1 })
+  await walk(page, 'workshop', { x: 199, y: 223 })
+  await expect(stars(page)).toHaveText('50')
+  await expect(page.getByRole('button', { name: pl.interact })).toBeInViewport({ ratio: 1 })
+  expect(await originalCanvas!.evaluate((element) => element === document.querySelector('.stage canvas'))).toBe(true)
+  await capture(page, info, 'workshop-portrait')
   await page.setViewportSize({ width: 844, height: 390 })
-  await expect(page.getByText(pl.play.rotate, { exact: true })).toBeHidden()
   await page.getByRole('button', { name: pl.play.fullscreen, exact: true }).click()
   await page.getByRole('button', { name: pl.play.hideControls, exact: true }).tap()
   await expect(page.getByRole('group', { name: pl.controls })).toHaveCount(0)
@@ -347,9 +278,10 @@ test('earns 50 stars through the workshop and explores all 100 stars offline thr
     await capture(page, info, `forest-meadow-${width}x${height}`)
   }
   await page.setViewportSize({ width: 360, height: 640 })
-  await expect(page.getByText(pl.play.rotate, { exact: true })).toBeVisible()
+  await expect(stars(page)).toHaveText('100')
+  await expect(page.getByRole('button', { name: pl.interact })).toBeInViewport({ ratio: 1 })
+  await capture(page, info, 'forest-meadow-portrait')
   await page.setViewportSize({ width: 844, height: 390 })
-  await expect(page.getByText(pl.play.rotate, { exact: true })).toBeHidden()
   await travel('stream')
   await page.getByRole('button', { name: pl.play.fullscreen, exact: true }).click()
   await page.getByRole('button', { name: pl.play.hideControls, exact: true }).tap()

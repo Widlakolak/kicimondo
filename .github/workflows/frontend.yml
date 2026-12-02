@@ -32,7 +32,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Run Playwright
         id: playwright
-        run: npm run test:browser -- --reporter=dot,html
+        run: npm run test:browser -- --reporter=dot,html,github
         env:
           PLAYWRIGHT_HTML_OPEN: never
           KICIMONDO_VISUAL_REVIEW: '1'
@@ -81,6 +81,14 @@ jobs:
         with:
           name: stage-13-visual-review
           path: frontend/test-results/training-*/visual-*.png
+          if-no-files-found: error
+      - name: Zapisz zrzuty sekretów i poziomego układu w wysokim oknie
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage-14-visual-review
+          path: |
+            frontend/test-results/secrets-*/visual-*.png
+            frontend/test-results/kidsUx-*/visual-portrait-*.png
           if-no-files-found: error
       - name: Upload Playwright failure diagnostics
         if: ${{ failure() && steps.playwright.outcome == 'failure' }}

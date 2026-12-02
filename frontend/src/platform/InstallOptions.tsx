@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { pl } from '../i18n/pl'
 
 type InstallPrompt = Event & { prompt(): Promise<unknown> }
-const actions = 'https://github.com/Widlakolak/kicimondo/actions/workflows/frontend.yml?query=branch%3Amain+is%3Asuccess'
 
 export function useInstallOptions() {
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null)
@@ -35,13 +34,9 @@ export function useInstallOptions() {
 }
 
 export function InstallOptions({ installed, manual, requestInstall }: ReturnType<typeof useInstallOptions>) {
-  if (import.meta.env.MODE === 'android') return null
+  if (import.meta.env.MODE === 'android' || installed) return null
   return <div className="install-options">
-    {!installed && <>
-      <button type="button" className="secondary" onClick={requestInstall}>{pl.adult.install}</button>
-      {manual && <p>{pl.adult.installManual}</p>}
-    </>}
-    <a className="secondary install-link" href={actions} target="_blank" rel="noopener noreferrer">{pl.adult.apk}</a>
-    <p>{pl.adult.apkHelp}</p>
+    <button type="button" className="secondary" onClick={requestInstall}>{pl.adult.install}</button>
+    {manual && <p>{pl.adult.installManual}</p>}
   </div>
 }

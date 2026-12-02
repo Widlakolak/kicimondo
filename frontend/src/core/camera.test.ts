@@ -22,6 +22,17 @@ it('fits one bounded canvas with integer physical pixels at fractional device sc
   }
 })
 
+it('keeps canvas pixels inside fractional portrait panel edges', () => {
+  const surface = { x: 10.1875, y: 10.1875, width: 579.625, height: 684.3125 }
+  const view = pixelCanvas(surface, 1)
+  expect(view.left).toBeGreaterThanOrEqual(0)
+  expect(view.top).toBeGreaterThanOrEqual(0)
+  expect(view.left + view.width * view.scale).toBeLessThanOrEqual(surface.width)
+  expect(view.top + view.height * view.scale).toBeLessThanOrEqual(surface.height)
+  expect(Number.isInteger(surface.x + view.left)).toBe(true)
+  expect(Number.isInteger(surface.y + view.top)).toBe(true)
+})
+
 it('follows outside the dead zone, clamps inside the map and centres smaller axes', () => {
   const world = { width: 560, height: 192 }
   const view = { width: 320, height: 216 }

@@ -43,6 +43,12 @@ export function canUseFieldSkill(cat: CatId, skill: SkillId, context: TrainingCo
     playerLevel(context.stars) >= skills[skill].level && skillProgress(cat, skill, training.evidence).mastered
 }
 
+export function hasHistoricalFieldSkill(cat: CatId, skill: SkillId, context: TrainingContext, training: Training) {
+  return canSelect(cat, context.companions, context) && playerLevel(context.stars) >= skills[skill].level &&
+    skillProgress(cat, skill, training.evidence).mastered &&
+    (trainingTraits[cat].talent === skill || stationAvailable(skill, context))
+}
+
 export function trainingBlock(cat: CatId, skill: SkillId, context: TrainingContext, training: Training) {
   if (!isHomeRegion(context.location) || !canSelect(cat, context.companions, context)) return 'household'
   if (playerLevel(context.stars) < skills[skill].level) return 'level'

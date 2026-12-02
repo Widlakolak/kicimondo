@@ -1,4 +1,4 @@
-import { quests, transitions, type LocationId, type Quest, type Transition } from '../src/content/pack'
+import { originalQuests, transitions, type LocationId, type Quest, type Transition } from '../src/content/pack'
 import { applyCommand, newSave, pointsOf, type Save } from '../src/core/progress'
 
 export function travel(save: Save, target: LocationId): Save {
@@ -21,7 +21,7 @@ export function travel(save: Save, target: LocationId): Save {
 }
 
 export function earn(save: Save, allowed: (quest: Quest) => boolean): Save {
-  for (const quest of quests.filter(allowed)) {
+  for (const quest of originalQuests.filter(allowed)) {
     // The catalog lists earlier quests first. The new bedroom/study/etc. quests can be done on a return trip.
     save = travel(save, quest.location)
     const next = applyCommand(save, { type: 'complete', quest: quest.id })!

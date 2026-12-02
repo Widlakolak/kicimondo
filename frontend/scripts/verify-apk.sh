@@ -10,6 +10,8 @@ grep -q "^package: name='io.github.widlakolak.kicimondo' " <<< "$manifest"
 grep -Fxq "sdkVersion:'24'" <<< "$manifest"
 grep -Fxq "targetSdkVersion:'36'" <<< "$manifest"
 grep -Fxq "application-label:'Kicimondo'" <<< "$manifest"
+xml=$("$tools/aapt2" dump xmltree --file AndroidManifest.xml "$apk")
+grep -Eq 'android:screenOrientation\(0x0101001e\)=6$' <<< "$xml"
 entries=$(unzip -Z1 "$apk")
 grep -Fxq 'assets/public/index.html' <<< "$entries"
 grep -Fxq 'assets/public/compatibility.html' <<< "$entries"

@@ -34,7 +34,7 @@ it('unlocks at the exact threshold and restores safe arrival spawns in both dire
 
 it('rejects inconsistent saves and repairs a stale spawn without removing earned progress', () => {
   const save = applyCommand(initial(), complete)!
-  expect(decodeSave({ ...save, schemaVersion: 6 }, maps)).toBeNull()
+  expect(decodeSave({ ...save, schemaVersion: 7 }, maps)).toBeNull()
   expect(decodeSave({ ...save, companions: undefined }, maps)).toBeNull()
   expect(decodeSave({ ...save, rewards: [quest.reward, quest.reward] }, maps)).toBeNull()
   expect(decodeSave({ ...save, hidden: [] }, maps)).toBeNull()
@@ -82,7 +82,7 @@ it('migrates a Stage 03/04 save with all bedroom rewards, trust and its landing 
   expect({ ...migrated, schemaVersion: 2, contentVersion: 2 }).toEqual(expect.objectContaining({
     ...stage04, trust: expect.arrayContaining(stage04.trust),
   }))
-  expect(migrated.contentVersion).toBe(6)
+  expect(migrated.contentVersion).toBe(7)
   expect(migrated.discovered).toEqual(['amber'])
   expect(migrated.checkpoint).toEqual({ location: 'landing', spawn: 'from-bedroom' })
   expect(pointsOf(migrated)).toBe(3)

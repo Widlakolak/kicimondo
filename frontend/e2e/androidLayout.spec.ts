@@ -82,11 +82,9 @@ test('tablet view preserves usable controls and canvas proportions on rotation',
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(viewport.height)
   }
   await page.setViewportSize({ width: 600, height: 960 })
-  await expect(page.getByText('Obróć ekran')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'W górę' })).toBeHidden()
+  await expect(page.getByRole('button', { name: 'W górę' })).toBeInViewport({ ratio: 1 })
+  await expect(stage(page).locator('canvas')).toBeInViewport({ ratio: 1 })
   await expect(stage(page)).toHaveAttribute('data-x', '106')
-  await page.setViewportSize({ width: 960, height: 600 })
-  await expect(page.getByRole('button', { name: 'W górę' })).toBeVisible()
   await walkToClothes(page)
   await expect(page.getByRole('dialog', { name: 'Rozrzucone ubrania' })).toBeInViewport({ ratio: 1 })
   await expect(page.getByRole('button', { name: 'Anuluj' })).toBeInViewport({ ratio: 1 })
