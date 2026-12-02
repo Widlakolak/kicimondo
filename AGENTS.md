@@ -31,7 +31,7 @@
 
 ## Przed zakończeniem etapu
 
-1. Uruchom odpowiednie testy oraz lint, sprawdzanie typów i build produkcyjny. Napraw regresje w zakresie zadania. Zapisz wyniki i dokładną przyczynę pominiętych kontroli.
+1. Uruchom odpowiednie testy oraz lint, sprawdzanie typów i build produkcyjny. Stosuj [plan kontroli CI](docs/CI.md): zachowuj szybkie testy krytycznych regresji, pełne przebiegi przed wydaniem i mierz czas. Nie usuwaj wartościowych asercji ani nie oznaczaj całych zestawów jako zbędnych bez analizy. Napraw regresje w zakresie zadania. Zapisz wyniki i dokładną przyczynę pominiętych kontroli.
 2. Sprawdź scenariusz odbioru z klawiaturą i dotykiem. Odnotuj stan odbioru przez właściciela osobno.
 3. Zaktualizuj README, roadmapę i dokumentację objętą zmianami. W opisie etapu podaj wykonane polecenia, wyniki i otwarte ograniczenia.
 4. Przejrzyj diff pod kątem zmian niezwiązanych z zadaniem, danych prywatnych, plików wygenerowanych i licencji.
