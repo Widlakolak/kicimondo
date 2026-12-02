@@ -44,7 +44,9 @@ Bursztynek naturally purrs, Puszek swims, Łatka climbs and Migotka jumps. Cień
 
 Towarzysz pomaga zauważyć wskazówkę. Po jej zapisaniu odpowiedni kot i poziom pozwalają uruchomić gest z rodziny danej umiejętności. Wydobycie zapisuje się przed animacją. Zadanie przy wskazówce pozostaje dostępne przy innej obsadzie lub w samotnej wyprawie. Osiem zadań daje po jednej gwiazdce za ukończenie. Gest, obserwacja i powtórka nie dają dodatkowych nagród. [Katalog, współrzędne i weryfikacja](stages/14-world-secrets.md)
 
-## Curiosity (Stage 15)
+## Ciekawość (etap 15)
+
+Szczegóły implementacji, początkowej regeneracji i trwałego przebiegu powrotu opisano w [specyfikacji etapu 15](stages/15-curiosity-return.md).
 
 Approved rules:
 - Each cat starts with capacity 100.
