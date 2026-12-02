@@ -336,6 +336,8 @@ test('plays in a portrait desktop window with a stable canvas, mouse, keys and f
   await page.goto('/')
   await enterRoom(page)
   await world(page).evaluate((canvas) => canvas.setAttribute('data-test-scene', 'original'))
+  const expectStatusFits = (description: string) => expect.poll(() => page.locator('.room-status').evaluate((status) =>
+    status.scrollHeight - status.clientHeight), { message: description }).toBe(0)
   for (const viewport of portraitViewports) {
     await page.setViewportSize(viewport)
     await expectDockControls(page)
@@ -348,13 +350,17 @@ test('plays in a portrait desktop window with a stable canvas, mouse, keys and f
     expect(field.x + field.width).toBeLessThan(dock.x)
     expect(field.y).toBeCloseTo(dock.y, 0)
     expect(surface.y).toBeCloseTo((viewport.height - surface.height) / 2, 0)
-    await expect.poll(() => page.locator('.room-status').evaluate((status) =>
-      status.scrollHeight <= status.clientHeight)).toBe(true)
+    await expectStatusFits(`Panel statusu · ${viewport.width} × ${viewport.height}`)
     await expect(page.getByText('Obróć ekran', { exact: true })).toHaveCount(0)
     await capture(page, info, `portrait-${viewport.width}x${viewport.height}`)
   }
 
   await page.setViewportSize(portraitViewports[0])
+  const wideFont = await page.addStyleTag({ content: '.gameplay, .gameplay h1 { font-family: monospace; }' })
+  await expectStatusFits('Panel statusu · 360 × 640 · font stałej szerokości')
+  await expectDockControls(page)
+  await capture(page, info, 'portrait-360x640-wide-font')
+  await wideFont.evaluate((element) => { element.parentNode?.removeChild(element) })
   // Po zmianie rozmiaru scena dopasowuje płótno asynchronicznie.
   await expect(world(page)).toBeInViewport({ ratio: 1 })
   const floor = await worldClient(page, { x: 144, y: 135 })

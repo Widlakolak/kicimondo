@@ -281,8 +281,9 @@
 }
 
 @media (orientation: portrait) {
-  .room-surface { height: max(20.75rem, 56.25vw); max-height: 100%; }
+  .room-surface { height: max(22rem, 56.25vw); max-height: min(100%, 100vw); }
   .gameplay .dpad { --control-size: 48px; }
+  .room:not(.expanded) .room-status { line-height: 1.15; }
   .room .onboarding {
     position: absolute;
     left: max(.75rem, env(safe-area-inset-left));
