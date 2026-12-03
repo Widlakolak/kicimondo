@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { expect, type Page } from '@playwright/test'
 import { loadMaps } from '../src/content/loadMaps'
 import { transitions, type LocationId, type Transition } from '../src/content/pack'
+import { pixelCanvas } from '../src/core/camera'
 import { routeTo } from '../src/core/navigation'
 import { canStand, type Point } from '../src/core/room'
 import { solidsFor } from '../src/core/tiledMap'
@@ -25,6 +26,19 @@ export function stepsBetween(location: LocationId, target: LocationId, points: n
 }
 
 export async function tapVisible(page: Page, candidates: Point[]) {
+  // Po zmianie rozmiaru prostokąt sceny może być już nowy, a płótno i kamera wciąż czekać na ResizeObserver.
+  await expect.poll(async () => {
+    const snapshot = await canvas(page).evaluate((node) => {
+      const surface = node as HTMLCanvasElement
+      const { x, y, width, height } = surface.parentElement!.getBoundingClientRect()
+      const rect = surface.getBoundingClientRect()
+      return { bounds: { x, y, width, height }, dpr: devicePixelRatio, width: surface.width, height: surface.height,
+        left: rect.x - x, top: rect.y - y }
+    })
+    const fit = pixelCanvas(snapshot.bounds, snapshot.dpr)
+    return snapshot.width === fit.width && snapshot.height === fit.height &&
+      Math.abs(snapshot.left - fit.left) < .1 && Math.abs(snapshot.top - fit.top) < .1
+  }, { message: 'Płótno dopasowane do widocznego pola gry' }).toBe(true)
   const client = await canvas(page).evaluate((node, points) => {
     const surface = node as HTMLCanvasElement
     const { cameraX, cameraY } = surface.parentElement!.dataset

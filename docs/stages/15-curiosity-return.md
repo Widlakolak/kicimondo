@@ -66,7 +66,10 @@ Odpoczynek jest dostępny z profilu kota w Kicipedii. Używa istniejącej **Łag
 
 - `npm ci --engine-strict`, `npm run lint`, `npm run typecheck`, `npm test` (247 testów), `npm run contracts:check` i `npm run build` przeszły na Linuksie z Node.js 24.13.1 oraz npm 11.11.0.
 - Dwa przebiegi regresji przejścia przez most i progu sadu zaliczyły cztery próby w Chromium 158. Weryfikacja obejmuje krok z nieudanym zapisem, ponowienie i dotarcie do legalnego wejścia po ponownym otwarciu gry.
+- W pierwszym szybkim przebiegu test treningu wysłał dotyk przed dopasowaniem kamery po przejściu z wysokiego okna do poziomego. Ślad pokazał zmianę przesunięcia kamery w łazience z (152, 15) na (−19, −3) pomiędzy obliczeniem punktu tapnięcia a obsługą dotyku. Testy ruchu czekają, aż rozmiar i pozycja płótna odpowiadają aktualnemu polu gry.
+- Chromium 80.0.3987.0 na Linuksie w 390 × 844 i DPR 2 zaliczył migrację ze schematu 6, wydobycie sekretu, decyzję po pierwszej nagrodzie przy zasianym stanie 20, pominięcie drogi i odpoczynek offline. Ciekawość po odpoczynku wyniosła 25, a punkt wejścia to sypialnia od strony podestu.
 - `./gradlew --no-daemon --max-workers=2 test bootJar --rerun-tasks` zaliczył dziewięć testów backendu, w tym pięć z PostgreSQL.
+- Produkcyjne obrazy `linux/amd64` oraz `node scripts/qnapSmoke.mjs` przeszły lokalnie wraz z aktualizacją offline, odtworzeniem kopii i powrotem do poprzedniego obrazu. Lokalny daemon zweryfikował konfigurację pamięci, a egzekwowanie limitów sprawdza produkcyjny test w GitHub Actions.
 - `npm run build:android`, `assembleDebug` i `verify-apk.sh` zaliczone lokalnie z minimum API 24. Odbiór fizycznego MediaPad T5, instalacji PWA na telefonie oraz aktualizacji APK z tym samym certyfikatem pozostaje do wykonania.
 
 ## Odbiór ręczny
