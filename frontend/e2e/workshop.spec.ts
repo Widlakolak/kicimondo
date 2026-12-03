@@ -24,7 +24,7 @@ async function close(page: Page) {
 
 test.use({ hasTouch: true, reducedMotion: 'reduce', viewport: { width: 960, height: 600 } })
 
-test('earns 50 stars through the workshop and explores all 100 stars offline through the world', async ({ page, context }, info) => {
+test('earns 50 stars through the workshop and explores all 100 stars offline through the world', { tag: '@extended' }, async ({ page, context }, info) => {
   test.setTimeout(900_000)
   await page.goto('/')
   await expect(page.getByText(pl.offline.ready, { exact: true })).toBeVisible()

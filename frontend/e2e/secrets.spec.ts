@@ -4,8 +4,10 @@ import { fieldSecrets, secretById, type FieldSecret } from '../src/content/secre
 import { skills } from '../src/content/trainingCatalog'
 import { pl } from '../src/i18n/pl'
 import { secretsPl as text } from '../src/i18n/secretsPl'
+import { curiosityPl } from '../src/i18n/curiosityPl'
 import { trainingPl } from '../src/i18n/trainingPl'
 import { selectPuszek, expeditionSave, trainAmber } from './secretFixtures'
+import { restCat, showCat } from './curiosityActions'
 import { mockAndroidBridge } from './androidBridgeFixture'
 import { solveQuest } from './questActivity'
 import { expectRoomReady, saveRecord, stage, worldClient, writeSave } from './roomHelpers'
@@ -107,7 +109,7 @@ async function trainClimb(page: Page) {
   await closeBook(page)
 }
 
-test('retrieves and completes eight secrets offline using four skills and the existing bridge', async ({ page, context }, info) => {
+test('retrieves and completes eight secrets offline using four skills and the existing bridge', { tag: '@extended' }, async ({ page, context }, info) => {
   test.setTimeout(360_000)
   const household = selectPuszek(trainAmber(expeditionSave(), 'jump'))
   const initial = applyCommand(household, { type: 'select-companion', cat: 'amber', expected: 'puszek', location: 'garden' })!
@@ -127,6 +129,8 @@ test('retrieves and completes eight secrets offline using four skills and the ex
     }
     await go(page, location, secret.location)
     location = secret.location
+    const cat = secret.skill === 'swim' ? 'puszek' : 'amber'
+    const charge = (await saveRecord(page)).curiosity.values[cat]
     await expect(stars(page)).toHaveText(String(points))
     await expect(stage(page)).not.toHaveAttribute('data-quests', new RegExp(secret.id))
     await openClue(page, secret)
@@ -141,6 +145,7 @@ test('retrieves and completes eight secrets offline using four skills and the ex
     await expect(stage(page)).toHaveAttribute('data-field-skill', secret.skill)
     await expect(stars(page)).toHaveText(String(points))
     expect((await saveRecord(page)).secrets.revealed).toContainEqual({ id: secret.id, cat: secret.skill === 'swim' ? 'puszek' : 'amber' })
+    expect((await saveRecord(page)).curiosity.values[cat]).toBe(charge)
     if (secret.variant === 0) await capture(page, info, `${secret.skill}-motion`)
     if (secret.id === 'meadow-rock-secret') await closeDialog(page, text.skip)
     else {
@@ -152,9 +157,24 @@ test('retrieves and completes eight secrets offline using four skills and the ex
     await expect(stage(page)).toHaveAttribute('data-quests', new RegExp(secret.id))
     await page.keyboard.press('e')
     await solveQuest(page, context, quests.find(({ id }) => id === secret.id)!)
-    await closeDialog(page, pl.continue)
+    if (charge > 20) await closeDialog(page, pl.continue)
+    else {
+      await button(page, pl.continue).tap()
+      await expect(dialog(page)).toHaveAccessibleName(curiosityPl.title)
+      await button(page, curiosityPl.together).tap()
+      await button(page, curiosityPl.skip).tap()
+      await expect(page.getByRole('heading', { name: pl.locations.bedroom.title, exact: true })).toBeVisible()
+      await expectRoomReady(page)
+      location = 'bedroom'
+      await showCat(page, cat)
+      await restCat(page, 25)
+      await button(page, pl.companions.take).tap()
+      await expect(stage(page)).toHaveAttribute('data-companion', cat)
+      await closeBook(page)
+    }
     await expect(stars(page)).toHaveText(String(++points))
     await expect(stage(page)).not.toHaveAttribute('data-quests', new RegExp(secret.id))
+    if (charge > 20) expect((await saveRecord(page)).curiosity.values[cat]).toBe(charge - 20)
   }
   await button(page, pl.pause.title).tap()
   await button(page, text.title).tap()
@@ -165,6 +185,12 @@ test('retrieves and completes eight secrets offline using four skills and the ex
   await page.reload()
   await button(page, pl.continue).tap()
   await expect(stars(page)).toHaveText('108')
+  await go(page, 'stream', 'garden')
+  await showCat(page, 'puszek')
+  await button(page, pl.companions.dismiss).tap()
+  const earned = (await saveRecord(page)).rewards
+  await restCat(page, 85)
+  expect((await saveRecord(page)).rewards).toEqual(earned)
 })
 
 test('keeps a clue separate from the gesture, handles failures and keeps the retrieved card available solo', async ({ page, context }, info) => {
@@ -259,4 +285,30 @@ test('retrieves a card with reduced motion without starting an animation', async
   await expect(stage(page)).not.toHaveAttribute('data-field-skill')
   expect((await saveRecord(page)).secrets.revealed).toEqual([{ id: secret.id, cat: 'amber' }])
   await expect(stars(page)).toHaveText('50')
+})
+
+test('charges only the new secret reward and leaves a replay free offline', async ({ page, context }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const secret = secretById('meadow-melody-secret')!
+  await startOffline(page, context, travel(expeditionSave(50), 'meadow'))
+  await openClue(page, secret)
+  await button(page, text.use(trainingPl.names.purr)).tap()
+  await useNumbers(page)
+  await expect(dialog(page)).toContainText(text.found)
+  expect((await saveRecord(page)).curiosity.values.amber).toBe(100)
+  await closeDialog(page)
+  await page.keyboard.press('e')
+  const quest = quests.find(({ id }) => id === secret.id)!
+  await solveQuest(page, context, quest)
+  await expect(stars(page)).toHaveText('51')
+  expect((await saveRecord(page)).curiosity.values.amber).toBe(80)
+  await button(page, pl.practice.againWorld).tap()
+  const replay = challenges[quest.challenge]
+  if (replay.type !== 'SORT_ORDER' || replay.mode !== 'sequence') throw new Error('Zadanie z rytmem wymaga kolejności')
+  for (const id of replay.order) await button(page, pl.sort.items[id]).press('Enter')
+  await expect(dialog(page)).toHaveAccessibleName(pl.questComplete)
+  await expect(dialog(page).locator('.quest-reward')).toHaveCount(0)
+  const save = await saveRecord(page)
+  expect(save.curiosity.values.amber).toBe(80)
+  expect(save.rewards.filter(({ id }) => id === quest.reward.id)).toHaveLength(1)
 })

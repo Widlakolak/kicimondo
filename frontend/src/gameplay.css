@@ -150,6 +150,11 @@
 .expanded .player-level { grid-column: 1 / -1; text-align: end; font-size: .75rem; }
 .companion-status { display: flex; align-items: center; gap: .3rem; font-size: .88rem; color: #ffedc9; }
 .companion-status .cat-portrait { flex: none; width: 36px; height: 26px; }
+.curiosity-status { display: block; color: #ead4bf; white-space: nowrap; }
+.return-actions { text-align: center; padding-inline: .25rem; }
+.return-actions p { margin: .2rem 0; }
+.return-actions button { min-height: 48px; }
+.companion-panel button + button { margin-inline-start: .3rem; }
 .expanded .companion-status { grid-column: 1 / -1; justify-self: end; }
 .companion-heading, .cat-profile-heading { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
 .companion-heading { justify-content: space-between; }

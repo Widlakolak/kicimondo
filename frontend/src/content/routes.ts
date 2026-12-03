@@ -34,3 +34,17 @@ export function nextQuestExit(location: LocationId, remaining: ReadonlySet<Locat
   }
   return null
 }
+
+export function pathBetween(from: LocationId, target: LocationId, points: number): readonly Transition[] | null {
+  const seen = new Set([from])
+  const queue: { room: LocationId; path: readonly Transition[] }[] = [{ room: from, path: [] }]
+  for (const { room, path } of queue) {
+    if (room === target) return path
+    for (const edge of transitions) {
+      if (edge.location !== room || edge.minimumPoints > points || seen.has(edge.target.location)) continue
+      seen.add(edge.target.location)
+      queue.push({ room: edge.target.location, path: [...path, edge] })
+    }
+  }
+  return null
+}

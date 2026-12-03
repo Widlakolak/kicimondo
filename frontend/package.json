@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run src",
     "test:browser": "playwright test",
+    "test:browser:quick": "playwright test --grep-invert @extended",
     "build": "vite build",
     "build:android": "vite build --mode android && cap sync android",
     "preview": "vite preview"

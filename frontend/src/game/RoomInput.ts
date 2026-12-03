@@ -8,10 +8,11 @@ export class RoomInput {
   private vector = still
   private paused = false
   private backgrounded = false
+  private automatic = false
   revision = 0
 
   hold(source: string, direction: Direction) {
-    if (this.isPaused() || this.held.get(source) === direction) return
+    if (this.isManualBlocked() || this.held.get(source) === direction) return
     this.revision++
     this.held.set(source, direction)
     this.updateDirection()
@@ -48,6 +49,16 @@ export class RoomInput {
     return this.paused || this.backgrounded
   }
 
+  setAutomatic(automatic: boolean) {
+    if (this.automatic === automatic) return
+    this.clear()
+    this.automatic = automatic
+  }
+
+  isManualBlocked() {
+    return this.automatic || this.isPaused()
+  }
+
   private updateDirection() {
     this.vector = movement(new Set(this.held.values()))
   }
@@ -57,7 +68,7 @@ export class RoomInput {
   }
 
   requestInteraction() {
-    if (!this.isPaused()) this.requested = true
+    if (!this.isManualBlocked()) this.requested = true
   }
 
   takeInteraction() {

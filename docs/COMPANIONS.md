@@ -1,6 +1,6 @@
 # Cat companions — approved design
 
-Etap 12 wprowadził zaufanie, zaproszenia i podążanie. Etap 13 dodał poziomy, talenty i trening. Etap 14 dodaje zadania z umiejętnościami w terenie. Ciekawość i powrót kota są zaplanowane na osobne etapy.
+Etap 12 wprowadził zaufanie, zaproszenia i podążanie. Etap 13 dodał poziomy, talenty i trening. Etap 14 dodaje zadania z umiejętnościami w terenie. Etap 15 wprowadza ciekawość, odpoczynek i powrót kota do domu.
 
 ## Purpose
 
@@ -27,7 +27,7 @@ All thresholds are cumulative. Preserve existing area gates (including orchard a
 
 A cat needs a discovered Kicipedia entry and at least two existing trust events before becoming a companion. Existing resident cats become available once eligible. Garden visitors first need their original habitat and greeting, then an explicit invitation home. No extra trust from invitation, switching, training or repeated petting. Existing saves preserve discovery and trust; never automatically invite a garden visitor or choose a companion on migration.
 
-There is one active companion at most. A cat has one authoritative assignment: resident/visitor at its original home, invited at its assigned home, companion, training (later), or returning (later). No duplicated cats in the scene, visitor rotation or training station. Choose/switch at home (interior rooms, basement/workshop and garden form the home area; orchard onward is expedition territory). The home Kicipedia offers all available cats, even if they are in another room. A visitor's invitation gives it a fixed accessible indoor home spot; original resident homes remain unchanged. Other uninvited visitors retain the existing fair garden rotation and habitat rules. A player may always explore alone. No mandatory companion for the existing 100 quests.
+There is one active companion at most. A cat has one authoritative assignment: resident/visitor at its original home, invited at its assigned home, companion, training, or returning. No duplicated cats in the scene, visitor rotation or training station. Choose/switch at home (interior rooms, basement/workshop and garden form the home area; orchard onward is expedition territory). The home Kicipedia offers all available cats, even if they are in another room. A visitor's invitation gives it a fixed accessible indoor home spot; original resident homes remain unchanged. Other uninvited visitors retain the existing fair garden rotation and habitat rules. A player may always explore alone. No mandatory companion for the existing 100 quests.
 
 ## Ability model (Stage 13 onward)
 
@@ -46,16 +46,9 @@ Towarzysz pomaga zauważyć wskazówkę. Po jej zapisaniu odpowiedni kot i pozio
 
 ## Ciekawość (etap 15)
 
-Szczegóły implementacji, początkowej regeneracji i trwałego przebiegu powrotu opisano w [specyfikacji etapu 15](stages/15-curiosity-return.md).
+Każdy kot zaczyna ze 100 ciekawości. Pierwsze trwałe zadanie z gwiazdką na wyprawie odejmuje towarzyszowi 20 i przywraca po 25 odpoczywającym zaprzyjaźnionym kotom w domu. Sekret ma koszt dopiero po ukończeniu właściwego zadania. Czas, ruch, gest i powtórki nie zmieniają licznika. Trening jest możliwy przy zerowej ciekawości po zakończeniu powrotu.
 
-Approved rules:
-- Each cat starts with capacity 100.
-- Charge 20 only for a newly completed, durably committed adventure task during an expedition with that active companion. No cost for walking, time, pause, offline time, failures, retries, notebook practice, training, hints, discovery or the ability gesture itself. Count a secret's eventual rewarded quest only once.
-- At 20 show a calm warning. At zero finish the current activity and commit the reward and curiosity change atomically, then offer a required, neutral choice before moving the player: "Zostaję tutaj" (stay and explore alone) or "Wracam z kotkiem" (run home together). The cat returns home in either case. Staying preserves the player's location and control; detach the companion and return it safely to its assigned home. Only after choosing to follow does the player automatically run after the cat, with a visible "Pomiń drogę" option to reach the same legal home checkpoint. No race, fail state, lost cat or lost reward. Preserve the pending choice and return state through reload/background, including the decision once confirmed; prevent duplicate commands or rewards. Use actual reachable return edges; do not unlock gates or run through obstacles. A cat returning alone cannot simultaneously be selected, train or appear twice. It can rest once it arrives. Return cannot be interrupted into an invalid state. No forced player relocation or timeout on the choice.
-- Switching cats is only available at home. No reset of curiosity by switching/reloading. A cat at zero cannot be selected until it recovers.
-- Initial recovery proposal: each new task completed with another companion on expedition restores 25 curiosity to each resting cat at home, capped at 100. No wall-clock recovery or automatic daily obligation. Provide a repeatable, short optional home rest activity that restores curiosity even if there are no new quests left or all cats have zero. Set the exact recovery amount and rate after playtest; it must not grant stars, trust or training credit. Training and return states are not resting. Later Kocie Spa can increase recovery or offer new rest activities without payments or waiting timers.
-
-Keep curiosity independent from trust, health and affection. The cat is never sick, unhappy with the child or permanently lost because of a low meter. No time pressure.
+Przy zerze gracz wybiera **Zostaję tutaj** lub **Wracam z kotkiem**. Kot wraca do własnego przypisanego domu. Wspólny powrót prowadzi przez rzeczywiste przejścia i można go pominąć po wyborze tej opcji. Samodzielne odejście kota zachowuje pozycję gracza. Gra wznawia decyzję i wspólny powrót po ponownym uruchomieniu. W obszarze domowym **Odpocznij z kotkiem** przywraca 25 ciekawości bez dodatkowej gwiazdki. [Zasady i kroki odbioru](stages/15-curiosity-return.md)
 
 ## Delivery sequence
 

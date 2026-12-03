@@ -8,7 +8,7 @@ import { playerLevel } from './playerLevel'
 export type TrainingAssignment = { cat: CatId; skill: SkillId; token: number }
 type Evidence = { cat: CatId; exercise: ExerciseId }
 export type Training = { revision: number; assignments: readonly TrainingAssignment[]; evidence: readonly Evidence[] }
-export type TrainingContext = Friendship & { companions: Companions; stars: number; location: LocationId }
+export type TrainingContext = Friendship & { companions: Companions; stars: number; location: LocationId; returning?: readonly { cat: CatId }[] }
 export type TrainingCommand =
   | { type: 'assign-training'; location: LocationId; cat: CatId; skill: SkillId; expectedActive: CatId | null;
       expectedRevision: number; confirmDismissal: boolean }
@@ -51,6 +51,7 @@ export function hasHistoricalFieldSkill(cat: CatId, skill: SkillId, context: Tra
 
 export function trainingBlock(cat: CatId, skill: SkillId, context: TrainingContext, training: Training) {
   if (!isHomeRegion(context.location) || !canSelect(cat, context.companions, context)) return 'household'
+  if (context.returning?.some((entry) => entry.cat === cat)) return 'returning'
   if (playerLevel(context.stars) < skills[skill].level) return 'level'
   if (!stationAvailable(skill, context)) return 'station'
   if (skillProgress(cat, skill, training.evidence).mastered) return 'mastered'

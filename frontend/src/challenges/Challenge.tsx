@@ -10,17 +10,18 @@ import { TraceChallenge } from './TraceChallenge'
 
 export type ActivityDefinition = Definition | { type: 'HANDWRITING'; guide: StrokeGuide }
 
-export function Challenge({ definition, busy, suspended, speaker, onComplete, onExit }: {
+export function Challenge({ definition, busy, suspended, speaker, learningOnly, onComplete, onExit }: {
   definition: ActivityDefinition
   busy: boolean
   suspended?: boolean
+  learningOnly?: boolean
   speaker?: { portrait: PictureId; question: string }
   onExit?: () => void
   onComplete: (method: PracticeMethod, usedHint: boolean) => void
 }) {
   const hinted = useRef(false)
   const props = { busy, onComplete: () => onComplete('activity', hinted.current), onHint: () => { hinted.current = true } }
-  const trace = { busy, suspended, onExit, onComplete }
+  const trace = { busy, suspended, learningOnly, onExit, onComplete }
   switch (definition.type) {
     case 'TRACE_PATH': return <TraceChallenge guide={worldGuide(definition)}
       instructions={pl.trace.follow} hintText={pl.challenges[definition.text].hint} targets={definition.targets.length} {...trace} />

@@ -4,6 +4,7 @@ import { IDBFactory } from 'fake-indexeddb'
 import { expect, it, vi } from 'vitest'
 import { quests } from '../content/pack'
 import { applyCommand, newSave, pointsOf } from '../core/progress'
+import { emptyCuriosity } from '../core/curiosity'
 import { currentKey, backupKey, databaseName, createSaveRepository, StaleSaveError } from './saveRepository'
 
 const profile = { avatar: 'girl', nickname: 'Żółwik' } as const
@@ -17,7 +18,7 @@ it('preserves a noted clue on failure, serializes concurrent reveals and rewards
   await writeRaw(indexed, { ...save, schemaVersion: 5, contentVersion: 6, secrets: undefined })
   const note = { type: 'note-secret', id: 'meadow-melody-secret', skill: 'purr', cat: 'amber', location: 'meadow' } as const
   const reveal = { ...note, type: 'reveal-secret' } as const
-  const complete = { type: 'complete', quest: note.id } as const
+  const complete = { type: 'complete', quest: note.id, expectedCompanion: 'amber' } as const
   await repository.commit(note)
   await withFailedCurrentWrite(indexed, () => expect(repository.commit(reveal)).rejects.toThrow('Full'))
   expect((await repository.load()).save?.secrets).toEqual({ noted: [note.id], revealed: [] })
@@ -200,15 +201,15 @@ it('migrates a Stage 02 record in place on the next write and preserves its land
   await writeRaw(indexed, stage02)
   expect(await repository.load()).toEqual({
     status: 'ready', generation: 0,
-    save: { ...stage02, training: { revision: 0, assignments: [], evidence: [] }, schemaVersion: 6, contentVersion: 7, restored: [], trust: [], discovered: [],
-      companions: { invited: [], active: null }, secrets: { noted: [], revealed: [] } },
+    save: { ...stage02, training: { revision: 0, assignments: [], evidence: [] }, schemaVersion: 7, contentVersion: 7, restored: [], trust: [], discovered: [],
+      companions: { invited: [], active: null }, secrets: { noted: [], revealed: [] }, curiosity: emptyCuriosity() },
   })
   await repository.commit({ type: 'transition', location: 'landing', interaction: 'bedroom-door' })
   const water = { type: 'complete', quest: 'bedroom-fill-water-bowl' } as const
   const other = createSaveRepository(() => indexed, () => ({ getItem: () => null }))
   await Promise.all([repository.commit(water), other.commit(water)])
   expect((await repository.load()).save).toMatchObject({
-    schemaVersion: 6, contentVersion: 7, profile,
+    schemaVersion: 7, contentVersion: 7, profile,
     checkpoint: { location: 'bedroom', spawn: 'from-landing' },
     completed: [quests[0].id, water.quest],
     hidden: stage02.hidden,
@@ -422,14 +423,14 @@ it('migrates a Stage 11.1 checkpoint with all 100 rewards, cat discoveries, reci
   previous = travel(previous, 'stream')
   await writeRaw(indexed, schema3Record(previous, 6))
   const loaded = await repository.load()
-  expect(loaded.save).toMatchObject({ ...previous, schemaVersion: 6, completed: expect.arrayContaining(previous.completed),
+  expect(loaded.save).toMatchObject({ ...previous, schemaVersion: 7, completed: expect.arrayContaining(previous.completed),
     rewards: expect.arrayContaining(previous.rewards), restored: expect.arrayContaining(previous.restored),
     trust: expect.arrayContaining(previous.trust), companions: { invited: [], active: null } })
   expect(pointsOf(loaded.save!)).toBe(100)
   expect(loaded.save?.discovered).toHaveLength(6)
   expect(await repository.readPractice(0)).toEqual(history)
   await repository.commit({ type: 'transition', location: 'stream', interaction: 'back-to-clearing' })
-  expect((await repository.load()).save?.schemaVersion).toBe(6)
+  expect((await repository.load()).save?.schemaVersion).toBe(7)
   await writeRaw(indexed, { ...loaded.save, companions: { invited: [], active: 'puszek' } })
   expect(await repository.load()).toMatchObject({ status: 'recovered', save: { checkpoint: previous.checkpoint } })
 })
@@ -491,4 +492,46 @@ it('rolls back companion transfer and evidence on write failure, then rejects co
   expect(await repository.readPractice(0)).toEqual(history)
   expect((await repository.reset(0)).save?.training).toEqual({ revision: 0, assignments: [], evidence: [] })
   await expect(other.commit(first, 0)).rejects.toBeInstanceOf(StaleSaveError)
+})
+
+it('commits expedition reward, curiosity and decision atomically and rejects stale return and rest writes', async () => {
+  const { indexed, repository } = setup()
+  await repository.load()
+  let save = travel(expeditionSave(50), 'orchard')
+  const tasks = quests.filter(({ location, introduced }) => location === 'orchard' && introduced < 7)
+  for (const quest of tasks.slice(0, 4)) {
+    save = applyCommand(save, { type: 'complete', quest: quest.id, expectedCompanion: 'amber' })!
+  }
+  await writeRaw(indexed, save)
+  const other = createSaveRepository(() => indexed)
+  const quest = tasks[4]
+  const complete = { type: 'complete', quest: quest.id, expectedCompanion: 'amber' } as const
+  await withFailedCurrentWrite(indexed, () => expect(repository.commit(complete)).rejects.toThrow('Full'))
+  expect((await repository.load()).save?.curiosity).toEqual(save.curiosity)
+  expect(pointsOf((await repository.load()).save!)).toBe(54)
+  const awards = await Promise.all([repository.commit(complete), other.commit(complete)])
+  expect(awards.filter(({ applied }) => applied)).toHaveLength(1)
+  const pending = (await repository.load()).save!
+  expect(pending.curiosity.decision).toMatchObject({ cat: 'amber', reward: quest.reward.id })
+  expect(pending.curiosity.values.amber).toBe(0)
+  expect(pointsOf(pending)).toBe(55)
+  const choice = { type: 'choose-return', choice: 'together', location: 'orchard', cat: 'amber', reward: quest.reward.id } as const
+  await withFailedCurrentWrite(indexed, () => expect(repository.commit(choice)).rejects.toThrow('Full'))
+  expect((await repository.load()).save?.curiosity).toEqual(pending.curiosity)
+  expect((await repository.commit(choice)).applied).toBe(true)
+  expect((await other.commit({ ...choice, choice: 'stay' })).applied).toBe(false)
+  const skip = { type: 'skip-return', location: 'orchard', cat: 'amber', reward: quest.reward.id, step: 0 } as const
+  await withFailedCurrentWrite(indexed, () => expect(repository.commit(skip)).rejects.toThrow('Full'))
+  const before = (await repository.load()).save!
+  expect(before.checkpoint.location).toBe('orchard')
+  expect(before.curiosity.together?.step).toBe(0)
+  expect((await repository.commit(skip)).save?.checkpoint.location).toBe('bedroom')
+  const rest = { type: 'complete-rest', cat: 'amber', location: 'bedroom', expectedRevision: 0, expectedValue: 0 } as const
+  await withFailedCurrentWrite(indexed, () => expect(repository.commit(rest)).rejects.toThrow('Full'))
+  expect((await repository.load()).save?.curiosity.values.amber).toBe(0)
+  expect((await Promise.all([repository.commit(rest), other.commit(rest)])).filter(({ applied }) => applied)).toHaveLength(1)
+  expect((await repository.load()).save?.curiosity.values.amber).toBe(25)
+  expect((await repository.reset(0)).save?.curiosity).toEqual(emptyCuriosity())
+  await expect(other.commit(rest, 0)).rejects.toBeInstanceOf(StaleSaveError)
+  await expect(other.commit(skip, 0)).rejects.toBeInstanceOf(StaleSaveError)
 })

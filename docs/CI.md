@@ -41,3 +41,11 @@ Backend i Production images pozostawić na PR, main i release: są krótkie i r�
 - Porównać zmierzone czasy obu zestawów, w tym najwolniejsze pliki. Cel orientacyjny: szybki Playwright kilka minut zamiast 13 min; nie jest to gwarantowany wynik. Pełna kontrola może trwać dłużej po dodaniu mechaniki powrotu.
 - Wykazać, że wydanie nadal wymaga pełnych testów, APK i produkcyjnego smoke dla publikowanego commita. Nie publikować testowego wydania.
 - Zapisać wyniki w docs/TESTING.md i opisie etapu 15; aktualizować ten podział w kolejnych etapach. Język polski, zgodnie z AGENTS.md.
+
+## Zastosowany podział
+
+`npm run test:browser` uruchamia 72 scenariusze. `npm run test:browser:quick` uruchamia 69. Znacznik `@extended` obejmuje po jednym scenariuszu z plików `workshop.spec.ts`, `companions.spec.ts` i `secrets.spec.ts`. Przeniesiono pełne przebiegi od nowego profilu do 100 gwiazdek solo, przez wszystkie 18 miejsc z testem sześciu towarzyszy oraz przez wszystkie osiem sekretów offline. Zachowano ich asercje.
+
+`progression.spec.ts` sprawdza szybkie przejścia przez progi 31/32, 39/40 i 63/64 oraz odnalezienie, użycie i trwały efekt zestawu materiałów. Szybkie testy towarzyszy sprawdzają zmianę kota i oba kierunki mostu. Krótsze próby sekretów obejmują dotyk, rozdzielenie gestu i nagrody, błąd zapisu, zachowanie wskazówki i powtórkę. Powroty, w tym przejście przez most z Puszkiem, należą do szybkich kontroli.
+
+PR i push na `main` uruchamiają szybki zestaw oraz pełne testy jednostkowe, typy, lint, kontrakty i build. Ręczne uruchomienie `Frontend` wykonuje pełny zestaw. `Release images` podaje wymagane `full_suite: true` i czeka na zakończenie frontendu z APK, backendu oraz produkcyjnego testu obrazów dla tego samego commita. Dotychczasowy warunek publikacji z `main` i przypinanie obrazów pozostają w tej samej bramce. Zrzuty wykonanych prób są w `gameplay-visual-review`, a nieudany Playwright zapisuje raport i ślady w `playwright-failure` oraz błędy przy kontrolach PR.

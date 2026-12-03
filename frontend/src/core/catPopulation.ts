@@ -29,20 +29,21 @@ export class CatPopulation {
     this.setWorld([])
   }
 
-  setWorld(objects: readonly string[], companions = this.companions, training: readonly TrainingAssignment[] = []) {
+  setWorld(objects: readonly string[], companions = this.companions, training: readonly TrainingAssignment[] = [],
+    returning: readonly CatId[] = []) {
     this.restored = objects
     this.companions = companions
     for (const [id, entity] of this.entities) {
-      const assignment = catAssignment(entity.definition, companions, training)
+      const assignment = catAssignment(entity.definition, companions, training, returning)
       if (assignment !== (entity.definition.requires ? 'visiting' : 'home')) this.remove(id)
     }
     for (const definition of this.homes) {
       const { id } = definition
-      if (catAssignment(definition, companions, training) === 'home' && !this.has(id)) this.add(definition)
+      if (catAssignment(definition, companions, training, returning) === 'home' && !this.has(id)) this.add(definition)
     }
     if (!this.visitors.size) return
     this.eligible = eligibleCats(this.location, objects)
-      .filter((cat) => catAssignment(cat, companions, training) === 'visiting').map(({ id }) => id)
+      .filter((cat) => catAssignment(cat, companions, training, returning) === 'visiting').map(({ id }) => id)
     this.rotate(0)
   }
 

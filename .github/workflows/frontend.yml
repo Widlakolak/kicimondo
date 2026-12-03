@@ -6,6 +6,10 @@ on:
     branches: [main]
   workflow_dispatch:
   workflow_call:
+    inputs:
+      full_suite:
+        type: boolean
+        required: true
 
 permissions:
   contents: read
@@ -28,67 +32,26 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      - run: npm run contracts:check
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Run Playwright
         id: playwright
-        run: npm run test:browser -- --reporter=dot,html,github
+        run: |
+          if [ "$FULL_BROWSER_SUITE" = true ]; then
+            npm run test:browser -- --reporter=dot,html,github
+          else
+            npm run test:browser:quick -- --reporter=dot,html,github
+          fi
         env:
+          FULL_BROWSER_SUITE: ${{ inputs.full_suite == true || github.event_name == 'workflow_dispatch' }}
           PLAYWRIGHT_HTML_OPEN: never
           KICIMONDO_VISUAL_REVIEW: '1'
-      - name: Upload gameplay screenshots
+      - name: Zapisz zrzuty odbioru rozgrywki
         uses: actions/upload-artifact@v4
         with:
-          name: stage-08-1-visual-review
-          path: frontend/test-results/kidsUx-*/visual-*.png
-          if-no-files-found: error
-      - name: Upload basement and workshop screenshots
-        uses: actions/upload-artifact@v4
-        with:
-          name: stage-09-visual-review
-          path: |
-            frontend/test-results/workshop-*/visual-*.png
-            !frontend/test-results/workshop-*/visual-forest-*.png
-          if-no-files-found: error
-      - name: Upload clarity and audio screenshots
-        uses: actions/upload-artifact@v4
-        with:
-          name: stage-09-1-visual-review
-          path: frontend/test-results/clarity-*/visual-*.png
-          if-no-files-found: error
-      - name: Upload notebook and handwriting screenshots
-        uses: actions/upload-artifact@v4
-        with:
-          name: stage-10-visual-review
-          path: frontend/test-results/practice-*/visual-*.png
-          if-no-files-found: error
-      - name: Upload forest gameplay screenshots
-        uses: actions/upload-artifact@v4
-        with:
-          name: stage-11-visual-review
-          path: |
-            frontend/test-results/workshop-*/visual-forest-*.png
-            frontend/test-results/forest-*/visual-*.png
-          if-no-files-found: error
-      - name: Upload companion gameplay screenshots
-        uses: actions/upload-artifact@v4
-        with:
-          name: stage-12-visual-review
-          path: frontend/test-results/companions-*/visual-*.png
-          if-no-files-found: error
-      - name: Upload cat training screenshots
-        uses: actions/upload-artifact@v4
-        with:
-          name: stage-13-visual-review
-          path: frontend/test-results/training-*/visual-*.png
-          if-no-files-found: error
-      - name: Zapisz zrzuty sekretów i poziomego układu w wysokim oknie
-        uses: actions/upload-artifact@v4
-        with:
-          name: stage-14-visual-review
-          path: |
-            frontend/test-results/secrets-*/visual-*.png
-            frontend/test-results/kidsUx-*/visual-portrait-*.png
+          name: gameplay-visual-review
+          path: frontend/test-results/**/visual-*.png
           if-no-files-found: error
       - name: Upload Playwright failure diagnostics
         if: ${{ failure() && steps.playwright.outcome == 'failure' }}
