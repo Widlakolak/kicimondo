@@ -16,7 +16,7 @@ Run `npm run test:browser -- e2e/training.spec.ts` for an offline start from a f
 
 `npm run test:browser -- e2e/curiosity.spec.ts` sprawdza pięć pierwszych nagród, niski stan licznika, obie decyzje, samodzielny i wspólny powrót, most, błąd zapisu kroku, zmianę rozmiaru, tło, ponowne otwarcie i pominięcie drogi do tego samego wejścia. `e2e/secrets.spec.ts` odróżnia gest i powtórkę od pierwszej nagrody. Scenariusze wypraw działają offline. [Kroki odbioru etapu 15](stages/15-curiosity-return.md#odbiór-ręczny)
 
-`npm run test:browser` jest pełnym zestawem. `npm run test:browser:quick` pomija tylko oznaczone przypadki `@extended`. Dobór, pomiary i bramkę wydania opisano w [CI.md](CI.md).
+`npm run test:browser` jest pełnym zestawem. `npm run test:browser:quick` pomija tylko oznaczone przypadki `@extended`. W pomiarze GitHub Actions szybkie 69 scenariuszy zajęło 5 min, a pełne 72 scenariusze 14 min 16 s. Dobór, pomiary i bramkę wydania opisano w [CI.md](CI.md#zmierzone-czasy-etapu-15).
 
 ## Client
 

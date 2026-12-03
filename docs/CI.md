@@ -49,3 +49,13 @@ Backend i Production images pozostawić na PR, main i release: są krótkie i r�
 `progression.spec.ts` sprawdza szybkie przejścia przez progi 31/32, 39/40 i 63/64 oraz odnalezienie, użycie i trwały efekt zestawu materiałów. Szybkie testy towarzyszy sprawdzają zmianę kota i oba kierunki mostu. Krótsze próby sekretów obejmują dotyk, rozdzielenie gestu i nagrody, błąd zapisu, zachowanie wskazówki i powtórkę. Powroty, w tym przejście przez most z Puszkiem, należą do szybkich kontroli.
 
 PR i push na `main` uruchamiają szybki zestaw oraz pełne testy jednostkowe, typy, lint, kontrakty i build. Ręczne uruchomienie `Frontend` wykonuje pełny zestaw. `Release images` podaje wymagane `full_suite: true` i czeka na zakończenie frontendu z APK, backendu oraz produkcyjnego testu obrazów dla tego samego commita. Dotychczasowy warunek publikacji z `main` i przypinanie obrazów pozostają w tej samej bramce. Zrzuty wykonanych prób są w `gameplay-visual-review`, a nieudany Playwright zapisuje raport i ślady w `playwright-failure` oraz błędy przy kontrolach PR.
+
+## Zmierzone czasy etapu 15
+
+| Przebieg | Scenariusze | Czas Playwright |
+| --- | ---: | ---: |
+| GitHub Actions, szybki PR na `cadb8ba` | 69 | 5 min |
+| GitHub Actions, pełny ręczny Frontend na `cadb8ba` | 72 | 14 min 16 s |
+| Lokalny szybki po synchronizacji płótna, Chromium 158 i dwa workery | 69 | 6 min 11 s |
+
+W GitHub Actions szybki krok przeglądarkowy zajął o 9 min 16 s (65%) mniej od pełnego przebiegu tego samego kodu i o 8 min (62%) mniej od bazowego pełnego przebiegu etapu 14. Czasy GitHuba obejmują krok `Run Playwright`. We wszystkich przebiegach z tabeli testy zaliczono. Dłuższa pełna kontrola zawiera powrót przez most, wszystkie osiem sekretów z rzeczywistym kosztem i odpoczynek po 108 gwiazdkach. [Szybka kontrola](https://github.com/Widlakolak/kicimondo/actions/runs/47179203477) · [Pełna kontrola](https://github.com/Widlakolak/kicimondo/actions/runs/47179217812)
