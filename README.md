@@ -28,7 +28,7 @@ Opcjonalna usługa w Javie udostępnia pakiety ćwiczeń matematycznych. Pobrani
 
 ## Dalsze plany
 
-Kocie spa i dodatkowe sposoby odpoczynku są planowane osobno. Publiczna publikacja Androida pozostaje przyszłą możliwością. Rodzinna wersja działa bez reklam, śledzenia i zakupów. [Projekt mechaniki towarzyszy](docs/COMPANIONS.md)
+[Kocie Spa](docs/stages/16-cat-spa.md) jest planowanym rozszerzeniem odpoczynku w salonie. Publiczna publikacja Androida pozostaje przyszłą możliwością. Rodzinna wersja działa bez reklam, śledzenia i zakupów. [Projekt mechaniki towarzyszy](docs/COMPANIONS.md)
 
 ## Uruchomienie i weryfikacja
 
