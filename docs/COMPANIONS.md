@@ -50,13 +50,17 @@ Każdy kot zaczyna ze 100 ciekawości. Pierwsze trwałe zadanie z gwiazdką na w
 
 Przy zerze gracz wybiera **Zostaję tutaj** lub **Wracam z kotkiem**. Kot wraca do własnego przypisanego domu. Wspólny powrót prowadzi przez rzeczywiste przejścia i można go pominąć po wyborze tej opcji. Samodzielne odejście kota zachowuje pozycję gracza. Gra wznawia decyzję i wspólny powrót po ponownym uruchomieniu. W obszarze domowym **Odpocznij z kotkiem** przywraca 25 ciekawości bez dodatkowej gwiazdki. [Zasady i kroki odbioru](stages/15-curiosity-return.md)
 
+## Kocie Spa (etap 16)
+
+[Plan etapu 16](stages/16-cat-spa.md) przewiduje dodatkowy kącik w salonie od 40 gwiazdek. Trzy krótkie aktywności mają przywracać po 50 ciekawości. Zwykły odpoczynek i regeneracja po zadaniach pozostają na poziomie 25. Spa nie wymaga nowej waluty, przydziału kota ani nagrody.
+
 ## Delivery sequence
 
 - 12: companion eligibility, invitations, fixed home placements, choice, following, dismissal, persistence and child-friendly Kicipedia. No ability, level, curiosity or auto-return implementation yet.
 - 13: levels, natural talents, training stations and four skill families.
 - 14: authored secret interactions, movement animations and new optional activities.
 - 15: curiosity, recovery, explicit stay-or-follow choice, and automatic following with optional skip only after the player chooses to return.
-- 16: Kocie Spa and improved home rest options.
+- 16: Kocie Spa i dodatkowe aktywności odpoczynku w salonie.
 - 17+: village, academy and further world. Public Android release and commercial feasibility remain deferred.
 
 Each stage needs its own acceptance specification. Preserve offline play, child safety, 100 original stars, existing practice and downloadable educational v4 packs. Use typed local commands and versioned saves; do not add server dependencies or a second source of progression truth. Test each stage on a compatible family APK; physical tablet acceptance is separate from CI.
