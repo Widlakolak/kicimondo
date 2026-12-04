@@ -6,6 +6,7 @@ import { maps } from '../content/world'
 import { expeditionSave, selectPuszek, trainAmber } from '../../e2e/secretFixtures'
 import { travel } from '../../e2e/gardenFixtures'
 import { applyCommand, decodeSave, pointsOf, trainingContext, type Save } from './progress'
+import { finishSoloCommand } from './curiosity'
 import { applySecret, emptySecrets, type SecretCommand } from './secrets'
 import { playerLevel } from './playerLevel'
 import { fieldPose } from '../game/secretArt'
@@ -25,6 +26,7 @@ function reveal(save: Save, secret: FieldSecret) {
   expect(pointsOf(ready)).toBe(pointsOf(save))
   expect(ready.training).toBe(save.training)
   expect(ready.trust).toBe(save.trust)
+  expect(ready.curiosity).toBe(save.curiosity)
   return ready
 }
 
@@ -33,7 +35,7 @@ it('records clues without rewards and validates location, selection, mastery and
   const save = travel(expeditionSave(50), 'orchard')
   const note = command(save, secret, 'note-secret')
   const retrieve = { ...note, type: 'reveal-secret' } as const
-  const complete = { type: 'complete', quest: secret.id } as const
+  const complete = { type: 'complete', quest: secret.id, expectedCompanion: save.companions.active } as const
   expect(applyCommand(save, complete)).toBe(save)
   expect(applyCommand(save, retrieve)).toBe(save)
   expect(applyCommand(save, { ...note, cat: 'sparkle' })).toBe(save)
@@ -62,11 +64,22 @@ it('unlocks all eight activities, retains proof with other companions and grants
     companions: previous.companions, training: previous.training, secrets: emptySecrets(),
   })
   for (const secret of fieldSecrets) {
+    if (save.curiosity.decision) {
+      const { reward, cat, origin } = save.curiosity.decision
+      save = applyCommand(save, { type: 'choose-return', reward, cat, location: origin.location, choice: 'stay' })!
+      save = applyCommand(save, finishSoloCommand(save.curiosity.solo[0], origin.location, pointsOf(save))!)!
+      save = travel(save, 'garden')
+      save = applyCommand(save, { type: 'complete-rest', cat, location: 'garden', expectedValue: 0,
+        expectedRevision: save.curiosity.restRevision })!
+      save = applyCommand(save, { type: 'select-companion', cat, location: 'garden', expected: null })!
+    }
     if (secret.skill === 'swim' && save.companions.active !== 'puszek') save = selectPuszek(save)
     save = reveal(save, secret)
     expect(applyCommand(save, command(save, secret, 'reveal-secret'))).toBe(save)
-    const complete = { type: 'complete', quest: secret.id } as const
+    const complete = { type: 'complete', quest: secret.id, expectedCompanion: save.companions.active } as const
+    const before = save.curiosity.values[complete.expectedCompanion!]
     save = applyCommand(save, complete)!
+    expect(save.curiosity.values[complete.expectedCompanion!]).toBe(Math.max(0, before - 20))
     expect(applyCommand(save, complete)).toBe(save)
     expect(completedPractice([secret.id])[0]).toMatchObject({ origin: 'quest', challenge: secret.id })
     expect(decodeSave(save, maps)).toMatchObject({ secrets: save.secrets, training: save.training })
@@ -108,7 +121,7 @@ it('rejects forged, duplicate, inaccessible and self-financing reveals', () => {
     { noted: [meadow.id], revealed: [...real.secrets.revealed, ...real.secrets.revealed] }]) {
     expect(decodeSave({ ...real, secrets }, maps)).toBeNull()
   }
-  const completed = applyCommand(real, { type: 'complete', quest: meadow.id })!
+  const completed = applyCommand(real, { type: 'complete', quest: meadow.id, expectedCompanion: 'amber' })!
   expect(decodeSave({ ...completed, secrets: { noted: [meadow.id], revealed: [] } }, maps)).toBeNull()
   expect(decodeSave({ ...completed, schemaVersion: 5, contentVersion: 6 }, maps)).toBeNull()
 })

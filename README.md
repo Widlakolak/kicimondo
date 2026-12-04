@@ -14,6 +14,8 @@ Przygoda obejmuje 18 miejsc i 100 zadań dostępnych w grze solo. Po poznaniu ko
 
 Na wyprawie kot zwraca uwagę na wskazówki. Skok, wspinaczka, mruczenie i pływanie pozwalają wydobyć osiem dodatkowych zadań. Zadanie pozostaje dostępne po zmianie kota. Każde daje jedną gwiazdkę za pierwsze ukończenie. Łącznie można zdobyć 108 gwiazdek.
 
+Każdy kot ma własny licznik ciekawości. Pierwsze zapisane zadanie z gwiazdką na wyprawie zmniejsza ciekawość towarzysza o 20. Po wyczerpaniu licznika można zostać na miejscu albo wrócić razem z kotem. W Kicipedii można odpocząć z kotem w obszarze domowym i przywrócić 25 ciekawości, również po ukończeniu wszystkich zadań. [Ciekawość, odpoczynek i powrót](docs/stages/15-curiosity-return.md)
+
 **Poćwicz** otwiera **Kocie zeszyty** z ekranu startowego i menu pauzy. Zeszyty zawierają 30 wzorów, dziesięć cyfr, osiem wielkich liter i krótkie ćwiczenia. Ukończone zadania można powtarzać bez dodatkowych nagród. Menu dla dorosłych pozwala przejrzeć miejscowe podsumowanie ćwiczeń i wyeksportować plik JSON.
 
 ## Instalacja i zapisy
@@ -26,7 +28,7 @@ Opcjonalna usługa w Javie udostępnia pakiety ćwiczeń matematycznych. Pobrani
 
 ## Dalsze plany
 
-Na kolejnym etapie zaplanowano ciekawość towarzysza, powrót kota do domu oraz możliwość pozostania na wyprawie albo podążenia za kotem. Kocie spa jest planowane osobno. Publiczna publikacja Androida pozostaje przyszłą możliwością. Rodzinna wersja działa bez reklam, śledzenia i zakupów. [Projekt mechaniki towarzyszy](docs/COMPANIONS.md)
+Kocie spa i dodatkowe sposoby odpoczynku są planowane osobno. Publiczna publikacja Androida pozostaje przyszłą możliwością. Rodzinna wersja działa bez reklam, śledzenia i zakupów. [Projekt mechaniki towarzyszy](docs/COMPANIONS.md)
 
 ## Uruchomienie i weryfikacja
 
@@ -50,13 +52,13 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-Testy przeglądarkowe uruchamiają build produkcyjny. W razie brakujących bibliotek systemowych na Linuksie można użyć `npx playwright install --with-deps chromium`. Jeżeli środowisko ma już zgodną przeglądarkę, ścieżkę do programu można wskazać przez `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
+Testy przeglądarkowe uruchamiają build produkcyjny. `npm run test:browser:quick` pomija trzy długie przebiegi całej przygody. Zwykła komenda `npm run test:browser` uruchamia także te scenariusze. W razie brakujących bibliotek systemowych na Linuksie można użyć `npx playwright install --with-deps chromium`. Jeżeli środowisko ma już zgodną przeglądarkę, ścieżkę do programu można wskazać przez `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`. [Zakres kontroli CI](docs/CI.md)
 
 ## Dokumentacja
 
 - [Rozgrywka](docs/GAME_DESIGN.md), [towarzysze](docs/COMPANIONS.md) i [edukacja](docs/EDUCATION.md)
 - [Architektura](docs/ARCHITECTURE.md), [treści](docs/CONTENT.md) i [prywatność](docs/PRIVACY.md)
-- [Roadmapa i specyfikacje etapów](docs/ROADMAP.md) oraz [etap 14](docs/stages/14-world-secrets.md)
+- [Roadmapa i specyfikacje etapów](docs/ROADMAP.md) oraz [etap 15](docs/stages/15-curiosity-return.md)
 - [Testy](docs/TESTING.md), [wdrożenie](docs/DEPLOYMENT.md) i [zasady pracy](AGENTS.md)
 - [Oryginalność](docs/ORIGINALITY.md), [pochodzenie zasobów](ASSET_LICENSES.md) i [decyzja o architekturze lokalnej](docs/adr/0001-local-first-web-client.md)
 

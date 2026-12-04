@@ -137,7 +137,7 @@ it('migrates Stage 12 without changing the invited and active identities, reward
   save = applyCommand(save, { type: 'invite', cat: 'puszek', location: 'garden' })!
   save = applyCommand(save, { type: 'select-companion', cat: 'puszek', expected: null, location: 'garden' })!
   const migrated = decodeSave({ ...save, schemaVersion: 4, contentVersion: 6, training: undefined }, maps)!
-  expect(migrated).toMatchObject({ schemaVersion: 6, companions: save.companions, checkpoint: save.checkpoint,
+  expect(migrated).toMatchObject({ schemaVersion: 7, companions: save.companions, checkpoint: save.checkpoint,
     training: { revision: 0, assignments: [], evidence: [] }, rewards: expect.arrayContaining(save.rewards) })
   expect(playerLevel(pointsOf(migrated))).toBe(6)
 })

@@ -56,6 +56,8 @@ Use fictional free-roaming cats, not wild animal species. Cats have stable IDs, 
 
 Discovered cats with two distinct trust events can accompany the player. Meet a befriended visitor in the garden when it is ready for a greeting and confirm its move indoors. Kicipedia shows where each resident or invited cat lives. Choose, switch or dismiss a companion in the house, garden or basement. The selected cat follows through all existing doors and passages. All expedition activities are available solo.
 
+Na wyprawie każde nowe zadanie z gwiazdką kosztuje towarzysza 20 ciekawości. Przy stanie od 1 do 20 wynik zadania zapowiada odpoczynek. Przy zerze gracz po odebraniu gwiazdki wybiera pozostanie na miejscu albo wspólną drogę do domu kota. Zmiana towarzysza jest możliwa w obszarze domowym. Kicipedia pozwala odzyskać 25 ciekawości przez krótki szlaczek. [Zasady ciekawości](stages/15-curiosity-return.md)
+
 | Attraction | Example challenge | Effect |
 | --- | --- | --- |
 | Clean water bowl | Tracing or counting | Restores a drinking spot |

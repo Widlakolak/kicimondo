@@ -5,6 +5,7 @@ import { applyCommand, newSave, type Save } from '../src/core/progress'
 import type { Point } from '../src/core/room'
 import { pl } from '../src/i18n/pl'
 import { earn, travel } from './gardenFixtures'
+import { expeditionSave, selectPuszek } from './secretFixtures'
 import { buttonAlternative, enterRoom, expectRoomReady, fillWater, holdKey, reach, saveRecord, stage, writeSave } from './roomHelpers'
 import { inspect, maps, stepsBetween, walk } from './worldRoutes'
 
@@ -219,7 +220,36 @@ for (const id of visitors) {
   })
 }
 
-test('switches all six cats, visits every location and crosses the stream both ways with a persistent companion', async ({ page, context }, info) => {
+test('switches cats at home and retains the selection after reloading offline', async ({ page, context }) => {
+  const ready = selectPuszek(expeditionSave(70))
+  await startOffline(page, context, ready)
+  await followerNear(page, 'puszek')
+  await openBook(page, 'amber')
+  await button(page, copies.change).tap()
+  await expect(collection(page)).toContainText(copies.active)
+  await closeBook(page)
+  await page.reload()
+  await button(page, pl.continue).tap()
+  await followerNear(page, 'amber')
+  expect((await saveRecord(page)).rewards).toEqual(ready.rewards)
+})
+
+test('follows across the bridge both ways offline', async ({ page, context }) => {
+  const ready = travel(expeditionSave(70), 'stream')
+  await startOffline(page, context, ready)
+  await followerNear(page, 'amber')
+  await walk(page, 'stream', { x: 363, y: 160 })
+  await expect.poll(async () => (await position(page, true)).x).toBeGreaterThan(320)
+  await inspect(page, 'stream', 'stream-pebble-sort')
+  await expect(page.getByRole('dialog')).toContainText(pl.challenges['stream-pebble-sort'].title)
+  await frozen(page)
+  await button(page, pl.cancel).tap()
+  await expectRoomReady(page)
+  await expect.poll(async () => (await position(page, true)).x).toBeLessThan(165)
+  expect((await saveRecord(page)).rewards).toEqual(ready.rewards)
+})
+
+test('switches all six cats, visits every location and crosses the stream both ways with a persistent companion', { tag: '@extended' }, async ({ page, context }, info) => {
   test.setTimeout(300000)
   let ready = earn(start(), ({ introduced, location }) => introduced <= 5 || location === 'orchard' || location === 'meadow')
   for (const id of visitors) {

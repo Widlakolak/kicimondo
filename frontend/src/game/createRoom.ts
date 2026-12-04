@@ -7,6 +7,8 @@ import { solidsFor } from '../core/tiledMap'
 import { canPet } from '../core/cat'
 import { CatPopulation, petRadius, type CatEntity } from '../core/catPopulation'
 import type { Companions } from '../core/companions'
+import type { ReturnMotion } from '../core/curiosity'
+import { ReturnWalk } from '../core/returnWalk'
 import { companionSpawn, CompanionFollower } from '../core/companionFollower'
 import { canObserve } from '../core/discovery'
 import { catFrame, paintCat } from './catArt'
@@ -39,9 +41,16 @@ export type WorldState = {
   training: readonly TrainingAssignment[]
   invitable: readonly CatId[]
   secretMarks: readonly SecretMark[]
+  returning: readonly CatId[]
+  returnMotions: readonly ReturnMotion[]
+  together: boolean
 }
 
 export type CatCue = 'ready' | 'space' | 'petting' | 'invite'
+type WalkingReturn = {
+  plan: ReturnMotion; cat: CatDefinition; leader: ReturnWalk; follower: ReturnWalk | null;
+  facing: 1 | -1; elapsed: number; stopped: boolean
+}
 
 function painter(graphics: Phaser.GameObjects.Graphics): Paint {
   return (color, x, y, width, height) => {
@@ -59,6 +68,7 @@ export function createRoom(
   onInteract: (id: InteractionId) => void,
   onObserve: (id: CatId) => void,
   onFirstMove: () => void,
+  onReturn: (plan: ReturnMotion, arrived: boolean) => void,
 ) {
   const map = maps[checkpoint.location]
   const spawn = map.spawns.get(checkpoint.spawn) ?? map.spawns.get(locations[checkpoint.location].entry)
@@ -101,6 +111,8 @@ export function createRoom(
     private readonly catSprites = new Map<CatId, { graphic: Phaser.GameObjects.Graphics; frame: string }>()
     private drawnRoster: readonly CatId[] | null = null
     private companion: { definition: CatDefinition; follower: CompanionFollower } | null = null
+    private readonly returns = new Map<CatId, WalkingReturn>()
+    private readonly failedReturns = new Set<string>()
     private field: { secret: FieldSecret; approach: readonly Point[]; elapsed: number; effect: Phaser.GameObjects.Graphics; done: () => void } | null = null
     private trainingCat: CatDefinition | undefined
     private lastSpawnAttempt: Point | null = null
@@ -187,7 +199,8 @@ export function createRoom(
       const assignment = world.training.find((entry) => entry.skill === skill)
       this.trainingCat = cats.find(({ id }) => id === assignment?.cat)
       if (skill && station) paintTrainingStation(paint, skill, station.box, !!assignment)
-      population.setWorld(world.restored, world.companions, world.training)
+      population.setWorld(world.restored, world.companions, world.training, world.returning)
+      this.prepareReturns()
       if (this.companion?.definition.id !== world.companions.active) {
         this.companion = null
         this.lastSpawnAttempt = null
@@ -195,6 +208,61 @@ export function createRoom(
       this.ensureCompanion()
       this.renderCats()
       this.drawMarkers()
+    }
+
+    prepareReturns(retry = false) {
+      if (retry) this.failedReturns.clear()
+      for (const [cat, { plan }] of this.returns) {
+        if (!world.returnMotions.some(({ reward }) => plan.reward === reward)) this.returns.delete(cat)
+      }
+      for (const plan of world.returnMotions) {
+        if (this.returns.has(plan.cat) || this.failedReturns.has(plan.reward)) continue
+        const anchor = map.anchors.find(({ id }) => id === plan.interaction)
+        const cat = cats.find(({ id }) => id === plan.cat)!
+        const oldPosition = this.companion?.definition.id === cat.id ? this.companion.follower.position : null
+        const origin = oldPosition ?? companionSpawn(this.position, map, this.solids) ?? this.position
+        const together = plan.mode === 'together'
+        const walk = anchor && routeTo(together ? this.position : origin, anchor, map, this.solids)
+        const approach = together ? routeTo(origin, this.position, map, this.solids) : []
+        if (!walk || !approach) {
+          this.failedReturns.add(plan.reward)
+          onReturn(plan, false)
+          continue
+        }
+        this.returns.set(plan.cat, { plan, cat, leader: new ReturnWalk(origin, [...approach, ...walk]),
+          follower: together ? new ReturnWalk(this.position, walk) : null, facing: 1, elapsed: 0, stopped: false })
+      }
+    }
+
+    private advanceReturns(delta: number) {
+      const step = Math.min(delta, 40) * .112
+      for (const motion of this.returns.values()) {
+        if (motion.stopped) continue
+        const { leader, follower, plan } = motion
+        const before = leader.position
+        const leaderMoved = leader.step(step, this.solids)
+        if (leader.position.x !== before.x) motion.facing = leader.position.x < before.x ? -1 : 1
+        motion.elapsed += delta
+        const allowance = !leader.remaining ? step : Math.min(step, Math.max(0, (follower?.remaining ?? 0) - leader.remaining - 18))
+        if (!leaderMoved || (follower && !follower.step(allowance, this.solids))) {
+          this.returns.delete(plan.cat)
+          this.failedReturns.add(plan.reward)
+          onReturn(plan, false)
+          continue
+        }
+        if (follower) {
+          const dx = follower.position.x - this.position.x
+          const dy = follower.position.y - this.position.y
+          if (dx || dy) this.facing = Math.abs(dy) > Math.abs(dx) ? (dy < 0 ? 'up' : 'down') : (dx < 0 ? 'left' : 'right')
+          this.position = follower.position
+          this.renderPlayer(!!(dx || dy), delta)
+          this.updateCamera(delta)
+        }
+        if (!leader.remaining && !follower?.remaining) {
+          motion.stopped = true
+          onReturn(plan, true)
+        }
+      }
     }
 
     private ensureCompanion() {
@@ -443,6 +511,11 @@ export function createRoom(
       if (document.hidden) return
       if (this.field) this.animateField(delta)
       if (input.isPaused()) return
+      this.advanceReturns(delta)
+      if (world.together) {
+        this.renderCats()
+        return
+      }
       this.animateTaskAccent(delta)
       if (this.feedbackMs > 0) {
         this.feedbackMs -= Math.min(delta, 40)
@@ -535,7 +608,7 @@ export function createRoom(
       const roster = population.visitorIds
       const active = this.companion?.definition.id
       for (const [id, sprite] of this.catSprites) {
-        if (id === active || id === this.trainingCat?.id || population.has(id)) continue
+        if (id === active || id === this.trainingCat?.id || population.has(id) || this.returns.has(id)) continue
         sprite.graphic.destroy()
         this.catSprites.delete(id)
       }
@@ -570,6 +643,13 @@ export function createRoom(
       }
       if (!resident && parent.dataset.resident) {
         for (const key of ['resident', 'catActivity', 'catX', 'catY', 'catSpot', 'catElapsed']) delete parent.dataset[key]
+      }
+      if (this.returns.size) this.catData('returning', [...this.returns.keys()].join(' '))
+      else if (parent.dataset.returning) delete parent.dataset.returning
+      for (const motion of this.returns.values()) {
+        const { x, y } = motion.leader.position
+        const frame = reducedMotion.matches || motion.stopped ? 0 : Math.floor(motion.elapsed / 125) % 2
+        this.drawCat(motion.cat, { x: Math.round(x), y: Math.round(y) }, motion.stopped ? 'idle' : 'walking', motion.facing, frame)
       }
     }
 
@@ -662,7 +742,8 @@ export function createRoom(
       const camera = scene.cameras.main
       return canvasToWorld(client, rect, { x: camera.scrollX, y: camera.scrollY, width: view.width, height: view.height })
     },
-    tapWorld(point: Point) { scene?.tap(point) },
+    tapWorld(point: Point) { if (!input.isManualBlocked()) scene?.tap(point) },
+    retryReturns() { scene?.prepareReturns(true) },
     canInviteNearby(id: CatId) { return scene?.canInviteNearby(id) ?? false },
     canTrainNearby(assignment: TrainingAssignment) { return scene?.canTrainNearby(assignment) ?? false },
     nearSecret(secret: FieldSecret) { return scene?.nearSecret(secret) ?? false },
@@ -677,6 +758,9 @@ export function createRoom(
           !same(world.quests, next.quests) || !same(world.waiting, next.waiting) ||
           world.exit !== next.exit || world.goal !== next.goal || !same(world.invitable, next.invitable) || !same(world.secretMarks, next.secretMarks) ||
           world.companions.active !== next.companions.active || !same(world.companions.invited, next.companions.invited) ||
+          !same(world.returning, next.returning) || world.together !== next.together ||
+          world.returnMotions.length !== next.returnMotions.length || world.returnMotions.some(({ reward, step }, index) =>
+            reward !== next.returnMotions[index].reward || step !== next.returnMotions[index].step) ||
           world.training.length !== next.training.length || world.training.some(({ token, cat, skill }, index) =>
             token !== next.training[index].token || cat !== next.training[index].cat || skill !== next.training[index].skill)) world = next
     },

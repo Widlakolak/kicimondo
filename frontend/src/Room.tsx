@@ -1,6 +1,6 @@
 import { outdoorAnimals } from './content/outdoorChallenges'
 import { isOutdoor } from './content/outdoorRoutes'
-import { useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
 import type { Guidance } from './App'
 import type { SaveReceipt } from './storage/saveRepository'
 import { PracticeArea, type PracticeAccess } from './practice/PracticeArea'
@@ -11,8 +11,10 @@ import { fieldSecrets, secretById, secretsIn, type FieldSecret } from './content
 import { playerLevel, nextAttainableLevel } from './core/playerLevel'
 import { canUseFieldSkill, skillProgress, type TrainingAssignment, type TrainingCommand } from './core/training'
 import { hasRevealed } from './core/secrets'
+import { canRest, finishSoloCommand, lowCuriosity, returningCats, returnMotions, type CuriosityCommand, type ReturnMotion } from './core/curiosity'
 import { trainingPl } from './i18n/trainingPl'
 import { secretsPl } from './i18n/secretsPl'
+import { curiosityPl } from './i18n/curiosityPl'
 import { isVisitor, type CatId, type VisitorId } from './content/catCatalog'
 import { assignedHome, canInvite, catAssignment, type CompanionCommand } from './core/companions'
 import { kitStatus, recipeFor } from './content/crafting'
@@ -85,7 +87,7 @@ function HudIcon({ name }: { name: keyof typeof hudIcons }) {
 }
 
 type Overlay =
-  | { type: 'quest'; quest: Quest; definition: ChallengeDefinition; attempt?: number }
+  | { type: 'quest'; quest: Quest; definition: ChallengeDefinition; attempt: number; companion: CatId | null }
   | { type: 'locked'; edge: Transition }
   | { type: 'recipe'; quest: Quest; recipe: NonNullable<ReturnType<typeof recipeFor>> }
   | { type: 'dialogue'; dialogue: Dialogue }
@@ -94,7 +96,7 @@ type Overlay =
   | { type: 'practice'; fromPause: boolean; quest?: string }
   | { type: 'kicipedia'; selected: CatId | null; fromPause: boolean; skills?: boolean; pending?: AssignTraining }
   | { type: 'invite'; cat: VisitorId }
-  | { type: 'success'; quest: Quest; durable: boolean; unlocked: string[]; newLevel: number | null }
+  | { type: 'success'; quest: Quest; durable: boolean; unlocked: string[]; newLevel: number | null; low: boolean }
   | { type: 'training-station'; assignment: TrainingAssignment }
   | { type: 'training-exercise'; assignment: TrainingAssignment; exercise: (typeof skills.jump.exercises)[number]; attempt: number }
   | { type: 'training-result'; assignment: TrainingAssignment; mastered: boolean }
@@ -102,6 +104,16 @@ type Overlay =
   | { type: 'secret-clue'; secret: FieldSecret; catNear: boolean }
   | { type: 'field-retrieval' | 'field-ready'; secret: FieldSecret }
   | { type: 'field-gesture'; secret: FieldSecret; cat: CatId; attempt: number }
+  | { type: 'return-decision' }
+  | { type: 'rest'; cat: CatId; fromPause: boolean; attempt: number; value: number; revision: number }
+  | { type: 'quest-save-error'; quest: Quest }
+
+const decisionOverlay: Overlay = { type: 'return-decision' }
+const documentHidden = () => document.hidden
+function watchVisibility(update: () => void) {
+  document.addEventListener('visibilitychange', update)
+  return () => document.removeEventListener('visibilitychange', update)
+}
 
 type AnimalId = keyof typeof outdoorAnimals
 function isAnimal(id: string): id is AnimalId {
@@ -138,6 +150,9 @@ function worldState(save: Save, materialGoal: string | null): WorldState {
     discovered: save.discovered,
     companions: save.companions,
     training: save.training.assignments,
+    returning: returningCats(save.curiosity),
+    returnMotions: returnMotions(save, pointsOf(save)),
+    together: Boolean(save.curiosity.together),
     invitable: location === 'garden' ? cats.map(({ id }) => id).filter((id): id is VisitorId =>
       isVisitor(id) && !save.companions.invited.includes(id) && canInvite(id, save)) : [],
     restored: save.restored.filter((effect) => effect.location === location).map(({ object }) => object),
@@ -184,7 +199,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
   const nextLevel = nextAttainableLevel(points, quests.length)
   const levelHint = nextLevel === undefined ? trainingPl.maxLevel : trainingPl.nextLevel(nextLevel - points)
   const resident = cats.find((cat) => assignedHome(cat) === location &&
-    catAssignment(cat, save.companions, save.training.assignments) === 'home')
+    catAssignment(cat, save.companions, save.training.assignments, returningCats(save.curiosity)) === 'home')
   const catName = resident ? pl.cat.names[resident.id] : null
   const companion = cats.find(({ id }) => save.companions.active === id)
   const root = useRef<HTMLElement>(null)
@@ -201,11 +216,20 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
   const [target, setTarget] = useState<{ id: InteractionId | null; cue: CatCue | null }>({ id: null, cue: null })
   const [materialGoal, setMaterialGoal] = useState<string | null>(null)
   const practiceBack = useRef<(() => void) | null>(null)
-  const [open, setOpen] = useState<Overlay | null>(null)
+  const [overlay, setOpen] = useState<Overlay | null>(null)
+  const { decision, together } = save.curiosity
+  const open = overlay ?? (decision ? decisionOverlay : null)
+  const backgrounded = useSyncExternalStore(watchVisibility, documentHidden) || !nativeActive
+  const [arrivals, setArrivals] = useState<ReturnMotion[]>([])
+  const [returnError, setReturnError] = useState<'save' | 'route' | null>(null)
+  const returnWriting = useRef(false)
+  const [restNotice, setRestNotice] = useState<string | null>(null)
   const [companionError, setCompanionError] = useState(false)
   const [secretError, setSecretError] = useState(false)
   const trainingAttempt = useRef(0)
   const fieldAttempt = useRef(0)
+  const questAttempt = useRef(0)
+  const restAttempt = useRef(0)
 
   const syncVisibility = useEffectEvent(() => {
     const backgrounded = document.hidden || !nativeActive
@@ -222,12 +246,23 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
     if (!fromPause && focus) previousFocus.current = focus
     input.setPaused(true)
     setCompanionError(false)
+    setRestNotice(null)
     setOpen({ type: 'kicipedia', selected: null, fromPause })
   }
 
   function closeOverlay() {
     const overlay = dialog.current
     if (busy || !overlay?.open) return
+    if (open?.type === 'return-decision') return
+    if (open?.type === 'success' && decision) {
+      setOpen(null)
+      return
+    }
+    if (open?.type === 'rest') {
+      restAttempt.current++
+      setOpen({ type: 'kicipedia', selected: open.cat, fromPause: open.fromPause })
+      return
+    }
     if (open?.type === 'kicipedia') {
       if (open.pending || open.skills) {
         setCompanionError(false)
@@ -251,6 +286,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
     overlay.close()
     trainingAttempt.current++
     fieldAttempt.current++
+    questAttempt.current++
     engine.current?.finishField()
     setOpen(null)
     if (open?.type === 'quest' && guidance === 'task') setGuidance('paw')
@@ -316,8 +352,8 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
 
   function startQuest(quest: Quest) {
     if (guidance && guidance !== 'explore') setGuidance('task')
-    const attempt = quest.introduced === 7 ? ++fieldAttempt.current : undefined
-    setOpen({ type: 'quest', quest, attempt, definition: challengeAttempt(quest.challenge, educationalPack) })
+    setOpen({ type: 'quest', quest, attempt: ++questAttempt.current, companion: save.companions.active,
+      definition: challengeAttempt(quest.challenge, educationalPack) })
   }
 
   async function rememberClue(secret: FieldSecret, cat: CatId, attempt: number) {
@@ -331,6 +367,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
 
   const initialWorld = useEffectEvent(() => worldState(save, materialGoal))
   const onInteraction = useEffectEvent(async (id: InteractionId) => {
+    if (decision || together) return
     const secret = secretById(id)
     if (secret) {
       const cat = save.companions.active
@@ -390,7 +427,10 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
     } else {
       if (edge) {
         const receipt = await commit({ type: 'transition', location, interaction: id })
-        if (receipt?.applied && guidance === 'explore') setGuidance(null)
+        if (receipt?.applied) {
+          setReturnError(null)
+          if (guidance === 'explore') setGuidance(null)
+        }
       }
       input.setPaused(false)
     }
@@ -404,13 +444,19 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
     if (!save.discovered.includes(id)) void commit({ type: 'discover', cat: id })
   })
 
+  const onReturn = useEffectEvent((plan: ReturnMotion, arrived: boolean) => {
+    if (!arrived) setReturnError('route')
+    else setArrivals((current) => current.some(({ reward, step }) => reward === plan.reward && step === plan.step)
+      ? current : [...current, plan])
+  })
+
   useEffect(() => {
     const stage = document.createElement('div')
     stage.className = 'stage'
     host.current?.append(stage)
     heading.current?.focus()
     const created = createRoom(stage, profile.avatar, input, { location, spawn }, initialWorld(), (id, cue) => setTarget({ id, cue }),
-      (id) => { void onInteraction(id) }, (id) => onObserve(id), () => onFirstMove())
+      (id) => { void onInteraction(id) }, (id) => onObserve(id), () => onFirstMove(), (plan, arrived) => onReturn(plan, arrived))
     engine.current = created
 
     const clear = () => input.clear()
@@ -459,14 +505,71 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
 
   useEffect(() => { syncVisibility() }, [nativeActive])
 
+  const manualBlocked = Boolean(decision || together)
+  useEffect(() => { input.setAutomatic(manualBlocked) }, [input, manualBlocked])
+
   useEffect(() => {
     engine.current?.setWorld(worldState(save, materialGoal))
   }, [save, materialGoal])
 
   useEffect(() => {
-    if (open && dialog.current && !dialog.current.open) dialog.current.showModal()
-    if (open) modalHeading.current?.focus()
-  }, [open])
+    const modal = dialog.current
+    if (open) {
+      if (!modal?.open) modal?.showModal()
+      input.setPaused(true)
+      modalHeading.current?.focus()
+    } else if (modal?.open) {
+      modal.close()
+      input.setPaused(false)
+    }
+  }, [open, input])
+
+  async function saveReturn(command: Exclude<CuriosityCommand, { type: 'complete-rest' }>) {
+    if (busy || returnWriting.current) return
+    returnWriting.current = true
+    try {
+      const receipt = await commit(command)
+      if (!receipt?.durable || !receipt.save) { setReturnError('save'); return }
+      if (!receipt.applied) {
+        const { decision, solo, together } = receipt.save.curiosity
+        const unchanged = command.type === 'choose-return' ? decision?.reward === command.reward :
+          command.type === 'finish-solo-return' ? solo.some(({ reward }) => reward === command.reward) :
+            together?.reward === command.reward && together.step === command.step
+        if (unchanged) { setReturnError('save'); return }
+      }
+      setReturnError(null)
+      setArrivals((current) => current.filter(({ reward }) => reward !== command.reward))
+      if (command.type === 'choose-return') {
+        dialog.current?.close()
+        setOpen(null)
+        input.setPaused(false)
+      }
+    } finally { returnWriting.current = false }
+  }
+
+  const advanceReturn = useEffectEvent(() => {
+    const arrived = together && arrivals.find(({ mode, reward, step }) =>
+      mode === 'together' && reward === together.reward && step === together.step)
+    if (arrived) {
+      void saveReturn({ type: 'return-step', location, ...arrived })
+      return
+    }
+    const solo = save.curiosity.solo.find(({ reward, origin }) => origin.location !== location ||
+      arrivals.some((plan) => plan.reward === reward && plan.mode === 'solo'))
+    if (solo) {
+      const command = finishSoloCommand(solo, location, points)
+      if (command) void saveReturn(command)
+    }
+  })
+
+  useEffect(() => {
+    if (!open && !busy && !backgrounded && !returnError) advanceReturn()
+  }, [open, busy, backgrounded, returnError, save.curiosity, location, arrivals])
+
+  function retryReturn() {
+    setReturnError(null)
+    if (returnError === 'route') engine.current?.retryReturns()
+  }
 
   async function manageCompanion(command: CompanionCommand) {
     if (busy) return
@@ -550,19 +653,35 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
     else ready()
   }
 
-  async function complete(quest: Quest, attempt?: number) {
-    if (busy) return
+  function startRest(cat: CatId) {
+    if (open?.type !== 'kicipedia' || busy || !canRest(cat, save)) return
+    setRestNotice(null)
+    setOpen({ type: 'rest', cat, fromPause: open.fromPause, attempt: ++restAttempt.current,
+      value: save.curiosity.values[cat], revision: save.curiosity.restRevision })
+  }
+
+  async function completeRest({ cat, fromPause, attempt, value, revision }: Extract<Overlay, { type: 'rest' }>) {
+    if (busy || restAttempt.current !== attempt) return
+    restAttempt.current++
+    const receipt = await commit({ type: 'complete-rest', cat, location, expectedValue: value, expectedRevision: revision })
+    setRestNotice(receipt?.durable && receipt.applied ? curiosityPl.restored : curiosityPl.saveFailed)
+    setOpen({ type: 'kicipedia', selected: cat, fromPause })
+  }
+
+  async function complete({ quest, attempt, companion: expectedCompanion }: Extract<Overlay, { type: 'quest' }>) {
+    if (busy || questAttempt.current !== attempt) return
     const secret = secretById(quest.id)
-    if (secret) {
-      if (fieldAttempt.current !== attempt || !engine.current?.nearSecret(secret)) return
-      fieldAttempt.current++
-    }
-    const current = fieldAttempt.current
-    const result = await commit({ type: 'complete', quest: quest.id })
-    if (secret && (!engine.current || fieldAttempt.current !== current)) return
+    if (secret && !engine.current?.nearSecret(secret)) return
+    const current = ++questAttempt.current
+    const result = await commit({ type: 'complete', quest: quest.id, expectedCompanion })
+    if (!engine.current || questAttempt.current !== current) return
     if (secret && (!result?.durable || !result.save?.completed.includes(quest.id))) {
       setSecretError(true)
       setOpen({ type: 'field-ready', secret })
+      return
+    }
+    if (isOutdoor(quest.location) && (!result?.durable || !result.save?.completed.includes(quest.id))) {
+      setOpen({ type: 'quest-save-error', quest })
       return
     }
     if (!result?.save?.completed.includes(quest.id)) return
@@ -576,7 +695,8 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
       .map(({ target }) => areas[target.location as keyof typeof areas])
       .filter((message): message is NonNullable<typeof message> => Boolean(message))
     setOpen({ type: 'success', quest, durable: result.durable, unlocked: [...new Set(unlocked)],
-      newLevel: result.durable && playerLevel(total) > playerLevel(result.previousPoints) ? playerLevel(total) : null })
+      newLevel: result.durable && playerLevel(total) > playerLevel(result.previousPoints) ? playerLevel(total) : null,
+      low: Boolean(result.durable && isOutdoor(location) && expectedCompanion && lowCuriosity(result.save.curiosity.values[expectedCompanion])) })
   }
 
   const world = worldState(save, materialGoal)
@@ -606,7 +726,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
   const prompt = (lockedEdge && lockText(lockedEdge).progress(points, lockedEdge.minimumPoints)) ||
     (catPrompt ?? secretPrompt ?? (nearbyTraining && trainingPl.occupied(pl.cat.names[nearbyTraining.cat])) ?? materialPrompt ??
       (unlocked ? interaction?.unlocked : null) ?? interaction?.prompt)
-  const shownGuidance = guidance !== 'task' && !prompt && !open ? guidance : null
+  const shownGuidance = guidance !== 'task' && !prompt && !open && !together ? guidance : null
   const animal = open?.type === 'animal' ? open.animal : open?.type === 'quest' && isAnimal(open.quest.id) ? open.quest.id : null
   const recipeView = open?.type === 'recipe' ? {
     status: kitStatus(open.recipe, save.completed),
@@ -620,7 +740,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
   const trainingCat = training && cats.find(({ id }) => id === training.cat)
   const trainingProgress = training && skillProgress(training.cat, training.skill, save.training.evidence)
   const trainingActive = training && save.training.assignments.some(({ token }) => token === training.token)
-  const tracing = open?.type === 'training-exercise' || open?.type === 'field-gesture' ||
+  const tracing = open?.type === 'training-exercise' || open?.type === 'field-gesture' || open?.type === 'rest' ||
     (open?.type === 'quest' && open.definition.type === 'TRACE_PATH')
   const clue = open?.type === 'secret-clue' ? open.secret : null
   const clueNoted = clue && save.secrets.noted.includes(clue.id)
@@ -636,7 +756,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
       <div className="room-surface">
         <div className="world" ref={host} role="img" aria-label={text.map}
           onPointerDown={(event) => {
-            if (input.isPaused() || !event.isPrimary || event.button !== 0 || !(event.target instanceof HTMLCanvasElement)) return
+            if (input.isManualBlocked() || !event.isPrimary || event.button !== 0 || !(event.target instanceof HTMLCanvasElement)) return
             const client = { x: event.clientX, y: event.clientY }
             // Kamera może się przesuwać, gdy palec pozostaje na tym samym pikselu.
             const worldPoint = engine.current?.toWorldPoint(client)
@@ -674,19 +794,26 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
                 onActivate={openPause}><HudIcon name="pause" /></GameButton>
               <GameButton className="secondary" aria-label={fullscreenLabel} title={fullscreenLabel}
                 onActivate={() => { void toggleFullscreen() }}><HudIcon name={expanded ? 'collapse' : 'expand'} /></GameButton>
-              {expanded && <GameButton className="secondary" aria-pressed={controls}
+              {expanded && !together && <GameButton className="secondary" aria-pressed={controls}
                 aria-label={controlsLabel} title={controlsLabel}
                 onActivate={() => { input.clear(); setControls(!controls) }}><HudIcon name="controls" /></GameButton>}
             </div>
             {expanded && taskCount}
             <div className="player-level"><strong>{trainingPl.level(level)}</strong>{' '}<span>{levelHint}</span></div>
             {companion && <div className="companion-status" title={pl.companions.together(pl.cat.names[companion.id])}>
-              <CatPortrait cat={companion} known /><span>{pl.companions.together(pl.cat.names[companion.id])}</span>
+              <CatPortrait cat={companion} known /><div><span>{pl.companions.together(pl.cat.names[companion.id])}</span>
+                <small className="curiosity-status" data-curiosity={save.curiosity.values[companion.id]}>
+                  {curiosityPl.value(save.curiosity.values[companion.id])}
+                </small></div>
             </div>}
           </header>
           <div className="room-status">
+            {!together && !decision && returnError && <div className="return-actions">
+              <p role="status">{returnError === 'route' ? curiosityPl.routeFailed : curiosityPl.saveFailed}</p>
+              <GameButton className="secondary" disabled={busy} onActivate={retryReturn}>{curiosityPl.retry}</GameButton>
+            </div>}
             {resident && catName && <p className="cat-trust">{pl.cat.trust(catName, trustOf(save, resident.id))}</p>}
-            {(prompt || !guidance) && <p className="interaction-status" role="status">
+            {!together && (prompt || !guidance) && <p className="interaction-status" role="status">
               <span className={prompt ? 'status-dot active' : 'status-dot'} aria-hidden="true" />
               {prompt ?? (points === quests.length ? pl.play.finished : world.exit ? pl.play.next : pl.explore)}
             </p>}
@@ -697,13 +824,20 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
             </div>}
             {!expanded && taskCount}
           </div>
-          {(!expanded || controls) && <div className="controls" aria-label={pl.controls} role="group">
+          {together ? <div className="controls return-actions">
+            {together && <span>{curiosityPl.leading(pl.cat.names[together.cat])}</span>}
+            {returnError && <p role="status">{returnError === 'route' ? curiosityPl.routeFailed : curiosityPl.saveFailed}</p>}
+            {returnError && <GameButton className="secondary" disabled={busy} onActivate={retryReturn}>{curiosityPl.retry}</GameButton>}
+            {together && returnError !== 'route' && <GameButton className="secondary" disabled={busy} onActivate={() => {
+              void saveReturn({ type: 'skip-return', location, cat: together.cat, reward: together.reward, step: together.step })
+            }}>{curiosityPl.skip}</GameButton>}
+          </div> : (!expanded || controls) && <div className="controls" aria-label={pl.controls} role="group">
             <div className="dpad">
               {(['up', 'left', 'down', 'right'] as const).map((direction) => (
                 <DirectionButton key={direction} direction={direction} input={input} />
               ))}
             </div>
-            <button type="button" className="primary interact" disabled={(!active && target.cue !== 'ready' && target.cue !== 'invite') || busy}
+            <button type="button" className="primary interact" disabled={manualBlocked || (!active && target.cue !== 'ready' && target.cue !== 'invite') || busy}
               onClick={() => input.requestInteraction()}>{pl.interact}</button>
           </div>}
         </aside>
@@ -735,10 +869,10 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
             <h2 id="interaction-title">{pl.challenges[challenges[open.quest.challenge].text].title}</h2>
             {guidance === 'task' && <p className="tutorial-task"><PawIcon /> {pl.play.task}</p>}
           </div>
-          <Challenge definition={open.definition} busy={busy} suspended={!nativeActive}
+          <Challenge key={open.attempt} definition={open.definition} busy={busy} suspended={!nativeActive}
             speaker={animal ? { portrait: outdoorAnimals[animal], question: pl.animals[animal].greeting } : undefined}
             onExit={tracing ? closeOverlay : undefined} onComplete={() => {
-            void complete(open.quest, open.attempt)
+            void complete(open)
           }} />
         </>}
         {open?.type === 'recipe' && recipeView && <>
@@ -779,9 +913,15 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
           {open.skills && open.selected && save.discovered.includes(open.selected) ?
             <TrainingSkills save={save} cat={open.selected} pending={open.pending} busy={busy} error={companionError}
               clearPending={closeOverlay} manage={(command) => { void manageTraining(command) }} /> :
-            <Kicipedia save={save} selected={open.selected} select={(id) => { setCompanionError(false); setOpen({ ...open, selected: id }) }}
+            <Kicipedia save={save} selected={open.selected} select={(id) => { setCompanionError(false); setRestNotice(null); setOpen({ ...open, selected: id }) }}
               openSkills={() => { setCompanionError(false); setOpen({ ...open, skills: true }) }}
-              busy={busy} error={companionError} manage={(command) => { void manageCompanion(command) }} />}
+              rest={startRest} restNotice={restNotice} busy={busy} error={companionError}
+              manage={(command) => { void manageCompanion(command) }} />}
+        </>}
+        {open?.type === 'rest' && <>
+          <div className="trace-heading"><h2 id="interaction-title">{curiosityPl.rest} · {pl.cat.names[open.cat]}</h2></div>
+          <Challenge key={open.attempt} definition={{ type: 'HANDWRITING', guide: skills.swim.exercises[0].guide }}
+            busy={busy} suspended={!nativeActive} learningOnly onExit={closeOverlay} onComplete={() => { void completeRest(open) }} />
         </>}
         {training && trainingCat && trainingProgress && open?.type !== 'training-exercise' && <>
           <h2 id="interaction-title" ref={modalHeading} tabIndex={-1}>
@@ -865,10 +1005,30 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
           {open.durable && <p className="quest-reward"><span aria-hidden="true">★</span> +{open.quest.reward.points}</p>}
           {open.durable && open.unlocked.map((message) => <p key={message} className="unlocked">→ {message}</p>)}
           {open.newLevel !== null && <p className="unlocked" role="status">{trainingPl.levelUp(open.newLevel)}</p>}
+          {open.low && <p role="status">{curiosityPl.low}</p>}
           {guidance === 'explore' && <p>{pl.play.explain}</p>}
           {notice && <p className="notice" role="status">{notice}</p>}
         </>}
-        {!tracing && open?.type !== 'practice' && <div className={open?.type === 'recipe' || open?.type === 'invite' || training ? 'dialog-footer recipe-actions' : 'dialog-footer'}>
+        {open?.type === 'quest-save-error' && <>
+          <h2 id="interaction-title" ref={modalHeading} tabIndex={-1}>{pl.challenges[challenges[open.quest.challenge].text].title}</h2>
+          <p id="interaction-body" role="status">{curiosityPl.questFailed}</p>
+          <GameButton className="primary" disabled={busy} onActivate={() => startQuest(open.quest)}>{curiosityPl.retry}</GameButton>
+        </>}
+        {open?.type === 'return-decision' && decision && <>
+          <h2 id="interaction-title" ref={modalHeading} tabIndex={-1}>{curiosityPl.title}</h2>
+          <p id="interaction-body">{curiosityPl.decision(pl.cat.names[decision.cat])}</p>
+          <div className="recipe-actions">
+            <GameButton className="primary" disabled={busy} onActivate={() => {
+              void saveReturn({ type: 'choose-return', location, cat: decision.cat, reward: decision.reward, choice: 'stay' })
+            }}>{curiosityPl.stay}</GameButton>
+            <GameButton className="primary" disabled={busy} onActivate={() => {
+              void saveReturn({ type: 'choose-return', location, cat: decision.cat, reward: decision.reward, choice: 'together' })
+            }}>{curiosityPl.together}</GameButton>
+            <GameButton className="secondary" disabled={busy} onActivate={onMenu}>{pl.pause.menu}</GameButton>
+          </div>
+          {returnError && <p role="status">{curiosityPl.saveFailed}</p>}
+        </>}
+        {!tracing && open?.type !== 'practice' && open?.type !== 'return-decision' && <div className={open?.type === 'recipe' || open?.type === 'invite' || training ? 'dialog-footer recipe-actions' : 'dialog-footer'}>
           {clue && companion && !clueNoted && <GameButton className="secondary" disabled={busy}
             onActivate={() => { void rememberClue(clue, companion.id, fieldAttempt.current) }}>{secretsPl.mark}</GameButton>}
           {clue && companion && clueNoted && !clueBlock && <GameButton className="secondary" disabled={busy}
@@ -887,7 +1047,7 @@ export default function Room({ save, commit, busy, notice, educationalPack, guid
             onActivate={() => startQuest(open.quest)}>{pl.crafting.build}</GameButton>}
           {open?.type === 'recipe' && recipeView?.status === 'waiting' && <GameButton className="primary" disabled={busy}
             onActivate={() => { setMaterialGoal(open.recipe.source); closeOverlay() }}>{pl.crafting.find}</GameButton>}
-          {((open?.type === 'success' && open.durable) || (open?.type === 'recipe' && recipeView?.status === 'built')) &&
+          {((open?.type === 'success' && open.durable && !decision) || (open?.type === 'recipe' && recipeView?.status === 'built')) &&
             <GameButton className="secondary" disabled={busy}
               onActivate={() => setOpen({ type: 'practice', fromPause: false, quest: open.quest.id })}>
               {open.type === 'success' ? pl.practice.againWorld : pl.practice.enter}

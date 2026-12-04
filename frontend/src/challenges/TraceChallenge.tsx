@@ -21,7 +21,7 @@ function TraceIcon({ tool }: { tool: keyof typeof toolPaths }) {
     strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={toolPaths[tool]} /></svg>
 }
 
-export function TraceChallenge({ guide, instructions, hintText, targets, busy, notebook = false, suspended = false, onComplete, onExit }: {
+export function TraceChallenge({ guide, instructions, hintText, targets, busy, notebook = false, suspended = false, learningOnly, onComplete, onExit }: {
   guide: StrokeGuide
   instructions: string
   hintText: string
@@ -29,6 +29,7 @@ export function TraceChallenge({ guide, instructions, hintText, targets, busy, n
   notebook?: boolean
   busy: boolean
   suspended?: boolean
+  learningOnly?: boolean
   onComplete: (method: PracticeMethod, usedHint: boolean) => void
   onExit?: () => void
 }) {
@@ -273,7 +274,7 @@ export function TraceChallenge({ guide, instructions, hintText, targets, busy, n
         </div>
       )}
       <div className="trace-tools">
-        {!alternative && <>
+        {!alternative && !learningOnly && <>
           <GameButton className={mode === 'learn' ? 'primary' : 'secondary'} aria-pressed={mode === 'learn'} disabled={busy}
             onActivate={() => changeMode('learn')}>{labels.learn}</GameButton>
           <GameButton className={mode === 'strict' ? 'primary' : 'secondary'} aria-pressed={mode === 'strict'} disabled={busy}

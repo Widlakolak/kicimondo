@@ -6,6 +6,8 @@ Kicimondo is intended for children. The default game is local and account-free. 
 
 Local progress stays on the device. The adult menu requires two confirmations to restart, and the same transaction replaces the current save and its recovery copy. The reset keeps the avatar and nickname, device settings and downloaded educational pack. Invitations, the selected companion, training assignments and successful exercise IDs are stored on the device and cleared by a game reset. Training evidence contains cat and exercise IDs. Cat movement and tracing strokes stay in memory. Save export and import remain deferred.
 
+Ciekawość, decyzja i aktualny etap powrotu są częścią lokalnego zapisu. Reset przywraca pełną ciekawość. Odpoczynek nie zapisuje przebiegu szlaczka ani wyników w podsumowaniu ćwiczeń. Dane wyprawy pozostają na urządzeniu.
+
 The optional practice summary stores a capped count and the last five completed results per skill on this device. A result has a level, completion method and hint flag. Drawing coordinates, timestamps, nicknames, persistent identifiers and individual answers are absent from the summary and its adult-triggered JSON export. The same menu offers a confirmed summary clear. Restarting the adventure clears practice history with the game reset. The practice feature makes no network requests.
 
 The content update menu requests only the configured pack ID, game content version and locale. Downloads send no game nickname, progress, challenge answers, trust or discoveries. The optional pack cache is separate from the gameplay save. The orchard, forest and animal activities use the same local progress and practice storage. Their assets are bundled with the game.

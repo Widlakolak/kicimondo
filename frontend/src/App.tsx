@@ -2,11 +2,11 @@ import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState, type FormE
 import { avatars, validateNickname, type Avatar, type Profile } from './core/profile'
 import { paintAvatar } from './game/avatarArt'
 import { pl } from './i18n/pl'
-import { applyCommand, pointsOf, type Save, type SaveCommand } from './core/progress'
+import { applyCommand, isExpeditionReward, pointsOf, type Save, type SaveCommand } from './core/progress'
 import { isCompanionCommand } from './core/companions'
 import { isTrainingCommand } from './core/training'
 import { isSecretCommand } from './core/secrets'
-import { secretById } from './content/secretCatalog'
+import { isCuriosityCommand } from './core/curiosity'
 import { createSaveRepository, StaleSaveError, type SaveReceipt } from './storage/saveRepository'
 import { minimizeAndroid, watchAndroid } from './platform/android'
 import { InstallOptions, useInstallOptions } from './platform/InstallOptions'
@@ -172,7 +172,7 @@ export function App() {
       const before = current.current
       if (before.generation !== expected) return null
       const requiresDurableSave = isCompanionCommand(command) || isTrainingCommand(command) || isSecretCommand(command) ||
-        (command.type === 'complete' && Boolean(secretById(command.quest)))
+        isCuriosityCommand(command) || (command.type === 'complete' && isExpeditionReward(command.quest))
       const temporary = () => {
         const next = applyCommand(before.save, command)
         return { save: next, applied: next !== before.save,

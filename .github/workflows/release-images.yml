@@ -25,6 +25,8 @@ jobs:
   frontend:
     needs: gate
     uses: ./.github/workflows/frontend.yml
+    with:
+      full_suite: true
 
   backend:
     needs: gate

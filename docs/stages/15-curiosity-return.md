@@ -55,3 +55,28 @@ Użyć typowanych poleceń, istniejącego applyCommand, repozytorium i ochrony g
 - Wykonać plan [optymalizacji CI](../CI.md), zachowując pełną weryfikację przed publikacją. Nie usuwać wartościowego testu tylko z powodu wieku. Zmierzyć rzeczywisty czas przed/po i podać zakres pominięty w szybkiej kontroli.
 - APK 0.15.0, versionCode 17 lub następny monotoniczny; API 24, sensorLandscape, istniejący app ID i origin. Fizyczny MediaPad T5 i aktualizacja z tym samym podpisem pozostają osobnym odbiorem. Zachować backend, pakiety, GHCR i konfigurację NAS.
 - Jeden PR na stage-15-curiosity-return; tytuł, opis, dokumentacja i nowe komentarze po polsku, technicznie i bezosobowo zgodnie z AGENTS.md. Zaktualizować README, ROADMAP, COMPANIONS, GAME_DESIGN, CONTENT, ARCHITECTURE, TESTING, DEPLOYMENT i właściwe instrukcje. Nie scalać, publikować ani wdrażać automatycznie. Nie rozpoczynać etapu 16.
+
+## Realizacja
+
+Ciekawość, nagroda, regeneracja i decyzja są zapisywane w jednej transakcji. Zadania wyprawowe wymagają trwałego zapisu również w grze solo. Gra odtwarza zachowaną decyzję przy wejściu do pokoju. Podczas wspólnego powrotu kot rusza po ścieżce do kolejnego przejścia na trasie, a gracz podąża za nim. Sprawdza się każdy odcinek kolizyjny, również na moście. Przejście zapisuje punkt wejścia i kolejny etap razem. Samodzielny powrót wykorzystuje pierwsze wyjście na planszy gracza. Po zmianie planszy pozostałe krawędzie są rozliczane poza widokiem. Każdy kot w drodze ma jeden przydział i własny identyfikator nagrody, który rozpoczął powrót.
+
+Odpoczynek jest dostępny z profilu kota w Kicipedii. Używa istniejącej **Łagodnej fali** z podpowiedzią i alternatywą z przyciskami w trybie Nauka. Stan, rewizja próby i generacja zapisu chronią przed ponownym naliczeniem. Po ostatnim sekrecie można nadal odpoczywać i zmieniać towarzysza. Schemat zapisu 7 zachowuje treść świata 7, IndexedDB 2 i kompatybilność edukacyjną 4. APK ma wersję 0.15.0 i kod 17.
+
+## Wyniki weryfikacji
+
+- `npm ci --engine-strict`, `npm run lint`, `npm run typecheck`, `npm test` (247 testów), `npm run contracts:check` i `npm run build` przeszły na Linuksie z Node.js 24.13.1 oraz npm 11.11.0.
+- Dwa przebiegi regresji przejścia przez most i progu sadu zaliczyły cztery próby w Chromium 158. Weryfikacja obejmuje krok z nieudanym zapisem, ponowienie i dotarcie do legalnego wejścia po ponownym otwarciu gry.
+- Lokalny szybki zestaw z dopasowaniem płótna zaliczył 69/69. W GitHub Actions na `cadb8ba` szybki zestaw zaliczył 69/69 w 5 min, a pełna kontrola 72/72 w 14 min 16 s. Pełna kontrola obejmowała 100 gwiazdek solo, 18 lokacji i 108 gwiazdek po sekretach oraz budowę APK. [Czasy i zakres CI](../CI.md#zmierzone-czasy-etapu-15)
+- W pierwszym szybkim przebiegu test treningu wysłał dotyk przed dopasowaniem kamery po przejściu z wysokiego okna do poziomego. Ślad pokazał zmianę przesunięcia kamery w łazience z (152, 15) na (−19, −3) pomiędzy obliczeniem punktu tapnięcia a obsługą dotyku. Testy ruchu czekają, aż rozmiar i pozycja płótna odpowiadają aktualnemu polu gry. Trening, kosz filcu i przejście przez most zaliczyły po trzy powtórzenia po poprawce.
+- Chromium 80.0.3987.0 na Linuksie w 390 × 844 i DPR 2 zaliczył migrację ze schematu 6, wydobycie sekretu, decyzję po pierwszej nagrodzie przy zasianym stanie 20, pominięcie drogi i odpoczynek offline. Ciekawość po odpoczynku wyniosła 25, a punkt wejścia to sypialnia od strony podestu.
+- `./gradlew --no-daemon --max-workers=2 test bootJar --rerun-tasks` zaliczył dziewięć testów backendu, w tym pięć z PostgreSQL.
+- Produkcyjne obrazy `linux/amd64` oraz `node scripts/qnapSmoke.mjs` przeszły lokalnie wraz z aktualizacją offline, odtworzeniem kopii i powrotem do poprzedniego obrazu. Lokalny daemon zweryfikował konfigurację pamięci, a egzekwowanie limitów sprawdza produkcyjny test w GitHub Actions.
+- `npm run build:android`, `assembleDebug` i `verify-apk.sh` zaliczone lokalnie z minimum API 24. Odbiór fizycznego MediaPad T5, instalacji PWA na telefonie oraz aktualizacji APK z tym samym certyfikatem pozostaje do wykonania.
+
+## Odbiór ręczny
+
+1. Wczytać zapis etapu 14 i sprawdzić postęp, sekrety, aktywnego kota i stan 100/100. Wejść z kotem do sadu, ukończyć pięć nowych zadań i sprawdzić kolejno 80, 60, 40, 20 i 0. Przy 20 powinna pojawić się zapowiedź odpoczynku, a przy zerze gwiazdka i decyzja.
+2. Wrócić do menu, uruchomić grę ponownie i wybrać **Zostaję tutaj**. Sprawdzić tę samą pozycję, odejście jednego kota i możliwość zdobycia następnej gwiazdki solo. Przed wyborem oraz po wybraniu pozostania przycisk **Pomiń drogę** jest niedostępny.
+3. W osobnej wyprawie ukończyć ostatnie zadanie na wschodnim brzegu strumyka. Wybrać **Wracam z kotkiem** i obserwować wspólną drogę przez most. Sprawdzić pauzę, pełny ekran, zmianę rozmiaru okna i wznowienie po zamknięciu gry. Porównać wejście do domu kota po przejściu trasy i po jej pominięciu.
+4. W Kicipedii wybrać wypoczywającego kota, użyć **Odpocznij z kotkiem** i wykonać szlaczek lub alternatywę z przyciskami. Stan powinien wzrosnąć o 25 bez dodatkowej gwiazdki. Wybrać kota ponownie i ukończyć zadanie. Sprawdzić też odpoczynek po zebraniu wszystkich 108 gwiazdek.
+5. Wydobyć sekret, sprawdzić stan licznika, ukończyć właściwe zadanie i powtórzyć je w zeszytach. Koszt powinien wystąpić tylko raz. Powtórzyć w trybie offline na zainstalowanej PWA i na APK. Wersję instalowaną na istniejącym zapisie porównać z poprzednim podpisem zgodnie z instrukcją aktualizacji.

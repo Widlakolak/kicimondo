@@ -31,8 +31,9 @@ export function catAtHome(cat: CatDefinition): CatDefinition {
   return { ...cat, ...visitorHomes[cat.id], requires: undefined, attractions: [] }
 }
 
-export function catAssignment(cat: CatDefinition, { active, invited }: Companions, training: readonly { cat: CatId }[] = []):
-  'training' | 'following' | 'visiting' | 'home' {
+export function catAssignment(cat: CatDefinition, { active, invited }: Companions, training: readonly { cat: CatId }[] = [],
+  returning: readonly CatId[] = []): 'training' | 'following' | 'visiting' | 'home' | 'returning' {
+  if (returning.includes(cat.id)) return 'returning'
   if (training.some(({ cat: id }) => id === cat.id)) return 'training'
   if (active === cat.id) return 'following'
   return isVisitor(cat.id) && !invited.includes(cat.id) ? 'visiting' : 'home'

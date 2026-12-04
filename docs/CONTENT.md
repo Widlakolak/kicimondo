@@ -60,6 +60,8 @@ The [content pack](../frontend/src/content/pack.ts) connects anchors to quests, 
 
 Each first-time quest awards one PS. The house above the basement offers 25 PS. The garden adds ten PS, for 35 before the 32 PS staircase. The basement adds 15 PS.
 
+Etap 15 korzysta z istniejących przejść i domów kotów. Odpoczynek w Kicipedii używa przewodnika **Łagodna fala** oraz alternatywy z pięcioma przyciskami. Nie ma identyfikatora zadania z nagrodą. Katalog zawiera nadal 100 oryginalnych zadań i osiem sekretów, a treść świata pozostaje w wersji 7.
+
 ## Garden and visitors
 
 The garden map contains fixed plots for water, a sheltered bed, a scratching post, a tunnel, toys, a platform, a shelter and flowers. Each plot has one restoration quest and one validated activity position. Garden visitors require all their tags to come from restored plots in that location. Flowers contribute visual changes and a reward. The other tags are used by visitor requirements. The leaf path and seed tray add two independent tasks. The cat catalog defines both residents and their spots in the bedroom and workshop. Kicipedia uses the same portraits and attraction names as the scene and habitat rules.

@@ -5,6 +5,7 @@ import { trainingBlock, skillProgress, type TrainingCommand } from './core/train
 import { trainingContext, type Save } from './core/progress'
 import { pl } from './i18n/pl'
 import { trainingPl as text } from './i18n/trainingPl'
+import { curiosityPl } from './i18n/curiosityPl'
 import { GameButton } from './platform/GameButton'
 
 export type AssignTraining = Extract<TrainingCommand, { type: 'assign-training' }>
@@ -45,6 +46,7 @@ export function TrainingSkills({ save, cat, busy, error, pending, manage, clearP
     <h3 className="skills-heading">{pl.cat.names[cat]} · {text.skills}</h3>
     {!home && <p>{pl.companions.away}</p>}
     {home && !eligible && <p>{text.notReady}</p>}
+    {context.returning?.some((entry) => entry.cat === cat) && <p>{curiosityPl.returning}</p>}
     {error && <p role="status">{text.failed}</p>}
     <ul className="skill-grid">
       {skillIds.map((skill) => {
